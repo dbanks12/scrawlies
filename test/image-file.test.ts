@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { compile, toExcalidraw, importExcalidraw } from "../src/index.ts";
 import { fileAssetResolver, renderPng, renderSvg } from "../src/node.ts";
 import { cleanJpeg, cleanPng, within } from "../src/image-file.ts";
@@ -332,4 +332,36 @@ test("malformed JPEGs are image-type errors, with the reason", () => {
     ["not a JPEG start", Buffer.from([0xff, 0xd9, 0, 0]), /no start-of-image marker/],
   ];
   for (const [name, data, why] of cases) assert.throws(() => cleanJpeg(data), (e: Error & { code?: string }) => e.code === "image-type" && why.test(e.message), name);
+});
+
+test("CLI export refuses sources with image errors unless --allow-errors; --strict still fails on the loss", () => {
+  const s = sandbox();
+  try {
+    writeFileSync(join(s.dir, "outside.png"), png(2, 2, [0, 0, 0]));
+    // over the 4 MB cap by file size; the padding chunk is metadata, but the cap applies before reading
+    writeFileSync(join(s.diagrams, "big.png"), png(2, 2, [0, 0, 0], [chunk("tEXt", Buffer.alloc((4 << 20) + 16, 0x41))]));
+    const cli = (...a: string[]) => { const r = spawnSync(process.execPath, [new URL("../bin/scrawl.ts", import.meta.url).pathname, ...a], { encoding: "utf8" }); return { code: r.status, out: r.stdout, err: r.stderr }; };
+    const cases: [string, string, RegExp][] = [
+      ["missing", "gone.png", /error image-missing/],
+      ["disallowed", "../../outside.png", /error image-src/],
+      ["oversized", "big.png", /error image-too-large/],
+    ];
+    for (const [name, src, code] of cases) {
+      const f = join(s.diagrams, `${name}.scrawl`);
+      writeFileSync(f, `title "T"\ndesc "D"\nimage a "A" src="${src}" size 4x4\n`);
+      for (const to of ["excalidraw", "mermaid"]) {
+        const refused = cli("export", f, "--to", to);
+        assert.equal(refused.code, 1, `${name} ${to}`);
+        assert.match(refused.err, code, `${name} ${to}`);
+        assert.match(refused.err, /not exported: 1 error\(s\); pass --allow-errors/);
+        assert.equal(refused.out, "", "nothing is written");
+      }
+      const forced = cli("export", f, "--to", "excalidraw", "--allow-errors");
+      assert.equal(forced.code, 0, name);
+      assert.match(forced.err, /images without embedded data become labelled boxes/);
+      assert.ok(JSON.parse(forced.out).elements.some((e: { id: string; type: string }) => e.id === "a" && e.type === "rectangle"));
+      assert.equal(cli("export", f, "--to", "excalidraw", "--allow-errors", "--strict").code, 1, `${name}: --strict fails on the lost image`);
+      assert.equal(cli("export", f, "--to", "excalidraw", "--strict").code, 1, `${name}: --strict alone still refuses`);
+    }
+  } finally { s.done(); }
 });

@@ -26,6 +26,7 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
   export   FILE --to excalidraw [-o out.excalidraw]   an editable Excalidraw scene with the same geometry
            [--strict] [--no-credit]                   --strict: exit 1 if the export loses anything (warnings go to stderr);
                                                       exports end with a line linking to the Scrawl repo unless --no-credit
+           [--allow-errors]                           export refuses sources with errors unless --allow-errors
   import   FILE --from scene.excalidraw [--write]     write moved node positions from Excalidraw back into FILE
 
   --asset-root DIR   image files must lie inside DIR (default: the folder of FILE)
@@ -96,6 +97,13 @@ export async function main(argv: string[]): Promise<number> {
     case "describe": console.log(describe(compile(src, { resolveAsset }).layout)); return 0;
     case "export": {
       const to = opt("--to"), c = compile(src, { mode: "static", resolveAsset });
+      // Like png and gif: never publish a broken diagram (a missing image, a bad path) silently.
+      const errs = c.diags.filter((d) => d.severity === "error");
+      if (errs.length && !flag("--allow-errors")) {
+        console.error(formatDiags(file, errs));
+        console.error(`${file}: not exported: ${errs.length} error(s); pass --allow-errors to export anyway`);
+        return 1;
+      }
       let data: string, warnings: string[];
       if (to === "mermaid") {
         if (flag("--bare")) {
