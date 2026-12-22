@@ -238,7 +238,7 @@ reveal ghost                  # header: not-yet-shown elements are faint, not hi
 step "Deposit" 2.4s
   show wallet portal          # hidden (or ghosted) until this step, visible after it
   hide note1                  # hidden from this step on
-  focus wallet portal         # dim everything else during this step
+  focus wallet portal         # dim everything else during this step (legends stay full strength)
   flash wallet->portal color=#ff2d7a   # coloured highlight during this step only
   set vault stroke=red width=3         # restyle from this step on (persists)
   token wallet->portal portal->acct .green   # a dot travels these edges

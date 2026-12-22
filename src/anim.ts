@@ -59,6 +59,8 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
   const n = doc.steps.length;
   // Images never ghost and never fade, so two stacked screens are never visible together.
   const discrete = new Set([...doc.nodes.values()].filter((d) => d.shape === "image").map((d) => d.id));
+  // Legends explain the whole diagram, so focus never dims them.
+  const legends = new Set([...doc.nodes.values()].filter((d) => d.shape === "legend").map((d) => d.id));
 
   // own visibility per state
   const own = new Map<string, Vis[]>();
@@ -101,7 +103,7 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
     const o: number[] = [];
     for (let k = 0; k <= n; k++) {
       const v = eff(id, k), f = focusOf(k);
-      o.push(v === 0 ? 0 : v === 1 ? GHOST : f && !f.has(id) ? DIM : 1);
+      o.push(v === 0 ? 0 : v === 1 ? GHOST : f && !f.has(id) && !legends.has(id) ? DIM : 1);
     }
     opacity.set(id, o);
   }

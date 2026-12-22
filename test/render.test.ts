@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { compile } from "../src/index.ts";
+import { timeline, DIM } from "../src/anim.ts";
 
 const group = (svg: string, id: string) => svg.split("\n").find((l) => l.includes(`data-id="${id}"`) && l.includes('class="node"'));
 
@@ -141,4 +142,12 @@ test("the player SVG lays its bar out in pixels, so it can keep a fixed size (re
   assert.match(p, /ResizeObserver/);
   assert.match(p, /scrawl-player-size/);
   assertXml(p);
+});
+
+test("focus never dims a legend", () => {
+  const src = `box a\nbox b\na -> b .m\nstyle m dash=dashed\nlegend k "Key"\n  --> "message" .m\nstep "x" 1s\n  focus a`;
+  const { doc, layout } = compile(src);
+  const tl = timeline(doc, layout)!;
+  assert.deepEqual(tl.opacity.get("k"), [1, 1]);
+  assert.deepEqual(tl.opacity.get("b"), [1, DIM]);
 });
