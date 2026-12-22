@@ -109,7 +109,7 @@ export function resolveStyle(doc: Doc, shape: string, classes: string[], props: 
   if (shape === "note") { s.fill = "#fff9db"; s.stroke = "#f08c00"; }
   if (role === "zone") s.dash = "dashed";
   if (op) {
-    if (op.startsWith("--") || op === "<-->") s.dash = "dashed";
+    if (op === "-->" || op === "<-->") s.dash = "dashed";  // `--` is a plain solid line
     if (op.startsWith("..")) s.dash = "dotted";
     if (op === "==>") s.width = 3.2;
   }

@@ -23,6 +23,7 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
   rename   FILE OLD NEW [--write]                     rename an id everywhere
   describe FILE                                       the plain-text description that screen readers get
   export   FILE --to mermaid [-o out.md] [--bare]     Markdown with a mermaid fence per diagram (renders on GitHub)
+           [--only ID]                                one diagram: a sequence, or a top-level node or zone
   export   FILE --to excalidraw [-o out.excalidraw]   an editable Excalidraw scene with the same geometry
            [--strict] [--no-credit]                   --strict: exit 1 if the export loses anything (warnings go to stderr);
                                                       exports end with a line linking to the Scrawl repo unless --no-credit
@@ -104,18 +105,24 @@ export async function main(argv: string[]): Promise<number> {
         console.error(`${file}: not exported: ${errs.length} error(s); pass --allow-errors to export anyway`);
         return 1;
       }
-      let data: string, warnings: string[];
+      let data: string, warnings: string[], omitted: string[] = [];
       if (to === "mermaid") {
-        if (flag("--bare")) {
-          const m = toMermaid(c.doc);
-          if (m.diagrams.length !== 1) { console.error(`${file}: --bare needs exactly one diagram, this file makes ${m.diagrams.length}`); return 2; }
-          data = withCreditComment(m.diagrams[0], !flag("--no-credit")) + "\n"; warnings = m.warnings;
-        } else ({ markdown: data, warnings } = toMermaidMarkdown(c.doc, { credit: !flag("--no-credit") }));
+        const only = opt("--only");
+        try {
+          const mo = { only, layout: c.layout };
+          if (flag("--bare")) {
+            const m = toMermaid(c.doc, mo);
+            if (m.diagrams.length !== 1) { console.error(`${file}: --bare needs exactly one diagram, this file makes ${m.diagrams.length}; pick one with --only ID`); return 2; }
+            data = withCreditComment(m.diagrams[0], !flag("--no-credit")) + "\n"; warnings = m.warnings; omitted = m.omitted;
+          } else ({ markdown: data, warnings, omitted } = toMermaidMarkdown(c.doc, { credit: !flag("--no-credit"), ...mo }));
+        } catch (err) { console.error(`${file}: ${err instanceof Error ? err.message : err}`); return 2; }
       } else if (to === "excalidraw") {
         const x = toExcalidraw(c.layout, { credit: !flag("--no-credit"), assets: c.assets });
         data = JSON.stringify(x.scene, null, 2) + "\n"; warnings = x.warnings;
       } else { console.error("usage: scrawl export FILE --to mermaid|excalidraw [-o out]"); return 2; }
       for (const w of warnings) console.error(`${file}: export to ${to} loses: ${w}`);
+      // parts left out on purpose by --only are reported, but do not fail --strict
+      for (const o of omitted) console.error(`${file}: omitted by --only: ${o}`);
       const out = opt("-o");
       if (out) write(out, data); else process.stdout.write(data);
       return flag("--strict") && warnings.length ? 1 : 0;

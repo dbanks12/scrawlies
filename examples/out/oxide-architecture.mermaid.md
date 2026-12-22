@@ -7,6 +7,7 @@ config:
 ---
 flowchart LR
   subgraph l1["Ethereum (L1)"]
+    direction LR
     depositor["Depositor"]
     portal[("OxidePortal<br/>escrow for every L2 note")]
     registry["TeeRegistry<br/>registered enclaves"]
@@ -17,10 +18,12 @@ flowchart LR
     subsidy["ProverSubsidy<br/>owner-funded"]
   end
   subgraph l2["Aztec (L2): OxideToken"]
+    direction LR
     alice("Alice's notes")
     bob("Bob's notes")
   end
   subgraph nitro["AWS Nitro"]
+    direction LR
     enclave["Enclave<br/>stateless: amounts balance,<br/>signs validity conditions"]
   end
   depositor -->|"1 deposit()"| portal
@@ -35,6 +38,8 @@ flowchart LR
   enclave -.->|"co-signs the withdrawal"| rollup
   rollup -.->|"outbox + proven archive"| portal
   registry -.->|"enclave keys"| portal
+  registry ~~~ rollup
+  prover ~~~ executor
   style depositor fill:#ffffff,stroke:#1e1e1e
   style portal fill:#ffec99,stroke:#f08c00
   style registry fill:#e9ecef,stroke:#868e96

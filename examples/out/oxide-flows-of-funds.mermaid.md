@@ -7,13 +7,16 @@ config:
 ---
 flowchart LR
   subgraph l1["L1"]
+    direction LR
     depositor(["Depositor"])
     portal["Oxide Portal"]
     unprocessed("Unprocessed deposit refund<br/>Rollup froze before the L1-to-L2 message<br/>was included in a proven block")
   end
   subgraph l2["L2"]
+    direction LR
     msg["L2 message"]
     subgraph claimed["Happy scenario: message claimed"]
+      direction LR
       note1["Token Note 1"]
       note2["Token Note 2"]
       note3["Token Note 3"]

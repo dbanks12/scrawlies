@@ -8,7 +8,7 @@ import type { Layout, LEdge, P } from "./layout.ts";
 import { frameOf, layout, pointAt } from "./layout.ts";
 import { lineHeight, textWidth } from "./style.ts";
 import { hash } from "./render.ts";
-import { parse } from "./parse.ts";
+import { parse, edgeLabel } from "./parse.ts";
 import { setPlacement } from "./edit.ts";
 import { CREDIT_TEXT, SCRAWL_URL } from "./export-mermaid.ts";
 import { timeline } from "./anim.ts";
@@ -147,9 +147,9 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
     });
     els.push(a);
     for (const [id, which] of [[e.decl.from, "startBinding"], [e.decl.to, "endBinding"]] as const) if (a[which]) bind(byScrawl.get(id)!, a);
-    if (e.decl.label) {
+    if (edgeLabel(e.decl)) {
       const [mx, my] = pointAt(e.pts, 0.5);
-      const t = textEl(`${aid}-label`, e.id, e.decl.label, mx, my, s.fontsize - 2, s.color, s.font, aid);
+      const t = textEl(`${aid}-label`, e.id, edgeLabel(e.decl)!, mx, my, s.fontsize - 2, s.color, s.font, aid);
       els.push(t); bind(a, t);
     }
   }

@@ -28,6 +28,7 @@ export interface NodeDecl {
   items?: LegendItem[];     // legend entries
   auto?: boolean;           // legend: derive entries from styles tagged with legend="..."
   over?: string[];          // sequence note: the participants it sits over (`note over a,b "text"`)
+  autonumber?: boolean;     // sequence: number its messages in source order
 }
 
 export interface EdgeDecl {
@@ -40,6 +41,7 @@ export interface EdgeDecl {
   props: Props;
   via?: { x: number; y: number }[];
   seq?: string;             // sequence block that owns this message
+  number?: number;          // message number, in a sequence with `autonumber`
   line: number;
 }
 

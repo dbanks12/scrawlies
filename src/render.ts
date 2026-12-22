@@ -8,6 +8,7 @@ import { PAD } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
 import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, type Style } from "./style.ts";
 import { iconPath, RATES } from "./icons.ts";
+import { edgeLabel } from "./parse.ts";
 import type { AssetResult, Doc, ResolveAsset } from "./types.ts";
 
 export interface RenderOptions {
@@ -268,7 +269,7 @@ export function describe(lay: Layout): string {
   const parts: string[] = [];
   const zones = [...lay.nodes.values()].filter((n) => n.decl.children.length && n.decl.shape !== "legend");
   for (const z of zones) parts.push(`${name(z.id)} contains ${z.decl.children.map(name).join(", ")}.`);
-  const rel = lay.edges.map((e) => `${name(e.decl.from)} ${e.decl.op.startsWith("<") ? "<->" : "->"} ${name(e.decl.to)}${e.decl.label ? ` (${e.decl.label.replace(/\n/g, " ")})` : ""}`);
+  const rel = lay.edges.map((e) => `${name(e.decl.from)} ${e.decl.op.startsWith("<") ? "<->" : "->"} ${name(e.decl.to)}${edgeLabel(e.decl) ? ` (${edgeLabel(e.decl)!.replace(/\n/g, " ")})` : ""}`);
   if (rel.length) parts.push(`Connections: ${rel.join("; ")}.`);
   const imgs = [...lay.nodes.values()].filter((n) => n.decl.shape === "image").map((n) => name(n.id));
   if (imgs.length) parts.push(`Images: ${imgs.join("; ")}.`);

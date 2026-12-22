@@ -272,9 +272,11 @@ export function parse(src: string): Doc {
       if (ctx.kind === "sequence" && CONTAINERS.has(head)) { err("syntax", `a ${head} cannot sit inside a sequence`); return; }
       const it = parseItems(toks.slice(2), line, diags);
       const auto = head === "legend" && it.rest.includes("auto");
-      for (const r of it.rest) if (!(auto && r === "auto")) err("syntax", `unexpected "${r}"`);
+      const autonumber = head === "sequence" && it.rest.includes("autonumber");
+      for (const r of it.rest) if (!(auto && r === "auto") && !(autonumber && r === "autonumber")) err("syntax", `unexpected "${r}"`);
       const n: NodeDecl = { shape: head, id, label: it.label, classes: it.classes, props: it.props, place: it.place, placeLine: it.place ? line : undefined, size: it.size, children: [], line };
       if (head === "legend") { n.items = []; if (auto) n.auto = true; }
+      if (autonumber) n.autonumber = true;
       if (ctx.kind !== "root") { n.parent = ctx.id; doc.nodes.get(ctx.id!)!.children.push(id); } else doc.roots.push(id);
       doc.nodes.set(id, n);
       if (CONTAINERS.has(head)) stack.push({ indent: ln.indent, kind: head as Ctx["kind"], id });
@@ -303,6 +305,12 @@ export function parse(src: string): Doc {
     if (SHAPES.has(head)) err("syntax", `expected \`${head} <id> "label"\``);
     else err("syntax", `cannot read this line (unknown statement "${head}")`);
   });
+
+  // number the messages of `autonumber` sequences in source order (notes are not counted)
+  for (const n of doc.nodes.values()) if (n.autonumber) {
+    let k = 0;
+    for (const e of doc.edges) if (e.seq === n.id) e.number = ++k;
+  }
 
   // name notes without an ID: the first free `<seq>-note-<n>`, counted per sequence in source
   // order, never taking an ID the author used anywhere in the file
@@ -431,3 +439,8 @@ function checkRefs(doc: Doc) {
 
 export const PAINT_PROPS = new Set(["fill", "stroke", "color", "opacity", "width", "dash", "fillstyle"]);
 export const PALETTE_NAMES = new Set(["blue", "green", "orange", "purple", "red", "yellow", "gray", "teal", "pink", "black", "white"]);
+
+/** An edge's label as drawn: with its message number when its sequence uses `autonumber`. */
+export function edgeLabel(e: EdgeDecl): string | undefined {
+  return e.number ? `${e.number}.${e.label ? " " + e.label : ""}` : e.label;
+}

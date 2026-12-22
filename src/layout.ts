@@ -3,6 +3,7 @@
 import type { Diag, Doc, EdgeDecl, NodeDecl, Rect, Side } from "./types.ts";
 import { lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
 import { avoidRoute, nudge, orthoRoute } from "./route.ts";
+import { edgeLabel } from "./parse.ts";
 
 export type P = [number, number];
 export interface LNode {
@@ -60,9 +61,10 @@ export function layout(doc: Doc): Layout {
   }
   const edgeStyles = new Map(doc.edges.map((e) => [e.id, resolveStyle(doc, "edge", e.classes, e.props, e.op)]));
   const labelW = (e: EdgeDecl) => {
-    if (!e.label) return 0;
+    const text = edgeLabel(e);
+    if (!text) return 0;
     const s = edgeStyles.get(e.id)!;
-    return Math.max(...e.label.split("\n").map((l) => textWidth(l, s.font, s.fontsize - 2)));
+    return Math.max(...text.split("\n").map((l) => textWidth(l, s.font, s.fontsize - 2)));
   };
   const childOf = (id: string, container: string | undefined): string | undefined => {
     let n = doc.nodes.get(id);
@@ -445,9 +447,10 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       const pts = loc.map(([x, y]) => [x + seq.frame[0], y + seq.frame[1]] as P);
       const dir = pts[pts.length - 1][0] - pts[pts.length - 2][0];
       if (pts.length === 2) { pts[0][0] += dir > 0 ? 3 : -3; pts[1][0] -= dir > 0 ? 6 : -6; }
-      const lw = labelW(e), lh = e.label ? e.label.split("\n").length * lineHeight(style.fontsize - 2) + 2 : 0;
+      const text = edgeLabel(e);
+      const lw = labelW(e), lh = text ? text.split("\n").length * lineHeight(style.fontsize - 2) + 2 : 0;
       const mid: P = pts.length === 2 ? [(pts[0][0] + pts[1][0]) / 2, pts[0][1]] : [pts[1][0] + 6 + lw / 2, pts[1][1] + 11];
-      const label = e.label ? { x: mid[0] - lw / 2 - 4, y: pts.length === 2 ? mid[1] - lh - 3 : mid[1] - lh / 2, w: lw + 8, h: lh, lines: e.label.split("\n") } : undefined;
+      const label = text ? { x: mid[0] - lw / 2 - 4, y: pts.length === 2 ? mid[1] - lh - 3 : mid[1] - lh / 2, w: lw + 8, h: lh, lines: text.split("\n") } : undefined;
       out.push({ id: e.id, decl: e, style, pts, label, headStart, headEnd, fromSide: "right", toSide: "left" });
       continue;
     }
@@ -498,8 +501,8 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
   const placed: Rect[] = out.flatMap((x) => (x.label ? [x.label] : [])); // sequence labels are fixed
   for (const { e, style, pts, headStart, headEnd, s } of routed) {
     let label: LLabel | undefined;
-    if (e.label) {
-      const lines = e.label.split("\n");
+    if (edgeLabel(e)) {
+      const lines = edgeLabel(e)!.split("\n");
       const lw = labelW(e) + 10, lh = lines.length * lineHeight(style.fontsize - 2) + 4;
       // first candidate that clears every leaf node and every label placed so far: on the line,
       // beside it, above, below; at the requested position first, then further along the edge

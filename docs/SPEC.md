@@ -137,6 +137,8 @@ legend key "Key" at 73,10
   swatch "Aztec contract" .blue
 ```
 
+`sequence s "Title" autonumber` numbers the messages in source order, `1. first`, `2. second`. Notes are not counted. Mermaid export writes `autonumber` and keeps the plain labels.
+
 Inside a `sequence`, `note over A "text"` and `note over A,B "text"` add a note row, as in Mermaid's `Note over`.
 
 - Notes and messages take rows in the order you write them.
@@ -290,7 +292,7 @@ step "Deposit" 2.4s
 | `scrawl fmt f.scrawl [--write\|--check]` | Canonical formatting. |
 | `scrawl move f.scrawl ID X,Y` | Changes one line. |
 | `scrawl rename f.scrawl OLD NEW` | Renames in declarations, edges, ports, placements and steps. Strings and comments do not change. |
-| `scrawl export f.scrawl --to mermaid [--bare] [--strict] [--no-credit]` | Markdown with a Mermaid fence per diagram, then a line linking to the Scrawl repo. Losses go to stderr. `--bare` gives raw `.mmd` text, with the credit as a `%%` comment. |
+| `scrawl export f.scrawl --to mermaid [--bare] [--only ID] [--strict] [--no-credit]` | Markdown with a Mermaid fence per diagram, then a line linking to the Scrawl repo. Losses go to stderr. `--bare` gives raw `.mmd` text, with the credit as a `%%` comment. `--only ID` exports one diagram: a sequence, or a top-level node or zone's subtree. What `--only` leaves out is listed on stderr but does not fail `--strict`. |
 | `scrawl export f.scrawl --to excalidraw [--no-credit]` | An editable `.excalidraw` scene with the same geometry. Each element carries `customData.scrawlId`. A linked credit line sits below the diagram. Image file ids come from the image (`scrawl-{hash}`). |
 
 `scrawl export` refuses a source with errors, like `png` and `gif`. `--allow-errors` exports it anyway, and `--strict` then still exits 1 for a lost image.
@@ -304,3 +306,12 @@ The linter reports these codes:
 - **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type` and `image-too-large`.
 - **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
 - **Info:** `crossing`, `a11y-title`, `a11y-desc` and `image-class`.
+
+## Mermaid export details
+
+- **Arrows:** they come from each edge's resolved style. A dashed or dotted line, from the operator or from a style, gives `-.->`. A width of 3 or more gives `==>`. The heads come from the operator. Mermaid has one dashed style, so dotted lines are reported as a loss, and so are thick dashed lines.
+- **Rows and columns:** the export keeps the layout's grid with invisible links (`a ~~~ b`).
+  - `flow right` chains each row of siblings left to right. `flow down` chains each column top to bottom.
+  - A link is added only between consecutive siblings with no edge between them, and only when it cannot close a cycle.
+  - Invisible links follow the real edges, so `linkStyle` numbers still match them.
+  - Every subgraph states its `direction`, because Mermaid does not reliably inherit it.

@@ -7,12 +7,17 @@ config:
 ---
 flowchart LR
   subgraph phone["Wallet"]
+    direction LR
     form["Deposit form: 250 USDC from Ethereum"]
     bridging["Bridging: waiting for the L1-to-L2 message"]
     recorded["Recorded: deposit saved on the device"]
     signing["Signing: the enclave checks the message proof"]
     ready["Ready: 250 USDC in the private balance"]
   end
+  form ~~~ bridging
+  bridging ~~~ recorded
+  recorded ~~~ signing
+  signing ~~~ ready
   style form fill:#ffffff,stroke:#1e1e1e
   style bridging fill:#ffffff,stroke:#1e1e1e
   style recorded fill:#ffffff,stroke:#1e1e1e
