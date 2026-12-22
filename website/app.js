@@ -1,4 +1,4 @@
-// Showcase page logic. Every diagram is compiled in the browser from its .scrawl source
+// Scrawlies showcase page logic. Every diagram is compiled in the browser from its .scrawl source
 // by scrawl.web.js, the same compiler the CLI uses. EXAMPLES comes from examples.js.
 /* global Scrawl, EXAMPLES */
 const $ = (s, r = document) => r.querySelector(s);

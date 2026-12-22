@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scrawl: hand-drawn diagrams from plain text</title>
-<meta name="description" content="Scrawl is a small diagram language. Write Mermaid-style text, get Excalidraw-style drawings: animated SVG, a self-contained player, GIF, PNG, Mermaid and Excalidraw.">
-<meta property="og:title" content="Scrawl: hand-drawn diagrams from plain text">
+<title>Scrawlies: hand-drawn diagrams from plain text</title>
+<meta name="description" content="Scrawlies draws diagrams from Scrawl, a small text language. Write Mermaid-style text, get Excalidraw-style drawings: animated SVG, a self-contained player, GIF, PNG, Mermaid and Excalidraw.">
+<meta property="og:title" content="Scrawlies: hand-drawn diagrams from plain text">
 <meta property="og:description" content="Write Mermaid-style text, get Excalidraw-style drawings that animate, lint and diff line by line.">
 <meta property="og:image" content="og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,13 +14,13 @@
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="#">Scrawl</a>
+  <a class="logo" href="#">Scrawlies</a>
   <nav>
     <a href="#try">Try it</a>
     <a href="#gallery">Examples</a>
     <a href="#install">Install</a>
-    <a href="https://github.com/dbanks12/scrawl/blob/main/docs/SPEC.md">Spec</a>
-    <a class="btn small" href="https://github.com/dbanks12/scrawl">GitHub</a>
+    <a href="https://github.com/dbanks12/scrawlies/blob/main/docs/SPEC.md">Spec</a>
+    <a class="btn small" href="https://github.com/dbanks12/scrawlies">GitHub</a>
   </nav>
 </header>
 
@@ -28,20 +28,20 @@
 <section class="hero">
   <div class="hero-text">
     <h1>Write diagrams as <mark>text</mark>.<br>Get them as <mark class="blue">sketches</mark>.</h1>
-    <p class="lede">Scrawl is a small diagram language. You write one line per box and one line per arrow, like Mermaid. Scrawl draws it by hand, like Excalidraw, and can animate it step by step.</p>
+    <p class="lede">Scrawlies draws diagrams from Scrawl, a small text language. You write one line per box and one line per arrow, like Mermaid. Scrawlies draws it by hand, like Excalidraw, and can animate it step by step.</p>
     <p class="lede">The text diffs line by line in Git, so agents and people can both write it and reviewers can read the change.</p>
     <div class="cta">
       <a class="btn primary" href="#try">Try it in the browser</a>
-      <a class="btn" href="https://github.com/dbanks12/scrawl">View on GitHub</a>
+      <a class="btn" href="https://github.com/dbanks12/scrawlies">View on GitHub</a>
     </div>
-    <p class="fine">MIT licence. Node 20 or later. Every diagram on this page is compiled in your browser by Scrawl's own bundle.</p>
+    <p class="fine">MIT licence. Node 20 or later. Every diagram on this page is compiled in your browser by the Scrawlies bundle.</p>
   </div>
   <div class="paper hero-dia" data-diagram="hero"></div>
 </section>
 
 <section id="try">
   <h2>Try it</h2>
-  <p>Edit the source. The drawing and the lint findings update as you type. Drag a box to move it: Scrawl rewrites one <code>at</code> line in the source.</p>
+  <p>Edit the source. The drawing and the lint findings update as you type. Drag a box to move it: Scrawlies rewrites one <code>at</code> line in the source.</p>
   <div class="editor">
     <div class="ed-src">
       <div class="bar"><span class="file">try.scrawl</span>
@@ -87,7 +87,7 @@
 
 <section id="gallery">
   <h2>Examples</h2>
-  <p>Six diagrams of Oxide, each compiled live from the source beside it. They come from the Scrawl repo's <code>examples/</code> folder.</p>
+  <p>Six diagrams of Oxide, each compiled live from the source beside it. They come from the repo's <code>examples/</code> folder.</p>
   <div class="tabs" role="tablist"></div>
   <figure class="ex"></figure>
 </section>
@@ -96,14 +96,14 @@
   <h2>Made for agents, too</h2>
   <div class="split">
     <div>
-      <p>Agents write topology well and place things badly. Scrawl gives them a loop that closes:</p>
+      <p>Agents write topology well and place things badly. Scrawlies gives them a loop that closes:</p>
       <ol>
         <li>Write the <code>.scrawl</code> text.</li>
         <li>Run <code>scrawl lint</code>. Each finding names a line and the element IDs.</li>
         <li>Run <code>scrawl png</code> and look at the picture.</li>
         <li>Fix the named line. Repeat until both are clean.</li>
       </ol>
-      <p><code>scrawl move</code> and <code>scrawl rename</code> edit the source for you. A move is a one-line diff. <a href="https://github.com/dbanks12/scrawl/blob/main/docs/AGENT-GUIDE.md">Read the agent guide</a>.</p>
+      <p><code>scrawl move</code> and <code>scrawl rename</code> edit the source for you. A move is a one-line diff. <a href="https://github.com/dbanks12/scrawlies/blob/main/docs/AGENT-GUIDE.md">Read the agent guide</a>.</p>
     </div>
     <div class="paper" data-diagram="loop"></div>
   </div>
@@ -117,13 +117,13 @@
 
 <section id="install">
   <h2>Install and use</h2>
-  <p>Scrawl is not on npm yet. Until it is, run it from a clone:</p>
-  <pre class="code"><code>git clone https://github.com/dbanks12/scrawl
-cd scrawl
+  <p>Scrawlies is not on npm yet. Until it is, run it from a clone:</p>
+  <pre class="code"><code>git clone https://github.com/dbanks12/scrawlies
+cd scrawlies
 npm install
 npm run build
 npm link            # puts the scrawl command on your PATH</code></pre>
-  <p class="fine">After the release, <code>npm install @dbanks12/scrawl</code> will replace these steps. PNG and GIF export use optional dependencies. GIF export also needs <code>ffmpeg</code>.</p>
+  <p class="fine">After the release, <code>npm install @dbanks12/scrawlies</code> will replace these steps. PNG and GIF export use optional dependencies. GIF export also needs <code>ffmpeg</code>.</p>
 
   <div class="uses">
     <div class="card">
@@ -139,12 +139,12 @@ scrawl export flow.scrawl --to excalidraw -o flow.excalidraw</code></pre>
     </div>
     <div class="card">
       <h3>JavaScript</h3>
-<pre class="code"><code>import { compile } from "@dbanks12/scrawl";
+<pre class="code"><code>import { compile } from "@dbanks12/scrawlies";
 
 const { svg, diags } = compile(source);
 const still = compile(source, { mode: "frame", time: 2.5 });
 
-import { renderPng } from "@dbanks12/scrawl/node";
+import { renderPng } from "@dbanks12/scrawlies/node";
 await renderPng(source, { scale: 2 });</code></pre>
     </div>
     <div class="card">
@@ -156,20 +156,20 @@ await renderPng(source, { scale: 2 });</code></pre>
     </div>
     <div class="card">
       <h3>Markdown and VitePress</h3>
-<pre class="code"><code>import scrawl from "@dbanks12/scrawl/markdown-it";
+<pre class="code"><code>import scrawl from "@dbanks12/scrawlies/markdown-it";
 md.use(scrawl);</code></pre>
       <p>A <code>```scrawl</code> fence becomes an inline SVG at build time.</p>
     </div>
   </div>
-  <p>The <a href="https://github.com/dbanks12/scrawl/blob/main/docs/SPEC.md">language reference</a> covers every statement. The <a href="https://github.com/dbanks12/scrawl#readme">README</a> covers GitHub, Mermaid and Excalidraw.</p>
+  <p>The <a href="https://github.com/dbanks12/scrawlies/blob/main/docs/SPEC.md">language reference</a> covers every statement. The <a href="https://github.com/dbanks12/scrawlies#readme">README</a> covers GitHub, Mermaid and Excalidraw.</p>
 </section>
 </main>
 
 <footer>
   <div class="foot-inner">
-    <p><span class="logo">Scrawl</span> is MIT licensed. Source: <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a>.</p>
+    <p><span class="logo">Scrawlies</span> is MIT licensed. Source: <a href="https://github.com/dbanks12/scrawlies">github.com/dbanks12/scrawlies</a>.</p>
     <p>Strokes by <a href="https://roughjs.com">roughjs</a>. Text in <a href="https://github.com/excalidraw/virgil">Virgil</a> by Ellinor Rapp, under the SIL Open Font License 1.1. Colours from <a href="https://yeun.github.io/open-color/">open-color</a>.</p>
-    <p>The examples describe <a href="https://github.com/aztec-labs-eng/oxide">Oxide</a>, from its public documentation. Excalidraw and Mermaid are named only to compare tools. Scrawl is not affiliated with them.</p>
+    <p>The examples describe <a href="https://github.com/aztec-labs-eng/oxide">Oxide</a>, from its public documentation. Excalidraw and Mermaid are named only to compare tools. Scrawlies is not affiliated with them.</p>
   </div>
 </footer>
 
