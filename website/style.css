@@ -128,3 +128,17 @@ footer { margin-top: 80px; border-top: 1.5px dashed var(--rule); background: #f4
 }
 @media (max-width: 560px) { .features, ul.keys { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+
+/* Hover note on links to the project that the example diagrams explain. */
+a.tip { position: relative; text-decoration: underline dashed; text-underline-offset: 3px; }
+.tip-note {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%) rotate(-.6deg); z-index: 20;
+  width: max-content; max-width: min(300px, 80vw); padding: 8px 12px; background: var(--yellow); color: var(--ink);
+  font: 14px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; text-align: left;
+  border: 2px solid var(--ink); border-radius: var(--wobble); box-shadow: 3px 3px 0 var(--ink);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
+}
+.tip-note b { font-weight: 600; white-space: nowrap; }
+a.tip:hover .tip-note, a.tip:focus-visible .tip-note { opacity: 1; visibility: visible; }
+footer .tip-note { bottom: calc(100% + 8px); }
+@media (prefers-reduced-motion: reduce) { .tip-note { transition: none; } }
