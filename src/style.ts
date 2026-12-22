@@ -95,7 +95,9 @@ export function restyle(doc: Doc, base: Style, shape: string, classes: string[],
   return s;
 }
 
-export function resolveStyle(doc: Doc, shape: string, classes: string[], props: Props, op?: string): Style {
+/** `base` holds defaults that rank above the header and below every style class or prop
+ *  (used for table field ports: elbow routing and the key colour of the FROM field). */
+export function resolveStyle(doc: Doc, shape: string, classes: string[], props: Props, op?: string, base?: Partial<Style>): Style {
   const h = doc.header;
   const role = shape === "edge" ? "edge" : shape === "zone" || shape === "sequence" || shape === "legend" ? "zone" : "node";
   const s: Style = {
@@ -113,6 +115,7 @@ export function resolveStyle(doc: Doc, shape: string, classes: string[], props: 
     if (op.startsWith("..")) s.dash = "dotted";
     if (op === "==>") s.width = 3.2;
   }
+  if (base) Object.assign(s, base);
   // `default` style applies to every element of the matching role.
   const seen = new Set<string>();
   const roleDefault = role === "edge" ? "edges" : role === "zone" ? "zones" : "nodes";

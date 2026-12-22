@@ -117,6 +117,16 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
       if (d.label) els.push(textEl(`${n.id}-title`, n.id, d.label, b.x + b.w / 2, 0, 18, s.color, s.font, null, b.y + 8));
       continue;
     }
+    if (d.shape === "table" || d.shape === "queue") {
+      // one bound text block: header, then a line per field (or slot); rows lose their ports
+      warnings.add(d.shape === "table" ? "tables become rectangles with their fields as one text block" : "queues become rectangles with their slots as one text block");
+      const rows = d.shape === "table"
+        ? [...(s.sub ? s.sub.split("\n") : []), ...(d.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => ({ pk: "PK", fk: "FK", unique: "UQ" })[t])].join(" ")), ...(d.more ? [`+${d.more} more`] : [])]
+        : (d.slots ?? []).map((x) => (x.more ? "…" : x.label ?? "·"));
+      const t = textEl(`${n.id}-label`, n.id, [d.label ?? d.id, ...rows].join("\n"), b.x + b.w / 2, b.y + b.h / 2, Math.round(s.fontsize * 0.76), s.color, "mono", n.id);
+      els.push(t); bind(el, t);
+      continue;
+    }
     const label = [...n.lines, ...(s.sub ? s.sub.split("\n") : [])].join("\n");
     if (label) { const t = textEl(`${n.id}-label`, n.id, label, b.x + b.w / 2, b.y + b.h / 2, s.fontsize, s.color, s.font, n.id); els.push(t); bind(el, t); }
   }
@@ -155,6 +165,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
   }
   if (dropped.length) warnings.add(`edges to left-out images are dropped (${dropped.join(", ")})`);
   if (lay.edges.some((e) => e.style.route === "curve")) warnings.add("curved edges become polylines");
+  if (lay.edges.some((e) => e.decl.fromField || e.decl.toField)) warnings.add("table field ports become edges bound to the whole table");
   if (lay.doc.steps.length) warnings.add("animation steps are dropped");
   // credit line under the diagram, linking to the Scrawl repo (Excalidraw elements carry a `link`)
   if (opts.credit !== false && els.length) {

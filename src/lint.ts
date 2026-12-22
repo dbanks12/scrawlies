@@ -2,7 +2,7 @@
 // so an agent can fix the exact statement.
 import type { AssetResult, Diag, Doc, Rect } from "./types.ts";
 import { timeline } from "./anim.ts";
-import type { Layout, LEdge, LNode, P } from "./layout.ts";
+import { queueMetrics, tableMetrics, type Layout, type LEdge, type LNode, type P } from "./layout.ts";
 import { contrast, isColour, lineHeight, PALETTE, textWidth } from "./style.ts";
 import { backtracks } from "./route.ts";
 
@@ -139,7 +139,21 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
   for (const n of leaves) {
     if (n.decl.shape === "image") continue; // an image's label is alt text, never drawn
     const s = n.style;
-    if (n.decl.size || s.w) {
+    if (n.decl.shape === "table" || n.decl.shape === "queue") {
+      const g = lay.doc.header.grid;
+      const askH = n.decl.size ? n.decl.size.h * g : s.h ? s.h * g : undefined;
+      const fixedW = !!(n.decl.size || s.w);
+      if (n.decl.shape === "table") {
+        const m = tableMetrics(n.decl, s);
+        if (fixedW && m.contentW > n.box.w) w("text-overflow", n.decl.line, `rows of ${nm(n)} need ${Math.round(m.contentW)}px but the table is ${n.box.w}px wide`, [n.id]);
+        if (askH !== undefined && m.contentH > askH) w("text-overflow", n.decl.placeLine ?? n.decl.line, `${nm(n)} needs ${Math.round(m.contentH)}px for its rows but asks for ${askH}px; it grows to ${n.box.h}px`, [n.id]);
+      } else {
+        const m = queueMetrics(n.decl, s);
+        if (fixedW && m.contentW > n.box.w) w("text-overflow", n.decl.line, `slots of ${nm(n)} need ${Math.round(m.contentW)}px but the queue is ${n.box.w}px wide`, [n.id]);
+        const fit = Math.max(0, Math.floor((n.box.h - m.headH - 8) / m.slotH));
+        if (fit < m.slots.length) w("text-overflow", n.decl.placeLine ?? n.decl.line, `${nm(n)} fits ${fit} of ${m.slots.length} slots at ${n.box.h}px tall`, [n.id]);
+      }
+    } else if (n.decl.size || s.w) {
       // Auto widths fit by construction. Centred text needs 6px each side; left-aligned text starts 14px in.
       const need = s.align === "left" ? 20 : 12;
       const subSize = Math.round(s.fontsize * 0.8);
@@ -151,6 +165,30 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
     const bg = s.fill === "none" ? "#ffffff" : s.fill;
     const c = contrast(s.color, bg);
     if (c !== undefined && c < 4.5) w("contrast", n.decl.line, `text in ${nm(n)} has contrast ${c.toFixed(1)}:1 (want 4.5:1)`, [n.id]);
+  }
+  // field ports: many edges on one row and side squeeze together
+  const rowUse = new Map<string, LEdge[]>();
+  for (const e of lay.edges) for (const [node, field, side] of [[e.decl.from, e.decl.fromField, e.fromSide], [e.decl.to, e.decl.toField, e.toSide]] as const)
+    if (field) { const k = `${node}.${field}|${side}`; rowUse.set(k, [...(rowUse.get(k) ?? []), e]); }
+  for (const [k, es] of rowUse) if (es.length > 3) {
+    const [ref, side] = k.split("|");
+    w("port-crowded", es[es.length - 1].decl.line, `${es.length} edges meet ${ref} on its ${side} side; point some at the table itself (header) or route some by the other side`, [ref.split(".")[0]]);
+  }
+  // collinear overlap between two edges' segments (the elbow nudge cannot always separate them)
+  const segsOf = (e: LEdge) => e.pts.slice(1).map((q, i) => [e.pts[i], q] as [P, P]);
+  const routedEdges = lay.edges.filter((e) => !e.decl.seq && e.pts.length > 1);
+  for (let i = 0; i < routedEdges.length; i++) for (let j = i + 1; j < routedEdges.length; j++) {
+    const A = routedEdges[i], B = routedEdges[j];
+    const hit = segsOf(A).some(([a, b]) => segsOf(B).some(([c, d]) => {
+      for (const k of [0, 1] as const) {
+        const o = 1 - k; // k: the axis the segments run along
+        if (Math.abs(a[o] - b[o]) > 0.5 || Math.abs(c[o] - d[o]) > 0.5 || Math.abs(a[o] - c[o]) > 1) continue;
+        const lo = Math.max(Math.min(a[k], b[k]), Math.min(c[k], d[k])), hi = Math.min(Math.max(a[k], b[k]), Math.max(c[k], d[k]));
+        if (hi - lo > 16) return true;
+      }
+      return false;
+    }));
+    if (hit) w("edge-overlap", B.decl.line, `edge ${B.id} runs on top of edge ${A.id}; add a via point or change a side`, [A.id, B.id]);
   }
   if (!doc.header.title) w("a11y-title", 1, "add `title \"...\"`: screen readers announce it, and it names the diagram's point", [], "info");
   if (!doc.header.desc) w("a11y-desc", 1, "add `desc \"...\"` stating what the diagram shows; it goes into the SVG <desc>", [], "info");

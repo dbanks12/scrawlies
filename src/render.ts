@@ -4,9 +4,9 @@ import rough from "roughjs";
 import type { Options } from "roughjs/bin/core.js";
 import type { RoughGenerator } from "roughjs/bin/generator.js";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
-import { PAD } from "./layout.ts";
+import { PAD, TAG_TEXT, queueMetrics, tableMetrics } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
-import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, type Style } from "./style.ts";
+import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, textWidth, type Style } from "./style.ts";
 import { iconPath, RATES } from "./icons.ts";
 import { edgeLabel } from "./parse.ts";
 import type { AssetResult, Doc, ResolveAsset } from "./types.ts";
@@ -172,8 +172,52 @@ function drawNode(lay: Layout, n: LNode): string {
         + sets(gen.linearPath([[cx - 13, y + 64], [cx, y + 46], [cx + 13, y + 64]], lo), s)
         + nodeLabel(n, y + 70 + (b.h - 70) / 2);
     }
+    case "table": return drawTable(lay, n);
+    case "queue": return drawQueue(lay, n);
     default: return sets(gen.rectangle(b.x, b.y, b.w, b.h, o), s) + nodeLabel(n);
   }
+}
+
+const MUTED = "#868e96";
+/** An ER entity: header, divider, then caption rows, field rows and a "+N more" row, in monospace. */
+function drawTable(lay: Layout, n: LNode): string {
+  const { box: b, style: s, decl } = n;
+  const m = tableMetrics(decl, s), mono = { ...s, font: "mono" as const };
+  let out = sets(gen.rectangle(b.x, b.y, b.w, b.h, roughOpts(lay, n.id, s)), s);
+  out += sets(gen.line(b.x, b.y + m.headH, b.x + b.w, b.y + m.headH, roughOpts(lay, n.id + ":div", s, { roughness: Math.min(s.rough, 0.5) })), s, false);
+  out += text([decl.label ?? decl.id], b.x + 10, b.y + m.headH / 2, mono, m.headSize, s.color, "start").replace("<text ", '<text font-weight="700" ');
+  let y = b.y + m.headH + m.rowH / 2;
+  for (const line of m.caption) { out += text([line], b.x + 10, y, mono, m.tagSize, MUTED, "start"); y += m.rowH; }
+  for (const f of decl.fields ?? []) {
+    const x = b.x + 10;
+    if (f.key === "open") out += `<circle cx="${f1(x + 4)}" cy="${f1(y)}" r="3.6" fill="none" stroke="${MUTED}" stroke-width="1.2"/>`;
+    else if (f.key) out += `<circle cx="${f1(x + 4)}" cy="${f1(y)}" r="4" fill="${esc(colour(f.key, "stroke"))}"/>`;
+    out += text([f.name], x + 14, y, mono, m.rowSize, s.color, "start");
+    let tx = x + 14 + textWidth(f.name, "mono", m.rowSize) + 6;
+    if (f.tags.length) { const t = f.tags.map((g) => TAG_TEXT[g]).join(" "); out += text([t], tx, y, mono, m.tagSize, MUTED, "start"); tx += textWidth(t, "mono", m.tagSize) + 12; }
+    else tx += 6;
+    if (f.note) out += text([f.note], tx, y, mono, m.tagSize, MUTED, "start");
+    y += m.rowH;
+  }
+  if (decl.more) out += text([`+${decl.more} more`], b.x + 10, y, mono, m.tagSize, MUTED, "start");
+  return out;
+}
+
+/** A vertical FIFO: a title band, then stacked slots; a "more" slot is faint and shows "…". */
+function drawQueue(lay: Layout, n: LNode): string {
+  const { box: b, style: s, decl } = n;
+  const m = queueMetrics(decl, s), mono = { ...s, font: "mono" as const };
+  let out = sets(gen.rectangle(b.x, b.y, b.w, b.h, roughOpts(lay, n.id, s)), s);
+  out += text([decl.label ?? decl.id], b.x + b.w / 2, b.y + m.headH / 2, s, m.headSize, s.color);
+  const fit = Math.max(0, Math.floor((b.h - m.headH - 8) / m.slotH));
+  m.slots.slice(0, fit).forEach((slot, i) => {
+    const y = b.y + m.headH + i * m.slotH, st = slot.more ? { ...s, dash: "dashed" as const } : s;
+    out += `<g${slot.more ? ' opacity="0.55"' : ""}>` + sets(gen.rectangle(b.x + 8, y + 2, b.w - 16, m.slotH - 6, roughOpts(lay, `${n.id}:slot${i}`, st, { roughness: Math.min(s.rough, 0.7), fill: undefined })), st);
+    const t = slot.more ? "…" : slot.label;
+    if (t) out += text([t], b.x + b.w / 2, y + 2 + (m.slotH - 6) / 2, slot.more ? s : mono, m.slotSize, slot.more ? MUTED : s.color);
+    out += "</g>";
+  });
+  return out;
 }
 
 function drawContainer(lay: Layout, n: LNode): string {

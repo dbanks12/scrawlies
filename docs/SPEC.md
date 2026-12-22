@@ -34,7 +34,7 @@ api -> db "SELECT"
 SHAPE ID ["label"] [.class ...] [key=value ...] [placement] [size WxH]
 ```
 
-- **Shapes:** `box`, `round`, `pill`, `ellipse`, `circle`, `diamond`, `cylinder`, `note`, `text`, `actor`, and `image` (see [Images](#images)).
+- **Shapes:** `box`, `round`, `pill`, `ellipse`, `circle`, `diamond`, `cylinder`, `note`, `text`, `actor`, `image` (see [Images](#images)), and `table` and `queue` (see [Tables and queues](#tables-and-queues)).
 - **Containers:** `zone` (a titled panel), `sequence` (lifelines and messages), and `legend` (a key). Indent their children under them.
 - **IDs:** letters, digits, `_`, and single hyphens (`card-api`). The author chooses each ID. The tools never generate or reorder IDs.
 - **Labels:** `\n` starts a new line. A node without a label shows its ID.
@@ -157,6 +157,79 @@ legend key "Key" auto at 62,30
 ```
 
 `auto` lists each tagged style that the diagram uses, in style order. A style used on edges gets a line sample, drawn with the operator of its first edge. A style used only on nodes gets a swatch. Unused styles are left out, and hand-written entries follow the derived ones. An `auto` legend with nothing to show is an `empty-legend` warning.
+
+## Tables and queues
+
+Tables and queues draw data models: ER entities with per-field ports, and FIFO queues. Both are leaf nodes, so placement, zones, auto layout and lint treat them like boxes. Their text is monospace.
+
+### Tables
+
+```
+table vaults "vaults" [.class ...] [sub="caption"] [placement] [size WxH]
+  id pk key=purple
+  holder_id fk key=orange "-> holders"
+  amount "u128"
+  more 7
+```
+
+- **Header:** the label, or the ID. A divider separates it from the rows.
+- **Field line:** `NAME [pk] [fk] [unique] [key=COLOUR|key=open] ["note"]`. NAME follows the ID rules. A table cannot repeat a field.
+- **Tags:** `pk`, `fk` and `unique` draw as small muted `PK`, `FK` and `UQ` after the name.
+- **Key markers:** `key=COLOUR` (palette name or colour) draws a filled dot before the name. Give one value the same colour in every table. `key=open` draws an empty circle, for a key that nothing in the diagram references.
+- **Note:** a quoted string after the field draws muted, for a type or a comment.
+- **`more N`:** a muted "+N more" row, after the last field. Collapsing is up to the author.
+- **Caption:** `sub="..."` draws one muted row under the header. A table with no fields and a caption is a stub or a collapsed table.
+- **Size:** a table sizes itself to its rows. `size` and `w=` set the width. A table never clips its rows: a height smaller than the rows need grows, and lint reports `text-overflow` with the requested and the drawn height.
+
+### Field ports
+
+```
+signed_postings.vault_id -> vaults.id
+cards.replaces_id --> cards.id.left "nullable"
+```
+
+- **Endpoint forms:** `node`, `node.side`, `table.field`, and `table.field.side`. Fields are checked after the whole file is read, so a table can come after the edge.
+- **Geometry:** a field end leaves or enters at its row's centre, on the left or right side. `top` and `bottom` are errors (`field-side`). Without a side, the end faces the other end. When the two boxes overlap horizontally, both ends use the right side, so the edge loops out and back.
+- **Side words:** `t.top` always means the top side. A field named `top`, `bottom`, `left`, `right`, `n`, `s`, `w` or `e` is reachable as `t.top.left` or `t.top.right`. Lint warns `field-shadowed` on the bare form.
+- **Shared rows:** ends on the same row and side spread 5 px apart, ordered by the far end's y. The spacing shrinks to stay inside the row. More than three ends on one row and side is a `port-crowded` warning. Point some at the table itself (`-> programs`), which enters at the header or side like any node.
+- **Bundles:** to draw many FKs into one table as a bundle, point them all at its key row (`-> programs.id`).
+- **Defaults:** an edge with a field end routes `elbow`, and the FROM field's `key=COLOUR` colours the line and arrowhead. Precedence, highest first: the edge's props, its classes, the `edges` style, these field defaults, then the header (`routing avoid`). `key=open` gives no colour.
+- **Self references:** both ends on one side loop out from that side. Ends on opposite sides go round below the table.
+- **Mutual references:** elbow field edges without `via` spread their middle legs 10 px apart, so `a.b_id -> b.id` and `b.a_id -> a.id` do not share a line. Lint reports `edge-overlap` for any collinear overlap that remains.
+- **Edges to zones:** an edge can end on a zone (`svc -> core "writes"`), from a field or from a node.
+
+### Queues
+
+```
+queue inbox "inbox" [slots=N] [placement] [size WxH]
+  slot "card.changed"
+  slot
+  more
+```
+
+- **Look:** a title band, then stacked slots. `more` draws a faint dashed slot with "…".
+- **Slots:** `slot ["label"]` and `more` lines, at most 12 together. Without slot lines, `slots=N` (1 to 12, default 4) draws N empty slots. Using both is an error.
+- **Size:** the queue widens to its longest slot label. With a fixed height that is too short, it draws the slots that fit, and lint reports `text-overflow` ("fits K of N slots").
+- **Ports:** the normal side ports. `producer -> inbox.top`, `inbox.bottom -> consumer` and `worker -> inbox.right "claims"` work, and several edges on one side spread out.
+
+### Emphasis, stubs and greyed shapes
+
+These are style recipes, not built-in classes:
+
+```
+style hot stroke=orange width=3          # an important table
+style stub opacity=0.55 dash=dashed      # a table owned by another diagram, or an open item
+zone core "Core tables" .yellow width=2 dash=solid   # a highlighted group
+```
+
+Use `focus` and `flash` in steps for animated emphasis.
+
+### Not yet supported
+
+- **Shared palettes across files:** there is no include. Repeat the `style` lines in each file.
+- **Key legend:** a legend has no dot entry yet. Use `swatch "program" .blue`, or a `note` that names the colours.
+- **Links on shapes, "this queue is that table", pan and zoom:** not built. For a large model, split it into several diagrams.
+- **Mermaid and Excalidraw:** tables and queues export as boxes whose text lists the fields or slots. Field ports become edges to the whole table. Both exports report these losses.
 
 ## Images
 
@@ -303,8 +376,8 @@ Every command takes `--asset-root DIR`. Image files must lie inside it. The defa
 
 The linter reports these codes:
 
-- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type` and `image-too-large`.
-- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow` (label or subtitle wider than a fixed width, allowing for left alignment), `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
+- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type`, `image-too-large`, `duplicate-field`, `unknown-field` and `field-side`.
+- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow` (label or subtitle wider than a fixed width, allowing for left alignment; table rows; queue slots), `edge-overlap` (two edges share a line), `port-crowded` (more than three edges on one table row and side), `field-shadowed`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
 - **Info:** `crossing`, `a11y-title`, `a11y-desc` and `image-class`.
 
 ## Mermaid export details

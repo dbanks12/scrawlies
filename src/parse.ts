@@ -1,12 +1,12 @@
 // Line-oriented parser. One statement per line; indentation nests zones, sequences,
 // legends, place blocks and animation steps.
-import type { Action, Diag, Doc, EdgeDecl, Header, LegendItem, NodeDecl, Placement, Props, RelDir, Side } from "./types.ts";
+import type { Action, Diag, Doc, EdgeDecl, FieldDecl, Header, LegendItem, NodeDecl, Placement, Props, RelDir, Side } from "./types.ts";
 
-export const SHAPES = new Set(["box", "round", "pill", "ellipse", "circle", "diamond", "cylinder", "note", "text", "actor", "image", "zone", "sequence", "legend"]);
+export const SHAPES = new Set(["box", "round", "pill", "ellipse", "circle", "diamond", "cylinder", "note", "text", "actor", "image", "table", "queue", "zone", "sequence", "legend"]);
 export const CONTAINERS = new Set(["zone", "sequence", "legend"]);
 export const OPS = ["<-->", "<->", "-->", "==>", "..>", "->", "--", ".."];
 const OP_RE = /(<-->|<->|-->|==>|\.\.>|->|--|\.\.)/;
-const SIDES: Record<string, Side> = { top: "top", bottom: "bottom", left: "left", right: "right", n: "top", s: "bottom", w: "left", e: "right" };
+export const SIDES: Record<string, Side> = { top: "top", bottom: "bottom", left: "left", right: "right", n: "top", s: "bottom", w: "left", e: "right" };
 const RELS = new Set(["right-of", "left-of", "below", "above"]);
 export const ID_RE = /^[A-Za-z_][A-Za-z0-9_]*(-[A-Za-z0-9_]+)*$/;
 
@@ -117,14 +117,17 @@ function parseItems(toks: Token[], line: number, diags: Diag[]): Items {
   return it;
 }
 
-function endpoint(s: string): { id: string; side?: Side; bad?: string } {
-  const dot = s.lastIndexOf(".");
-  if (dot > 0) {
-    const side = SIDES[s.slice(dot + 1)];
-    if (side) return { id: s.slice(0, dot), side };
-    return { id: s, bad: `unknown side "${s.slice(dot + 1)}" (use top, bottom, left, right)` };
+function endpoint(s: string): { id: string; side?: Side; field?: string; bad?: string } {
+  // node, node.side, node.field (tables), or node.field.side; fields are checked after parsing
+  const parts = s.split(".");
+  if (parts.length === 1) return { id: s };
+  if (parts.length === 2) { const side = SIDES[parts[1]]; return side ? { id: parts[0], side } : { id: parts[0], field: parts[1] }; }
+  if (parts.length === 3) {
+    const side = SIDES[parts[2]];
+    if (side) return { id: parts[0], field: parts[1], side };
+    return { id: parts[0], bad: `unknown side "${parts[2]}" (use top, bottom, left, right)` };
   }
-  return { id: s };
+  return { id: s, bad: `cannot read endpoint "${s}" (use node, node.side, table.field or table.field.side)` };
 }
 
 function parseDuration(s: string): number | undefined {
@@ -133,7 +136,9 @@ function parseDuration(s: string): number | undefined {
   return m[2] === "ms" ? Number(m[1]) / 1000 : Number(m[1]);
 }
 
-type Ctx = { indent: number; kind: "root" | "zone" | "sequence" | "legend" | "place" | "step"; id?: string };
+type Ctx = { indent: number; kind: "root" | "zone" | "sequence" | "legend" | "table" | "queue" | "place" | "step"; id?: string };
+export const FIELD_TAGS = new Set(["pk", "fk", "unique"]);
+export const MAX_SLOTS = 12;
 
 export function parse(src: string): Doc {
   const diags: Diag[] = [];
@@ -188,6 +193,42 @@ export function parse(src: string): Doc {
         return;
       }
       err("syntax", `unknown step action "${head}" (use show, hide, focus, flash, set, token, say)`); return;
+    }
+
+    // ---- table fields: `name [pk] [fk] [unique] [key=COLOUR|key=open] ["note"]`, or `more N` ----
+    if (ctx.kind === "table") {
+      const t = doc.nodes.get(ctx.id!)!;
+      if (head === "more") {
+        const k = num(toks[1]?.v ?? "");
+        if (k === undefined || k < 1 || !Number.isInteger(k) || toks.length > 2) { err("syntax", "write `more N` with a whole number N >= 1"); return; }
+        if (t.more !== undefined) err("syntax", `table "${t.id}" already has a more row`);
+        t.more = k; return;
+      }
+      if (toks[0].quoted || !ID_RE.test(head)) { err("syntax", 'table fields look like `name [pk] [fk] [unique] [key=blue|key=open] ["note"]`'); return; }
+      if (t.fields!.some((f) => f.name === head)) { err("duplicate-field", `table "${t.id}" already has a field "${head}"`, [t.id]); return; }
+      const f: FieldDecl = { name: head, tags: [], line };
+      for (const tk of toks.slice(1)) {
+        if (tk.key === undefined && tk.quoted) { if (f.note === undefined) f.note = tk.v; else err("syntax", "a field takes one note"); continue; }
+        const eq = tk.key !== undefined ? -1 : tk.v.indexOf("=");
+        const key = tk.key ?? (eq > 0 ? tk.v.slice(0, eq) : undefined), val = tk.key !== undefined ? tk.v : tk.v.slice(eq + 1);
+        if (key === "key") { f.key = val; continue; }
+        if (key !== undefined) { err("syntax", `unknown field option "${key}" (fields take key=COLOUR or key=open)`); continue; }
+        if (FIELD_TAGS.has(tk.v)) { if (!f.tags.includes(tk.v)) f.tags.push(tk.v); continue; }
+        err("syntax", `unexpected "${tk.v}" in a field (use pk, fk, unique, key=..., or a "note")`);
+      }
+      if (t.more !== undefined) err("syntax", "put `more N` after the last field");
+      t.fields!.push(f); return;
+    }
+
+    // ---- queue slots: `slot ["label"]` or `more` -------------------------------------
+    if (ctx.kind === "queue") {
+      const q = doc.nodes.get(ctx.id!)!;
+      if (head === "slot" && toks.length <= 2 && (toks.length === 1 || toks[1].quoted && toks[1].key === undefined)) { q.slots!.push({ label: toks[1]?.v, line }); }
+      else if (head === "more" && toks.length === 1) q.slots!.push({ more: true, line });
+      else { err("syntax", 'queue lines look like `slot "label"`, `slot` or `more`'); return; }
+      if (q.slots!.length > MAX_SLOTS) err("syntax", `a queue shows at most ${MAX_SLOTS} slots (the "more" slot counts)`);
+      if (q.props.slots !== undefined) err("syntax", `queue "${q.id}" sets slots= and also lists slot lines; use one`);
+      return;
     }
 
     // ---- legend entries ----------------------------------------------------------
@@ -276,10 +317,16 @@ export function parse(src: string): Doc {
       for (const r of it.rest) if (!(auto && r === "auto") && !(autonumber && r === "autonumber")) err("syntax", `unexpected "${r}"`);
       const n: NodeDecl = { shape: head, id, label: it.label, classes: it.classes, props: it.props, place: it.place, placeLine: it.place ? line : undefined, size: it.size, children: [], line };
       if (head === "legend") { n.items = []; if (auto) n.auto = true; }
+      if (head === "table") n.fields = [];
+      if (head === "queue") {
+        n.slots = [];
+        const k = it.props.slots;
+        if (k !== undefined && !(/^\d+$/.test(k) && +k >= 1 && +k <= MAX_SLOTS)) err("syntax", `queue "${id}": slots is a whole number from 1 to ${MAX_SLOTS}`);
+      }
       if (autonumber) n.autonumber = true;
       if (ctx.kind !== "root") { n.parent = ctx.id; doc.nodes.get(ctx.id!)!.children.push(id); } else doc.roots.push(id);
       doc.nodes.set(id, n);
-      if (CONTAINERS.has(head)) stack.push({ indent: ln.indent, kind: head as Ctx["kind"], id });
+      if (CONTAINERS.has(head) || head === "table" || head === "queue") stack.push({ indent: ln.indent, kind: head as Ctx["kind"], id });
       return;
     }
 
@@ -296,7 +343,9 @@ export function parse(src: string): Doc {
       let id = name ?? `${a.id}->${b.id}`;
       if (!name) { const c = (edgeCount.get(id) ?? 0) + 1; edgeCount.set(id, c); if (c > 1) id = `${id}#${c}`; }
       else if (doc.edges.some((e) => e.id === id)) err("duplicate-id", `duplicate edge name "${id}"`, [id]);
-      const e: EdgeDecl = { id, from: a.id, to: b.id, fromSide: a.side, toSide: b.side, op: sp[k + 1].v, label: it.label, classes: it.classes, props: it.props, via: it.via, line };
+      const e: EdgeDecl = { id, from: a.id, to: b.id, fromSide: a.side, toSide: b.side, fromField: a.field, toField: b.field, op: sp[k + 1].v, label: it.label, classes: it.classes, props: it.props, via: it.via, line };
+      if (!a.field) delete e.fromField;
+      if (!b.field) delete e.toField;
       if (ctx.kind === "sequence") e.seq = ctx.id;
       doc.edges.push(e);
       return;
@@ -415,6 +464,18 @@ function checkRefs(doc: Doc) {
     for (const end of [e.from, e.to]) if (!doc.nodes.has(end)) d.push({ severity: "error", code: "unknown-id", line: e.line, message: `edge ${e.id}: no node "${end}"`, ids: [end] });
     if (e.seq) for (const end of [e.from, e.to]) { const n = doc.nodes.get(end); if (n && (n.parent !== e.seq || n.over)) d.push({ severity: "error", code: "sequence", line: e.line, message: `message ${e.id}: "${end}" is not a participant of sequence "${e.seq}"`, ids: [end] }); }
     for (const c of e.classes) if (!doc.styles[c] && !PALETTE_NAMES.has(c)) d.push({ severity: "warning", code: "unknown-style", line: e.line, message: `unknown style ".${c}"` });
+    for (const [end, field, side] of [[e.from, e.fromField, e.fromSide], [e.to, e.toField, e.toSide]] as const) {
+      const n = doc.nodes.get(end);
+      if (!n) continue;
+      if (field !== undefined) {
+        if (n.shape !== "table") d.push({ severity: "error", code: "unknown-field", line: e.line, message: `edge ${e.id}: "${end}.${field}": unknown side "${field}" (use top, bottom, left, right; fields exist only on tables)`, ids: [end] });
+        else if (!n.fields!.some((f) => f.name === field)) d.push({ severity: "error", code: "unknown-field", line: e.line, message: `edge ${e.id}: table "${end}" has no field "${field}"`, ids: [end] });
+        else if (side === "top" || side === "bottom") d.push({ severity: "error", code: "field-side", line: e.line, message: `edge ${e.id}: a field port leaves by the left or right side, not ${side}`, ids: [end] });
+      } else if (side && n.fields?.some((f) => SIDES[f.name] === side)) {
+        const f = n.fields.find((x) => SIDES[x.name] === side)!;
+        d.push({ severity: "warning", code: "field-shadowed", line: e.line, message: `edge ${e.id}: "${end}.${f.name}" means the ${side} side; for the field write "${end}.${f.name}.left" or ".right"`, ids: [end] });
+      }
+    }
   }
   for (const n of doc.nodes.values()) {
     for (const o of n.over ?? []) {

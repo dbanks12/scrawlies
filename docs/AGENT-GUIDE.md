@@ -21,6 +21,19 @@ Use Scrawl when a diagram must live in a repository. Reviewers read and diff the
 3. Run `scrawl png FILE` and look at the picture. Check the reading order, crowding and labels that lint cannot judge.
 4. Stop after three or four rounds. Report what still looks wrong.
 
+## Draw a data model
+
+1. Declare each table with `table ID "name"`, and indent one line per field: `holder_id fk key=orange`.
+2. Give each key value one colour, and use it in every table that holds that value. Use `key=open` for a key that nothing references.
+3. Draw each foreign key from the field to the referenced row: `cards.holder_id -> holders.id`. The edge takes the field's colour.
+4. Write `-->` for a nullable or "one of" reference.
+5. Keep one to three edges per row and side. Point the rest at the table itself, or bundle them on the key row.
+6. Use `queue ID "name"` with `slot "topic"` lines for an inbox or outbox. Connect producers to `.top` and consumers from `.bottom`.
+7. Group tables in zones. Highlight a group with `zone core "Core" .yellow width=2 dash=solid`, and a table with a style such as `style hot stroke=orange width=3`.
+8. Pin the tables with `at`. Auto layout does not know that rows face each other.
+
+See `examples/oxide-data-model.scrawl`.
+
 ## Edit an existing diagram
 
 - To move a node, run `scrawl move FILE ID X,Y --write`. It changes one line. Positions inside a zone are relative to the zone's content corner.

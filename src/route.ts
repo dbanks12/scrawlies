@@ -121,7 +121,7 @@ export function nudge(paths: P[][], gap = 7): void {
         if (vertical ? Math.abs(a[0] - b[0]) > 0.5 : Math.abs(a[1] - b[1]) > 0.5) continue;
         const at = vertical ? a[0] : a[1];
         const [lo, hi] = vertical ? [Math.min(a[1], b[1]), Math.max(a[1], b[1])] : [Math.min(a[0], b[0]), Math.max(a[0], b[0])];
-        segs.push({ path: pi, i, at: Math.round(at), lo, hi });
+        segs.push({ path: pi, i, at, lo, hi });
       }
     });
     const done = new Set<number>();
@@ -130,7 +130,7 @@ export function nudge(paths: P[][], gap = 7): void {
       const group = [k];
       for (let q = k + 1; q < segs.length; q++) {
         const t = segs[q];
-        if (done.has(q) || t.at !== s.at || t.path === s.path) continue;
+        if (done.has(q) || Math.abs(t.at - s.at) > 1 || t.path === s.path) continue;
         if (group.some((g) => segs[g].lo < t.hi - 0.5 && t.lo < segs[g].hi - 0.5)) group.push(q);
       }
       if (group.length < 2) return;

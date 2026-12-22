@@ -13,6 +13,9 @@ export type Props = Record<string, string>;
 
 export interface LegendItem { kind: "edge" | "swatch"; op: string; label: string; classes: string[]; props: Props }
 
+export interface FieldDecl { name: string; tags: string[]; key?: string; note?: string; line: number }
+export interface SlotDecl { label?: string; more?: boolean; line: number }
+
 export interface NodeDecl {
   shape: string;            // box, round, pill, ellipse, circle, diamond, cylinder, note, text, actor, image, zone, sequence, legend
   id: string;
@@ -29,12 +32,16 @@ export interface NodeDecl {
   auto?: boolean;           // legend: derive entries from styles tagged with legend="..."
   over?: string[];          // sequence note: the participants it sits over (`note over a,b "text"`)
   autonumber?: boolean;     // sequence: number its messages in source order
+  fields?: FieldDecl[];     // table: one row per field
+  more?: number;            // table: a muted "+N more" row
+  slots?: SlotDecl[];       // queue: slot lines (empty = `slots=N` or the default)
 }
 
 export interface EdgeDecl {
   id: string;               // explicit name or "from->to" (+ "#n" for repeats)
   from: string; to: string;
   fromSide?: Side; toSide?: Side;
+  fromField?: string; toField?: string;   // table field ports: `t.field[.side]`
   op: string;               // ->, -->, ..>, ==>, <->, <-->, --, ..
   label?: string;
   classes: string[];

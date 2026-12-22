@@ -1,7 +1,7 @@
 // Layout: sizes, mixed pinned/relative/auto placement per container, sequence blocks,
 // port assignment and edge routing. Deterministic: depends only on the parsed document.
-import type { Diag, Doc, EdgeDecl, NodeDecl, Rect, Side } from "./types.ts";
-import { lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
+import type { Diag, Doc, EdgeDecl, FieldDecl, NodeDecl, Rect, Side, SlotDecl } from "./types.ts";
+import { colour, lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
 import { avoidRoute, nudge, orthoRoute } from "./route.ts";
 import { edgeLabel } from "./parse.ts";
 
@@ -22,6 +22,36 @@ const LEGEND_ROW = 28;
 
 function snap(v: number, q: number) { return Math.ceil(v / q - 1e-9) * q; }
 
+// ---- tables and queues: compact rows in monospace ----------------------------------
+export const TAG_TEXT: Record<string, string> = { pk: "PK", fk: "FK", unique: "UQ" };
+/** Sizes shared by layout, render and lint. Rows: the caption (`sub`), then fields, then "+N more". */
+export function tableMetrics(n: NodeDecl, s: Style) {
+  const headSize = Math.round(s.fontsize * 0.88), rowSize = Math.round(s.fontsize * 0.76), tagSize = Math.round(rowSize * 0.8);
+  const headH = Math.round(headSize * 1.6) + 4, rowH = Math.round(rowSize * 1.55);
+  const fields = n.fields ?? [];
+  const caption = s.sub ? s.sub.split("\n") : [];
+  const rowW = (f: FieldDecl) => 22 + textWidth(f.name, "mono", rowSize)
+    + (f.tags.length ? 6 + textWidth(f.tags.map((t) => TAG_TEXT[t]).join(" "), "mono", tagSize) : 0)
+    + (f.note ? 12 + textWidth(f.note, "mono", tagSize) : 0);
+  const widths = [textWidth(n.label ?? n.id, "mono", headSize) + 12, ...fields.map(rowW), ...caption.map((l) => 10 + textWidth(l, "mono", tagSize)),
+    n.more ? 10 + textWidth(`+${n.more} more`, "mono", tagSize) : 0];
+  const rows = caption.length + fields.length + (n.more ? 1 : 0);
+  return { headSize, rowSize, tagSize, headH, rowH, caption, contentW: Math.max(...widths) + 12, contentH: headH + rows * rowH + (rows ? 6 : 0) };
+}
+/** Centre y of a field's row, relative to the table's top. */
+export function fieldRowY(n: NodeDecl, s: Style, field: string): number {
+  const m = tableMetrics(n, s);
+  const i = (n.fields ?? []).findIndex((f) => f.name === field);
+  return m.headH + (m.caption.length + i + 0.5) * m.rowH;
+}
+export function queueMetrics(n: NodeDecl, s: Style) {
+  const headSize = Math.round(s.fontsize * 0.88), slotSize = Math.round(s.fontsize * 0.7);
+  const headH = Math.round(headSize * 1.6) + 4, slotH = 26;
+  const slots = n.slots?.length ? n.slots : Array.from({ length: Number(n.props.slots) || 4 }, () => ({ line: n.line } as SlotDecl));
+  const contentW = Math.max(80, textWidth(n.label ?? n.id, s.font, headSize) + 24, ...slots.map((x) => (x.label ? textWidth(x.label, "mono", slotSize) + 28 : 0)));
+  return { headSize, slotSize, headH, slotH, slots, contentW, contentH: headH + slots.length * slotH + 8 };
+}
+
 function leafSize(n: NodeDecl, s: Style, grid: number): { w: number; h: number; lines: string[] } {
   const lines = (n.label ?? (n.shape === "text" ? "" : n.id)).split("\n");
   const lh = lineHeight(s.fontsize);
@@ -29,8 +59,16 @@ function leafSize(n: NodeDecl, s: Style, grid: number): { w: number; h: number; 
   const subSize = Math.round(s.fontsize * 0.8);
   const tw = Math.max(0, ...lines.map((l) => textWidth(l, s.font, s.fontsize)), ...sub.map((l) => textWidth(l, s.font, subSize)));
   const th = lines.length * lh + sub.length * lineHeight(subSize);
-  if (n.size) return { w: n.size.w * grid, h: n.size.h * grid, lines };
   const q = grid / 2;
+  if (n.shape === "table" || n.shape === "queue") {
+    // fixed sizes win for width; a table never clips its rows, so its height only grows
+    const m = n.shape === "table" ? tableMetrics(n, s) : queueMetrics(n, s);
+    const w = n.size ? n.size.w * grid : s.w ? s.w * grid : snap(m.contentW, q);
+    const ask = n.size ? n.size.h * grid : s.h ? s.h * grid : undefined;
+    const h = ask === undefined ? snap(m.contentH, q) : n.shape === "table" ? Math.max(ask, snap(m.contentH, q)) : ask;
+    return { w, h, lines: [] };
+  }
+  if (n.size) return { w: n.size.w * grid, h: n.size.h * grid, lines };
   if (s.w || s.h) {
     const auto = leafSize({ ...n, props: {} }, { ...s, w: undefined, h: undefined }, grid);
     return { w: s.w ? s.w * grid : auto.w, h: s.h ? s.h * grid : auto.h, lines };
@@ -59,7 +97,7 @@ export function layout(doc: Doc): Layout {
     const style = resolveStyle(doc, n.shape, n.classes, n.props);
     nodes.set(n.id, { id: n.id, decl: n, style, box: { x: 0, y: 0, w: 0, h: 0 }, lines: [], depth: depth(n), frame: [0, 0], shift: [0, 0] });
   }
-  const edgeStyles = new Map(doc.edges.map((e) => [e.id, resolveStyle(doc, "edge", e.classes, e.props, e.op)]));
+  const edgeStyles = new Map(doc.edges.map((e) => [e.id, resolveStyle(doc, "edge", e.classes, e.props, e.op, fieldEdgeBase(doc, e))]));
   const labelW = (e: EdgeDecl) => {
     const text = edgeLabel(e);
     if (!text) return 0;
@@ -330,6 +368,15 @@ export function layout(doc: Doc): Layout {
   return { doc, nodes, edges, x0, y0, width, height, titleH, diags, shift, legendStyles };
 }
 
+/** Defaults for an edge with a table field end: elbow routing, and the FROM field's key colour. */
+function fieldEdgeBase(doc: Doc, e: EdgeDecl): Partial<Style> | undefined {
+  if (!e.fromField && !e.toField) return undefined;
+  const base: Partial<Style> = { route: "elbow" };
+  const key = e.fromField ? doc.nodes.get(e.from)?.fields?.find((f) => f.name === e.fromField)?.key : undefined;
+  if (key && key !== "open") { base.stroke = colour(key, "stroke"); base.color = base.stroke; }
+  return base;
+}
+
 const ROUND_SHAPES = new Set(["ellipse", "circle", "diamond", "actor"]);
 
 function sidePoint(r: Rect, side: Side, t: number): P {
@@ -368,6 +415,7 @@ export function pointAt(pts: P[], f: number): P {
 function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Style>, seqEdges: Map<string, P[]>, shift: P, grid: number, labelW: (e: EdgeDecl) => number): LEdge[] {
   const ends: { e: EdgeDecl; which: 0 | 1; node: string; side: Side; other: P }[] = [];
   const sides = new Map<string, [Side, Side]>();
+  const fieldEnds: { e: EdgeDecl; which: 0 | 1; node: string; field: string; side: Side; other: P }[] = [];
   for (const e of doc.edges) {
     if (e.seq) continue;
     const a = nodes.get(e.from)?.box, b = nodes.get(e.to)?.box;
@@ -375,11 +423,24 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
     const firstVia = e.via?.[0], lastVia = e.via?.[e.via.length - 1];
     const toward = (r: Rect, p?: { x: number; y: number }): Rect | undefined => (p ? { x: p.x * grid + shift[0], y: p.y * grid + shift[1], w: 0, h: 0 } : undefined);
     const auto1 = autoSides(a, toward(a, firstVia) ?? b), auto2 = autoSides(toward(b, lastVia) ?? a, b);
-    const s: [Side, Side] = e.from === e.to ? [e.fromSide ?? "right", e.toSide ?? "top"] : [e.fromSide ?? auto1[0], e.toSide ?? auto2[1]];
-    sides.set(e.id, s);
+    const self = e.from === e.to;
+    const s: [Side, Side] = self ? [e.fromSide ?? "right", e.toSide ?? (e.toField ? "right" : "top")] : [e.fromSide ?? auto1[0], e.toSide ?? auto2[1]];
     const ca: P = firstVia ? [firstVia.x * grid + shift[0], firstVia.y * grid + shift[1]] : [b.x + b.w / 2, b.y + b.h / 2];
     const cb: P = lastVia ? [lastVia.x * grid + shift[0], lastVia.y * grid + shift[1]] : [a.x + a.w / 2, a.y + a.h / 2];
-    ends.push({ e, which: 0, node: e.from, side: s[0], other: ca }, { e, which: 1, node: e.to, side: s[1], other: cb });
+    // a field end leaves by the left or right side of its row: as written, else facing the other end
+    // facing: the other box (or waypoint) lies wholly to one side; when the x ranges overlap, both
+    // ends use the right side so the edge loops out and back instead of doubling back
+    const facing = (me: Rect, other: Rect): Side => (other.x >= me.x + me.w ? "right" : other.x + other.w <= me.x ? "left" : "right");
+    const viaRect = (p?: { x: number; y: number }) => (p ? { x: p.x * grid + shift[0], y: p.y * grid + shift[1], w: 0, h: 0 } : undefined);
+    if (e.fromField && !self) s[0] = e.fromSide === "left" || e.fromSide === "right" ? e.fromSide : facing(a, viaRect(firstVia) ?? b);
+    if (e.toField && !self) s[1] = e.toSide === "left" || e.toSide === "right" ? e.toSide : facing(b, viaRect(lastVia) ?? a);
+    if (self && e.fromField && e.fromSide !== "left") s[0] = "right";
+    if (self && e.toField && e.toSide !== "left") s[1] = "right";
+    sides.set(e.id, s);
+    if (e.fromField) fieldEnds.push({ e, which: 0, node: e.from, field: e.fromField, side: s[0], other: ca });
+    else ends.push({ e, which: 0, node: e.from, side: s[0], other: ca });
+    if (e.toField) fieldEnds.push({ e, which: 1, node: e.to, field: e.toField, side: s[1], other: cb });
+    else ends.push({ e, which: 1, node: e.to, side: s[1], other: cb });
   }
   // spread ports along each side, ordered by where the other end sits
   const groups = new Map<string, typeof ends>();
@@ -395,11 +456,25 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       port.set(`${x.e.id}|${x.which}`, [p[0] + nrm[0] * 4, p[1] + nrm[1] * 4]);
     });
   }
+  // Field ports sit on their row. Ends that share a row and side spread 5px apart, ordered by
+  // where the other end sits; the step shrinks so the spread stays inside the row.
+  const fieldGroups = new Map<string, typeof fieldEnds>();
+  for (const x of fieldEnds) { const k = `${x.node}|${x.field}|${x.side}`; (fieldGroups.get(k) ?? fieldGroups.set(k, []).get(k)!).push(x); }
+  for (const g of fieldGroups.values()) {
+    g.sort((p, q) => p.other[1] - q.other[1] || p.e.line - q.e.line || p.which - q.which);
+    const ln = nodes.get(g[0].node)!, m = tableMetrics(ln.decl, ln.style);
+    const y = ln.box.y + fieldRowY(ln.decl, ln.style, g[0].field);
+    const step = g.length > 1 ? Math.min(5, (m.rowH - 6) / (g.length - 1)) : 0;
+    g.forEach((x, i) => {
+      const nrm = NORMAL[x.side];
+      port.set(`${x.e.id}|${x.which}`, [(x.side === "left" ? ln.box.x : ln.box.x + ln.box.w) + nrm[0] * 4, y + (i - (g.length - 1) / 2) * step]);
+    });
+  }
   // Facing sides that overlap (one box above the other, or side by side): when the edge is alone
   // on both sides and neither shape is round, put both ports in the middle of the overlap so the
   // edge runs straight instead of jogging between the two side centres (scrawl-port report #2).
   for (const e of doc.edges) {
-    if (e.seq || e.via || e.from === e.to) continue;
+    if (e.seq || e.via || e.from === e.to || e.fromField || e.toField) continue;
     const s = sides.get(e.id);
     if (!s) continue;
     const vertical = (s[0] === "bottom" && s[1] === "top") || (s[0] === "top" && s[1] === "bottom");
@@ -420,7 +495,7 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
   // the shape is not round, and no other port on that side is within 10 px.
   const slidePort = (e: EdgeDecl, which: 0 | 1, p: P, side: Side, w: P): P => {
     const ln = nodes.get(which === 0 ? e.from : e.to)!, b = ln.box;
-    if (ROUND_SHAPES.has(ln.decl.shape)) return p;
+    if (ROUND_SHAPES.has(ln.decl.shape) || (which === 0 ? e.fromField : e.toField)) return p;
     const horiz = side === "top" || side === "bottom";            // the port moves along x
     const k = horiz ? 0 : 1, lo = horiz ? b.x : b.y, len = horiz ? b.w : b.h, want = w[k];
     if (Math.abs(want - p[k]) <= 0.5 || len < 24 || want < lo + 6 || want > lo + len - 6) return p;
@@ -463,8 +538,14 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       // self-loop: leave by one side, turn one corner, come back by the other
       const d = Number(e.props.out ?? 30), n0 = NORMAL[s[0]], n1 = NORMAL[s[1]];
       const a: P = [p0[0] + n0[0] * d, p0[1] + n0[1] * d], c: P = [p1[0] + n1[0] * d, p1[1] + n1[1] * d];
-      const corner: P = n0[0] === 0 ? [c[0], a[1]] : [a[0], c[1]];
-      pts = [p0, a, corner, c, p1];
+      if (n0[0] !== 0 && n0[0] === -n1[0]) {
+        // left to right (or back): go round below the node instead of through it
+        const yb = nodes.get(e.from)!.box.y + nodes.get(e.from)!.box.h + d;
+        pts = [p0, a, [a[0], yb], [c[0], yb], c, p1];
+      } else {
+        const corner: P = n0[0] === 0 ? [c[0], a[1]] : [a[0], c[1]];
+        pts = [p0, a, corner, c, p1];
+      }
     } else if (via.length && style.route === "elbow") {
       // orthogonal waypoints: slide each end's port to line up with its neighbouring waypoint
       // when that is clean, then route without ever doubling back (see orthoRoute)
@@ -495,8 +576,13 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
     if (!avoided.includes(pts)) pts = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.5);
     routed.push({ e, style, pts, headStart, headEnd, s });
   }
-  // spread avoid-routed edges that share a channel, then place labels on the final paths
+  // spread avoid-routed edges that share a channel, then place labels on the final paths.
+  // Elbow edges with a field end (and no waypoints) get the same spreading, so mutual FKs
+  // between two tables do not share their middle leg. Lint reports any overlap that remains.
   nudge(avoided, 10);
+  // (a second and third pass separate legs that the first pass moved onto each other)
+  const fieldPaths = routed.filter((r) => (r.e.fromField || r.e.toField) && !r.e.via && r.e.from !== r.e.to && r.style.route === "elbow").map((r) => r.pts);
+  for (let k = 0; k < 3; k++) nudge(fieldPaths, 10);
   const leafBoxes = [...nodes.values()].filter((n) => !["zone", "sequence"].includes(n.decl.shape)).map((n) => n.box);
   const placed: Rect[] = out.flatMap((x) => (x.label ? [x.label] : [])); // sequence labels are fixed
   for (const { e, style, pts, headStart, headEnd, s } of routed) {

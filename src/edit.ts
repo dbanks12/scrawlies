@@ -6,7 +6,7 @@ import type { Diag } from "./types.ts";
 const OP_SPLIT = /(<-->|<->|-->|==>|\.\.>|->|--|\.\.)/;
 const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`;
 const emit = (t: Token) => (t.key !== undefined ? `${t.key}=${quote(t.v)}` : t.quoted ? quote(t.v) : t.v);
-const BLOCK_HEADS = new Set([...CONTAINERS, "place", "step"]);
+const BLOCK_HEADS = new Set([...CONTAINERS, "table", "queue", "place", "step"]);
 const fmtNum = (n: number) => String(+n.toFixed(2));
 
 /** Canonical layout of the source: 2-space nesting, single spaces, spaced arrows, one blank line max. */
@@ -29,14 +29,16 @@ export function format(src: string): string {
     const ctx = stack[stack.length - 1]?.kind;
     const head = ln.toks[0].v;
     let toks = ln.toks.map(emit);
-    const isNode = SHAPES.has(head) && ln.toks[1] && !ln.toks[1].quoted;
+    const isNode = ctx !== "table" && ctx !== "queue" && SHAPES.has(head) && ln.toks[1] && !ln.toks[1].quoted;
     if (!isNode && ctx !== "step" && ctx !== "place" && !["title", "desc", "style", "look", "flow", "font", "grid", "seed", "gap", "place", "step"].includes(head)) {
       toks = ln.toks.flatMap((t) => (t.quoted || t.key !== undefined || t.v.includes("=") || t.v.startsWith(".") ? [emit(t)] : t.v.split(OP_SPLIT).filter(Boolean)));
     }
     let line = "  ".repeat(stack.length) + toks.join(" ");
     if (ln.comment) line += "  " + ln.comment.trimEnd();
     out.push(line);
-    if (BLOCK_HEADS.has(head) && (head === "place" || head === "step" || isNode)) stack.push({ indent: ln.indent, kind: head === "place" || head === "step" ? head : "container" });
+    // field and slot lines inside a table or queue never open a block, whatever they are named
+    if (ctx !== "table" && ctx !== "queue" && BLOCK_HEADS.has(head) && (head === "place" || head === "step" || isNode))
+      stack.push({ indent: ln.indent, kind: head === "place" || head === "step" || head === "table" || head === "queue" ? head : "container" });
   }
   while (out.length && out[out.length - 1] === "") out.pop();
   return out.join("\n") + "\n";
@@ -121,8 +123,11 @@ export function rename(src: string, from: string, to: string): string {
   const doc = parse(src);
   if (!doc.nodes.has(from)) throw new Error(`no node "${from}"`);
   if (doc.nodes.has(to) || doc.edges.some((e) => e.id === to)) throw new Error(`"${to}" already exists`);
+  // table field lines hold field names, never node ids: leave them alone
+  const fieldLines = new Set([...doc.nodes.values()].flatMap((n) => (n.fields ?? []).map((f) => f.line)));
   const re = new RegExp(`(?<![\\w.=]|\\w-)${from.replace(/[-]/g, "\\-")}(?![\\w]|-[\\w])`, "g");
-  return src.split("\n").map((line) => {
+  return src.split("\n").map((line, ix) => {
+    if (fieldLines.has(ix + 1)) return line;
     let out = "", i = 0;
     while (i < line.length) {
       if (line[i] === '"') { let k = i + 1; while (k < line.length && line[k] !== '"') k += line[k] === "\\" ? 2 : 1; out += line.slice(i, k + 1); i = k + 1; continue; }

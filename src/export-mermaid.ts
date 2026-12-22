@@ -10,14 +10,20 @@ const RESERVED = /^(end|graph|subgraph|style|class|classDef|click|call|default|h
 const mid = (id: string) => { const s = id.replace(/[^A-Za-z0-9_]/g, "_"); return RESERVED.test(s) ? `n_${s}` : s; };
 const escText = (s: string) => s.replace(/"/g, "#quot;").replace(/</g, "#lt;").replace(/>/g, "#gt;").replace(/\n/g, "<br/>");
 const q = (s: string) => `"${escText(s)}"`;
-const labelOf = (n: NodeDecl) => (n.label ?? (n.shape === "text" ? "" : n.id)) + (n.props.sub ? "\n" + n.props.sub : "");
+const TAGS: Record<string, string> = { pk: "PK", fk: "FK", unique: "UQ" };
+const labelOf = (n: NodeDecl) => {
+  const head = (n.label ?? (n.shape === "text" ? "" : n.id)) + (n.props.sub ? "\n" + n.props.sub : "");
+  if (n.shape === "table") return [head, ...(n.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => TAGS[t])].join(" ")), ...(n.more ? [`+${n.more} more`] : [])].join("\n");
+  if (n.shape === "queue" && n.slots?.length) return [head, ...n.slots.map((x) => (x.more ? "…" : x.label ?? "·"))].join("\n");
+  return head;
+};
 
 // classic bracket syntax: works on Mermaid >= 8, unlike `id@{ shape: ... }` (>= 11.3)
 const SHAPE: Record<string, [string, string]> = {
   box: ["[", "]"], round: ["(", ")"], pill: ["([", "])"], ellipse: ["([", "])"], circle: ["((", "))"],
-  diamond: ["{", "}"], cylinder: ["[(", ")]"], note: ["[", "]"], text: ["[", "]"], actor: ["([", "])"], image: ["[", "]"],
+  diamond: ["{", "}"], cylinder: ["[(", ")]"], note: ["[", "]"], text: ["[", "]"], actor: ["([", "])"], image: ["[", "]"], table: ["[", "]"], queue: ["[", "]"],
 };
-const LOSSY_SHAPE: Record<string, string> = { ellipse: "ellipses become stadiums", actor: "actors become stadiums", note: "notes become rectangles", text: "free text becomes a rectangle", image: "images become labelled boxes" };
+const LOSSY_SHAPE: Record<string, string> = { ellipse: "ellipses become stadiums", actor: "actors become stadiums", note: "notes become rectangles", text: "free text becomes a rectangle", image: "images become labelled boxes", table: "tables become boxes that list their fields", queue: "queues become boxes that list their slots" };
 export interface MermaidExport {
   diagrams: string[];
   /** Fidelity losses inside the exported diagrams (`--strict` fails on these). */
@@ -120,6 +126,7 @@ export function toMermaid(doc: Doc, opts: MermaidOptions = {}): MermaidExport {
     for (const l of [...styles, ...links]) out.push("  " + l);
     if (all.some((n) => n.place)) warn("positions (Mermaid lays the diagram out itself)");
     if (edges.some((e) => e.fromSide || e.toSide || e.via || e.props.route)) warn("edge sides, routes and via points");
+    if (edges.some((e) => e.fromField || e.toField)) warn("table field ports become table edges");
     if (all.some((n) => n.shape === "legend")) warn("legends");
     if (doc.header.font !== "hand" || all.some((n) => n.props.font)) warn("fonts");
     diagrams.push(out.join("\n"));

@@ -1,0 +1,64 @@
+title "Oxide: an indexer's tables (illustrative)"
+desc "Illustrative data model for an Oxide indexer. Deposits and withdrawals reference accounts and escrows. A watcher fills an inbox queue that the projector claims; the projector writes the core tables, which emit events through an outbox queue to a notifier. The core tables are highlighted."
+font mono
+style hot stroke=orange width=3
+style stub opacity=0.55 dash=dashed
+style fk legend="references (FK)"
+style maybe dash=dashed legend="nullable or one-of"
+
+box watcher "Chain watcher" at 8,0
+box projector "Projector" at 8,42
+box notifier "Notifier" at 0,42
+
+zone db "Indexer DB" .gray at 0,5
+  zone queues "Queues" .blue at 0,0
+    queue inbox "inbox" at 8,0
+      slot "deposit.seen"
+      slot "withdraw.req"
+      slot "escrow.moved"
+      slot "block.final"
+      slot "reorg"
+      more
+    queue outbox "outbox" at 0,0
+      slot "deposit.done"
+      slot "withdraw.done"
+      more
+  zone core "Core tables" .yellow width=2 dash=solid at 19,0
+    table accounts "accounts" .hot at 0,0
+      id pk key=blue
+      owner unique key=open "address"
+      escrow_id fk key=teal
+    table deposits "deposits" .hot at 15,0
+      id pk key=green
+      account_id fk key=blue
+      escrow_id fk key=teal
+      replaces_id fk key=green "nullable"
+      amount "u128"
+      more 3
+    table withdrawals "withdrawals" at 15,11
+      id pk key=open
+      account_id fk key=blue
+      deposit_id fk key=green
+      escrow_id fk key=teal
+  table escrows "escrows" at 19,23
+    id pk key=teal
+    portal key=open "address"
+    parent_id fk key=teal "nullable"
+  table blocks "chain_blocks" .stub sub="owned by the sync diagram" at 52,0
+  table audit "audit_log" sub="9 columns: who, what, when" at 52,5
+
+  legend key "Key" auto at 52,12
+
+deposits.account_id -> accounts.id .fk
+withdrawals.account_id -> accounts.id .fk
+withdrawals.deposit_id --> deposits.id .maybe "one of"
+deposits.replaces_id --> deposits.id .maybe
+accounts.escrow_id -> escrows.id .fk
+deposits.escrow_id -> escrows.id .fk
+withdrawals.escrow_id -> escrows.id .fk
+escrows.parent_id --> escrows.id.left .maybe
+watcher -> inbox.top "rows" labelat=0.3
+inbox.bottom -> projector "claims"
+projector.right -> core.bottom "writes" route=elbow
+outbox.bottom -> notifier "claims"
+core.top -> outbox.top "events" route=elbow out=20
