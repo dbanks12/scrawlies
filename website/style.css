@@ -49,6 +49,7 @@ section { padding: 64px 0 8px; }
 section > p { max-width: 760px; }
 
 .hero { display: grid; grid-template-columns: 5fr 6fr; gap: 40px; align-items: center; padding-top: 56px; }
+.hero > * { min-width: 0; }
 .hero h1 { font-size: 52px; margin: 0 0 18px; }
 .lede { font-size: 19px; color: #343a40; margin: 0 0 12px; }
 .cta { display: flex; flex-wrap: wrap; gap: 16px; margin: 26px 0 14px; }
