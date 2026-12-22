@@ -85,21 +85,22 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
   <div class="verdict">
     <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
     <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
-    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 65 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+    <div><b>Where it lives</b>Public at <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a> under MIT, packaged as <code>@dbanks12/scrawl</code>. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, Mermaid and Excalidraw export, 68 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
   </div>
   <nav class="toc">
-    <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
+    <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#outputs">Outputs</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
   </nav>
 </header>
 
 <div class="frame" data-diagram="oxide-architecture"></div>
-<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Its edges use <code>routing avoid</code>: the router goes around nodes, so the file has no waypoints. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes and a fullscreen button:</p>
+<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Its edges use <code>routing avoid</code>: the router goes around nodes, so the file has no waypoints. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes, plus a speed menu and fullscreen. Hover any icon for its name:</p>
 <ul class="caption">
-  <li><b>Play</b> loops the animation.</li>
+  <li><b>Play</b> (Space) loops the animation.</li>
   <li><b>Pause</b> holds the current moment. Drag the slider to scrub.</li>
-  <li><b>Prev</b> and <b>Next</b> play one step's animation per click, then hold. The arrow keys do the same.</li>
-  <li><b>Final</b> shows the end state, which is also what <code>--static</code>, PNG export and reduced-motion users see.</li>
-  <li><b>Full</b> (or <code>f</code>) fills the screen. Esc exits.</li>
+  <li><b>Previous</b> and <b>next step</b> (← and →) play one step's animation per click, then hold.</li>
+  <li><b>Final view</b> (End) shows the end state, which is also what <code>--static</code>, PNG export and reduced-motion users see.</li>
+  <li><b>Speed</b> goes from 0.5× to 4×, in the menu or with <code>&lt;</code> and <code>&gt;</code>.</li>
+  <li><b>Fullscreen</b> (<code>f</code>) fills the screen. Esc exits.</li>
 </ul>
 <p class="caption">The same file makes a GIF with <code>scrawl gif</code>. With <code>scrawl render --player</code>, it makes one SVG that is its own player. <a href="examples/oxide-withdraw-checks.player.svg">Open the withdrawal checks as a standalone player SVG</a>: opened directly it has controls, and as an image (as on GitHub) it simply plays.</p>
 
@@ -123,7 +124,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <tr><td>Layout drift</td><td>Pinned and relative nodes never move. Auto nodes go beside their placed neighbours. Coordinates never depend on other elements, because the viewBox grows instead. A test checks this.</td></tr>
 <tr><td>Diff noise</td><td>One statement per line, a canonical <code>scrawl fmt</code>, and a stroke seed of <code>hash(id)</code>. Moving one box is a one-line source diff. An unchanged element's SVG group stays byte-identical.</td></tr>
 <tr><td>Semantic vs visual source</td><td>Relations come first. An optional <code>place</code> block holds positions keyed by ID, which is the layout layer the research recommends.</td></tr>
-<tr><td>GUI round-trip</td><td><code>setPlacement</code> turns a drag into a one-line edit. Try it in the <a href="#play">playground</a>.</td></tr>
+<tr><td>GUI round-trip</td><td><code>setPlacement</code> turns a drag into a one-line edit. Try it in the <a href="#play">playground</a>. <code>scrawl import --from x.excalidraw</code> brings boxes you moved in Excalidraw back the same way.</td></tr>
 <tr><td>Linting</td><td><code>scrawl lint</code> reports overlap, edge-through-node, crossing, label-collision, text-overflow, contrast and a11y. Each finding has a line number and element IDs.</td></tr>
 <tr><td>Agent blindness</td><td><code>scrawl png</code> renders a picture to look at. <code>scrawl describe</code> prints the scene as text.</td></tr>
 <tr><td>Accessibility</td><td><code>title</code> and <code>desc</code> go into <code>&lt;title&gt;</code> and <code>&lt;desc&gt;</code>, followed by a generated sentence for every relation and step. Animations respect <code>prefers-reduced-motion</code>, and the static render is the complete end state.</td></tr>
@@ -151,7 +152,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <tr><td>Motion Canvas · Manim · Remotion</td><td>2</td><td>4</td><td>exact (code)</td><td>5</td><td>none</td><td>2</td><td>5</td><td>MIT · MIT · custom</td></tr>
 <tr><td>Kroki</td><td colspan="7">a rendering gateway for about 25 engines, not a language</td><td>MIT</td></tr>
 <tr><td>roughjs + rough-notation</td><td colspan="7">the source of the hand-drawn look, with no diagram model. Scrawl uses roughjs.</td><td>MIT</td></tr>
-<tr class="us"><td>Scrawl</td><td>5</td><td>5</td><td>pinned + relative + auto, mixed</td><td>4</td><td>default</td><td>5</td><td>steps → SMIL + GIF</td><td>this repo</td></tr>
+<tr class="us"><td>Scrawl</td><td>5</td><td>5</td><td>pinned + relative + auto, mixed</td><td>4</td><td>default</td><td>5</td><td>steps → SMIL, GIF, a self-contained player SVG</td><td>MIT</td></tr>
 </table></div>
 
 <h2 id="decision">Decision</h2>
@@ -170,9 +171,12 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <tr><td><code>a.right -&gt; b.left "label" .green via 9,1 98,1</code></td><td>A relation with optional ports, label, style and waypoints. The arrows are <code>-&gt; --&gt; ..&gt; ==&gt; &lt;-&gt; --</code>.</td></tr>
 <tr><td><code>route=elbow</code> · <code>route=curve bend=0.3</code> · <code>route=avoid</code> · <code>labelat=0.3</code></td><td>Routing hints. An elbow between two same-side ports loops outside both nodes. <code>route=avoid</code> (or the header <code>routing avoid</code>) routes orthogonally around every other node.</td></tr>
 <tr><td><code>at 26,10</code> · <code>right-of api 3</code> · <code>below app</code> · <code>size 14x3</code></td><td>Exact grid position, placement next to a sibling, and size. A node without placement goes to auto-layout, and you can mix all three.</td></tr>
+<tr><td><code>routing avoid</code> (header)</td><td>Every edge routes orthogonally around the other nodes, after libavoid's approach: padded obstacles, the shortest path with a penalty per bend, and shared channels nudged apart. <code>route=</code> on an edge overrides it.</td></tr>
+<tr><td><code>style funds .green legend="tokens move"</code> + <code>legend key "Key" auto</code></td><td>A derived legend. It lists each tagged style the diagram uses, with a line sample for edge styles and a swatch for node styles. Hand-written entries can follow.</td></tr>
 <tr><td><code>place</code> + <code>  app at 2,3</code></td><td>The layout layer: positions keyed by ID, kept apart from the relations. GUI drags write here.</td></tr>
 <tr><td><code>style funds .green width=2</code> · <code>.funds</code></td><td>Reusable styles. Excalidraw's palette is built in, and the props are <code>fill stroke color width dash fillstyle rough font fontsize opacity</code>.</td></tr>
 <tr><td><code>step "Deposit" 2.4s</code> + <code>show</code> · <code>hide</code> · <code>focus</code> · <code>flash</code> · <code>token a-&gt;b b-&gt;c</code> · <code>say "…"</code></td><td>An animation step. Each step is a state, and one timeline exports SMIL SVG and GIF frames.</td></tr>
+<tr><td><code>reveal ghost</code> · <code>flash b color=#ff2d7a</code> · <code>set vault stroke=red width=3</code></td><td>Card-flows-style emphasis. Future elements stay faint instead of hidden. A flash highlights in any colour for one step. <code>set</code> restyles the paint from its step on, and it can never move the layout.</td></tr>
 </table></div>
 
 <h2 id="gallery">Gallery</h2>
@@ -206,6 +210,28 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <div class="cols">
   <div><h3>Scrawl</h3><div data-source="oxide-flows-of-funds"></div></div>
   <div><h3>Mermaid</h3><div data-source="compare/oxide-flows-of-funds.mmd"></div><h3>Excalidraw JSON (1 of 42 elements)</h3><div data-source="compare/excalidraw-excerpt"></div></div>
+</div>
+
+<h2 id="outputs">Outputs and where they work</h2>
+<p>One <code>.scrawl</code> file makes all of these outputs. Each comes from the same compiler and the same timeline. GitHub renders only its own fenced languages (<code>mermaid</code>, <code>geojson</code>, <code>topojson</code> and <code>stl</code>), so a <code>```scrawl</code> block shows as code there. Commit a rendered output beside the source instead.</p>
+<div class="table-wrap"><table>
+<tr><th>Output</th><th>Command</th><th>On GitHub</th><th>Notes</th></tr>
+<tr><td>Animated SVG</td><td><code>scrawl render</code></td><td>Plays in a README as an image</td><td>SMIL animation. Small and sharp. Firefox on GitHub blocks the embedded font, so the text falls back to a system font.</td></tr>
+<tr><td>Player SVG</td><td><code>scrawl render --player</code></td><td>Plays as an image</td><td>The same file has a full player when opened as a document: icon buttons for play/pause, previous and next step, final view and fullscreen, plus a speed button, a scrub bar and keys. As an image, scripts cannot run, so the controls stay hidden and take no space.</td></tr>
+<tr><td>Static SVG or PNG</td><td><code>--static</code> · <code>scrawl png</code></td><td>Yes</td><td>The final view: the state after the last step, without focus dimming, tokens or flashes.</td></tr>
+<tr><td>GIF</td><td><code>scrawl gif</code></td><td>Yes, everywhere</td><td>The most compatible. Larger, and it cannot pause.</td></tr>
+<tr><td>Mermaid Markdown</td><td><code>scrawl export --to mermaid</code></td><td>Rendered natively</td><td>Keeps the meaning: nodes, zones, relations, colours and the hand-drawn look. Mermaid redoes the layout, and each loss is reported. A credit line links back to the Scrawl repo.</td></tr>
+<tr><td>Excalidraw scene</td><td><code>scrawl export --to excalidraw</code></td><td>(file)</td><td>Editable, with Scrawl's exact geometry, bound labels and arrows. <code>scrawl import --from x.excalidraw</code> writes moved boxes back as <code>at</code> lines.</td></tr>
+</table></div>
+<div class="cols">
+  <div><h3>Player SVG as a document</h3><object data="examples/oxide-withdraw-checks.player.svg" type="image/svg+xml" style="width:100%;height:620px;border:1px solid var(--line);border-radius:8px;background:#fff" aria-label="Interactive player SVG"></object><p class="caption">The file is embedded with <code>&lt;object&gt;</code>, so its script runs and the controls appear. Try next step, the speed button, or fullscreen.</p></div>
+  <div><h3>The same file as an image</h3><img src="examples/oxide-withdraw-checks.player.svg" alt="The same player SVG shown as an image: it autoplays" style="width:100%;max-height:620px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff"><p class="caption">This is how a README shows it. It plays with no controls and no blank strip.</p></div>
+</div>
+<h3>Mermaid export, rendered by Mermaid</h3>
+<p>Below is the output of <code>scrawl export examples/oxide-withdraw-checks.scrawl --to mermaid</code>, rendered by Mermaid itself, as GitHub would show it. It loads from a CDN. If the CDN is blocked, the source stays visible.</p>
+<div class="cols">
+  <div data-source="out/oxide-withdraw-checks.mermaid.md"></div>
+  <div class="dia" id="mermaid-live"><p class="hint">Rendering with Mermaid…</p></div>
 </div>
 
 <h2 id="use">Use it in a project</h2>
@@ -243,12 +269,15 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
     <li>Lint overlaps, edges through nodes, crossings, label collisions, text overflow, contrast and missing a11y text.</li>
     <li>Format, move and rename by editing the source. The playground turns a drag into a one-line change.</li>
     <li>Run from the CLI, a library, a markdown-it plugin or a custom element.</li>
+    <li>Route edges around nodes with <code>route=avoid</code>, and derive legends from tagged styles.</li>
+    <li>Play in four modes, plus fullscreen, on a page or inside one self-contained player SVG.</li>
+    <li>Export to Mermaid (rendered natively by GitHub) and to an editable Excalidraw scene, and import moved boxes back.</li>
   </ul></div>
   <div class="card"><h3>It cannot yet</h3><ul>
     <li>Minimise crossings between edges. <code>route=avoid</code> goes around nodes, but dense fan-ins share one channel.</li>
     <li>Match ELK or TALA. Auto-layout is a simple layered layout that suits flows and small graphs.</li>
     <li>Place a node relative to one in another zone.</li>
-    <li>Draw images, icons, free-hand paths or rich text.</li>
+    <li>Draw images (in progress: image nodes for step-synced app screens), icons, free-hand paths or rich text.</li>
     <li>Move or morph nodes between animation steps.</li>
     <li>Act as a full GUI editor. Drag-to-move works, but resize, draw and connect do not.</li>
     <li>Measure sans and mono text exactly. It uses Virgil's real widths and estimates for the others.</li>
@@ -270,5 +299,18 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <script src="scrawl.web.js"></script>
 <script src="examples.js"></script>
 <script src="app.js"></script>
+<script type="module">
+  const el = document.getElementById("mermaid-live");
+  try {
+    const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+    const md = EXAMPLES["out/oxide-withdraw-checks.mermaid.md"];
+    const src = /```mermaid\n([\s\S]*?)\n```/.exec(md)[1];
+    const { svg } = await mermaid.render("mermaid-withdraw", src);
+    el.innerHTML = svg;
+    const credit = md.split("\n").find((l) => l.startsWith("<sub>"));
+    if (credit) el.insertAdjacentHTML("beforeend", `<p class="caption">${credit.replace(/<\/?sub>/g, "").replace(/\[([^\]]+)\]\(([^)]+)\)/, '<a href="$2">$1</a>')}</p>`);
+  } catch (e) { el.innerHTML = `<p class="hint">Mermaid could not load here (${String(e).slice(0, 80)}). The source on the left is what GitHub renders.</p>`; }
+</script>
 </body>
 </html>

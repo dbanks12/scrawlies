@@ -74,28 +74,29 @@
 <g class="label" data-id="proven-&gt;revert"><rect x="309.8" y="443.8" width="25.3" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="322.5" y="460.4">no</tspan></text></g>
 <g class="label" data-id="fresh-&gt;revert"><rect x="502.3" y="708.5" width="25.3" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="515" y="725.1">no</tspan></text></g>
 </g>
-<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-105" y="1116" width="818" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Prev" style="cursor:pointer"><rect x="-75" y="1122" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="-44" y="1139.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Prev</text></g><g data-b="play" role="button" tabindex="0" aria-label="Pause" style="cursor:pointer"><rect x="-5" y="1122" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="26" y="1139.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e" data-play-label="1">Pause</text></g><g data-b="next" role="button" tabindex="0" aria-label="Next" style="cursor:pointer"><rect x="65" y="1122" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="96" y="1139.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Next</text></g><g data-b="final" role="button" tabindex="0" aria-label="Final" style="cursor:pointer"><rect x="135" y="1122" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="166" y="1139.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Final</text></g><g data-b="full" role="button" tabindex="0" aria-label="Full" style="cursor:pointer" display="none"><rect x="621" y="1122" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="652" y="1139.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Full</text></g><g data-track="1" style="cursor:pointer"><rect x="209" y="1128" width="187.5" height="14" fill="transparent"/><rect x="209" y="1133" width="187.5" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="209" y="1133" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-dezn89-label-clip"><rect data-clip="1" x="408.5" y="1122" width="204.5" height="26"/></clipPath><text data-label="1" x="408.5" y="1139.5" font-size="13" fill="#495057" clip-path="url(#scrawl-dezn89-label-clip)"></text></g>
+<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-105" y="1116" width="818" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Previous step" style="cursor:pointer"><title>Previous step</title><rect x="-75" y="1122" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M6 5h2.5v14H6z M19 5v14L9.5 12z" transform="translate(-68 1127) scale(0.75)" fill="#1e1e1e"/></g><g data-b="play" role="button" tabindex="0" aria-label="Play or pause" style="cursor:pointer"><title>Play or pause</title><rect x="-37" y="1122" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M8 5v14l11-7z" transform="translate(-30 1127) scale(0.75)" fill="#1e1e1e" data-i="play" display="none"/><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" transform="translate(-30 1127) scale(0.75)" fill="#1e1e1e" data-i="pause"/></g><g data-b="next" role="button" tabindex="0" aria-label="Next step" style="cursor:pointer"><title>Next step</title><rect x="1" y="1122" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M15.5 5H18v14h-2.5z M5 5v14l9.5-7z" transform="translate(8 1127) scale(0.75)" fill="#1e1e1e"/></g><g data-b="final" role="button" tabindex="0" aria-label="Final view" style="cursor:pointer"><title>Final view</title><rect x="39" y="1122" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M3.5 6v12l7-6z M10.5 6v12l7-6z M18 6h2.5v12H18z" transform="translate(46 1127) scale(0.75)" fill="#1e1e1e"/></g><g data-track="1" style="cursor:pointer"><rect x="83" y="1129" width="314.03999999999996" height="14" fill="transparent"/><rect x="83" y="1134" width="314.03999999999996" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="83" y="1134" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-dezn89-label-clip"><rect data-clip="1" x="409.03999999999996" y="1122" width="179.96" height="28"/></clipPath><text data-label="1" x="409.03999999999996" y="1140.5" font-size="13" fill="#495057" clip-path="url(#scrawl-dezn89-label-clip)"></text><g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title><rect x="601" y="1122" width="44" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text data-rate="1" x="623" y="1140.5" text-anchor="middle" font-size="13" fill="#1e1e1e">1×</text></g><g data-b="full" role="button" tabindex="0" aria-label="Fullscreen" style="cursor:pointer" display="none"><title>Fullscreen</title><rect x="651" y="1122" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5" transform="translate(658 1127) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="full"/><path d="M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5" transform="translate(658 1127) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="exit" display="none"/></g></g>
 <script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
   if (!svg || !svg.pauseAnimations) return;
-  var P = {"S":[0,1.2,2.6,4,5.4,6.8,8.4],"D":[1.2,1.4,1.4,1.4,1.4,1.6,1.8],"N":["Call","Outbox","Enclave","Proven","Replay","Revert","Pay"],"BG":"#ffffff","EX":70,"T":10.2,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T;
+  var P = {"S":[0,1.2,2.6,4,5.4,6.8,8.4],"D":[1.2,1.4,1.4,1.4,1.4,1.6,1.8],"N":["Call","Outbox","Enclave","Proven","Replay","Revert","Pay"],"R":[0.5,0.75,1,1.25,1.5,2,3,4],"BG":"#ffffff","EX":38,"T":10.2,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T, R = P.R;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
-  var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
+  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]");
+  var iPlay = q('[data-i="play"]'), iPause = q('[data-i="pause"]'), iFull = q('[data-i="full"]'), iExit = q('[data-i="exit"]');
   var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
   var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
   var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
   var vb = svg.viewBox.baseVal; vb.height += P.CH;
   svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
   bar.removeAttribute("display");
-  var fsBtn = q('[data-b="full"]'), fsText = fsBtn.querySelector("text"), saved = null;
+  var fsBtn = q('[data-b="full"]'), saved = null;
   if (fsOn) fsBtn.removeAttribute("display");
-  else { var cl = q("[data-clip]"); cl.setAttribute("width", +cl.getAttribute("width") + P.EX); }
+  var show = function (el, on) { if (on) el.removeAttribute("display"); else el.setAttribute("display", "none"); };
   var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   var fsSync = function () {
     var on = fsNow() === svg;
-    fsText.textContent = on ? "Exit" : "Full";
+    show(iFull, !on); show(iExit, on);
     fsBtn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
     if (on && !saved) {
       saved = [svg.getAttribute("width"), svg.getAttribute("height"), svg.style.background];
@@ -112,40 +113,48 @@
   };
   document.addEventListener("fullscreenchange", fsSync);
   document.addEventListener("webkitfullscreenchange", fsSync);
-  var mode = "playing", cur = 0, stopAt = -1, raf = 0;
-  var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
-  var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
+  // Own clock: SMIL stays paused and the time is set every frame, so speed works.
+  svg.pauseAnimations();
+  var mode = "playing", cur = 0, stopAt = -1, raf = 0, t = 0, rate = 1, last = 0;
+  var setT = function (x) { t = x; svg.setCurrentTime(t); };
+  var now = function () { return mode === "final" ? T : t; };
+  var stepAt = function (x) { var k = 0; while (k < S.length && x >= S[k]) k++; return k; };
   var step = function () { return mode === "final" ? S.length : mode === "stepping" ? cur : stepAt(now()); };
   var view = function (fin) { va.setAttribute("display", fin ? "none" : "inline"); vf.setAttribute("display", fin ? "inline" : "none"); };
   var sync = function () {
-    var t = now(), k = step();
-    fill.setAttribute("width", (trackW * Math.min(1, t / T)).toFixed(1));
-    label.textContent = mode === "final" ? "final view" : k === 0 ? "0/" + S.length : k + "/" + S.length + " \u00b7 " + N[k - 1];
-    playLabel.textContent = mode === "playing" ? "Pause" : "Play";
+    var x = now(), k = step();
+    fill.setAttribute("width", (trackW * Math.min(1, x / T)).toFixed(1));
+    label.textContent = mode === "final" ? "final view" : k === 0 ? "0/" + S.length : k + "/" + S.length + " · " + N[k - 1];
+    show(iPlay, mode !== "playing"); show(iPause, mode === "playing");
+    rateText.textContent = rate + "×";
   };
-  var tick = function () {
+  var tick = function (ts) {
     raf = 0;
-    if (mode === "stepping" && stopAt >= 0 && svg.getCurrentTime() >= stopAt) { svg.pauseAnimations(); svg.setCurrentTime(stopAt); stopAt = -1; }
+    var dt = Math.min(0.25, Math.max(0, (ts - last) / 1000)) * rate; last = ts;
+    if (mode === "playing") setT((t + dt) % T);
+    else if (mode === "stepping" && stopAt >= 0) { var x = Math.min(stopAt, t + dt); setT(x); if (x >= stopAt) stopAt = -1; }
     sync();
     if (mode === "playing" || stopAt >= 0) raf = requestAnimationFrame(tick);
   };
-  var run = function () { if (!raf) raf = requestAnimationFrame(tick); };
-  var play = function () { view(false); stopAt = -1; mode = "playing"; svg.unpauseAnimations(); run(); };
-  var pause = function () { if (mode === "final") return; svg.pauseAnimations(); stopAt = -1; mode = "paused"; sync(); };
-  var go = function (k) { view(false); cur = Math.max(1, Math.min(S.length, k)); mode = "stepping"; svg.setCurrentTime(S[cur - 1]); stopAt = S[cur - 1] + D[cur - 1] - 0.02; svg.unpauseAnimations(); run(); };
-  var fin = function () { stopAt = -1; mode = "final"; svg.pauseAnimations(); view(true); sync(); };
-  var seek = function (t) { view(false); stopAt = -1; mode = "paused"; svg.pauseAnimations(); svg.setCurrentTime(Math.max(0, Math.min(T, t))); sync(); };
+  var run = function () { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  var play = function () { view(false); stopAt = -1; mode = "playing"; run(); };
+  var pause = function () { if (mode === "final") return; stopAt = -1; mode = "paused"; sync(); };
+  var go = function (k) { view(false); cur = Math.max(1, Math.min(S.length, k)); mode = "stepping"; setT(S[cur - 1]); stopAt = S[cur - 1] + D[cur - 1] - 0.02; run(); };
+  var fin = function () { stopAt = -1; mode = "final"; view(true); sync(); };
+  var seek = function (x) { view(false); stopAt = -1; mode = "paused"; setT(Math.max(0, Math.min(T, x))); sync(); };
+  var speed = function (dir) { var i = R.indexOf(rate); rate = R[dir ? Math.max(0, Math.min(R.length - 1, i + dir)) : (i + 1) % R.length]; sync(); };
   var act = {
     prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
     next: function () { go((mode === "final" ? 0 : step()) + 1); },
     play: function () { if (mode === "playing") pause(); else play(); },
     final: fin,
+    speed: function () { speed(0); },
     full: fsToggle
   };
   Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
     var f = act[b.getAttribute("data-b")];
     b.addEventListener("click", f);
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); f(); } });
   });
   q("[data-track]").addEventListener("click", function (e) {
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
@@ -156,7 +165,8 @@
   svg.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
-    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
+    else if (k === " ") act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
+    else if (k === ">") speed(1); else if (k === "<") speed(-1);
     else return;
     e.preventDefault();
   });

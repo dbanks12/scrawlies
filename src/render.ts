@@ -7,6 +7,7 @@ import type { Layout, LEdge, LNode, P } from "./layout.ts";
 import { PAD } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
 import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, type Style } from "./style.ts";
+import { iconPath, RATES } from "./icons.ts";
 
 export interface RenderOptions {
   mode?: "static" | "animated" | "frame";
@@ -313,47 +314,54 @@ const CONTROLS_H = 40;
  *  the viewBox; the script reveals it and grows the canvas. Where scripts cannot run (<img>,
  *  GitHub, sandboxed viewers) the file is a plain autoplaying animation. */
 function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: number; W: number; H: number; bg: string; font: Style["font"]; pre: string }): string {
-  const y = g.Y0 + g.H + 6, bh = 26, bw = 62, gap = 8;
-  const btn = (key: string, label: string, i: number, hidden = false, ax?: number) => {
-    const x = ax ?? g.X0 + 30 + i * (bw + gap);
-    return `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer"${hidden ? ' display="none"' : ""}>`
-      + `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>`
-      + `<text x="${x + bw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e"${key === "play" ? ' data-play-label="1"' : ""}>${label}</text></g>`;
-  };
-  const trackX = g.X0 + 30 + 4 * (bw + gap) + 4, labelW = Math.min(240, Math.max(120, g.W * 0.25));
-  const fsX = g.X0 + g.W - 30 - bw;   // the Full button sits at the right end, and only the script shows it
-  const trackW = Math.max(40, fsX - gap - labelW - 12 - trackX);
+  const y = g.Y0 + g.H + 6, bh = 28, bw = 32, gap = 6, ink = "#1e1e1e";
+  const frame = (x: number, w: number) => `<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="6" fill="#ffffff" stroke="${ink}" stroke-width="1.5"/>`;
+  const icon = (name: Parameters<typeof iconPath>[0], x: number, attrs = "") => iconPath(name, x + (bw - 18) / 2, y + (bh - 18) / 2, 18, ink, attrs);
+  const btn = (key: string, label: string, x: number, inner: string, hidden = false) =>
+    `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer"${hidden ? ' display="none"' : ""}><title>${label}</title>${frame(x, bw)}${inner}</g>`;
+  const bx = (i: number) => g.X0 + 30 + i * (bw + gap);
+  const sw = 44, fsX = g.X0 + g.W - 30 - bw, spX = fsX - gap - sw;   // speed, then Full (shown only when supported)
+  const trackX = bx(4) + 6, labelW = Math.min(220, Math.max(110, g.W * 0.22));
+  const trackW = Math.max(40, spX - 12 - labelW - 12 - trackX);
   const labelX = trackX + trackW + 12;
-  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, BG: colour(g.bg, "fill"), EX: bw + gap, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
+  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, R: RATES, BG: colour(g.bg, "fill"), EX: bw + gap, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
   const bar = `<g data-controls="1" display="none" font-family="system-ui, sans-serif">`
     + `<rect x="${g.X0}" y="${g.Y0 + g.H}" width="${g.W}" height="${CONTROLS_H}" fill="${esc(colour(g.bg, "fill"))}"/>`
-    + btn("prev", "Prev", 0) + btn("play", "Pause", 1) + btn("next", "Next", 2) + btn("final", "Final", 3) + btn("full", "Full", 0, true, fsX)
+    + btn("prev", "Previous step", bx(0), icon("prev", bx(0)))
+    + btn("play", "Play or pause", bx(1), icon("play", bx(1), ' data-i="play" display="none"') + icon("pause", bx(1), ' data-i="pause"'))
+    + btn("next", "Next step", bx(2), icon("next", bx(2)))
+    + btn("final", "Final view", bx(3), icon("final", bx(3)))
     + `<g data-track="1" style="cursor:pointer"><rect x="${trackX}" y="${y + bh / 2 - 7}" width="${trackW}" height="14" fill="transparent"/>`
     + `<rect x="${trackX}" y="${y + bh / 2 - 2}" width="${trackW}" height="4" rx="2" fill="#dee2e6"/>`
     + `<rect data-fill="1" x="${trackX}" y="${y + bh / 2 - 2}" width="0" height="4" rx="2" fill="#1971c2"/></g>`
     + `<clipPath id="${g.pre}-label-clip"><rect data-clip="1" x="${labelX}" y="${y}" width="${labelW}" height="${bh}"/></clipPath>`
-    + `<text data-label="1" x="${labelX}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text></g>`;
+    + `<text data-label="1" x="${labelX}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text>`
+    + `<g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title>${frame(spX, sw)}`
+    + `<text data-rate="1" x="${spX + sw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-size="13" fill="${ink}">1×</text></g>`
+    + btn("full", "Fullscreen", fsX, icon("full", fsX, ' data-i="full"') + icon("exitFull", fsX, ' data-i="exit" display="none"'), true)
+    + `</g>`;
   const script = `<script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
   if (!svg || !svg.pauseAnimations) return;
-  var P = ${data}, S = P.S, D = P.D, N = P.N, T = P.T;
+  var P = ${data}, S = P.S, D = P.D, N = P.N, T = P.T, R = P.R;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
-  var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
+  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]");
+  var iPlay = q('[data-i="play"]'), iPause = q('[data-i="pause"]'), iFull = q('[data-i="full"]'), iExit = q('[data-i="exit"]');
   var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
   var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
   var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
   var vb = svg.viewBox.baseVal; vb.height += P.CH;
   svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
   bar.removeAttribute("display");
-  var fsBtn = q('[data-b="full"]'), fsText = fsBtn.querySelector("text"), saved = null;
+  var fsBtn = q('[data-b="full"]'), saved = null;
   if (fsOn) fsBtn.removeAttribute("display");
-  else { var cl = q("[data-clip]"); cl.setAttribute("width", +cl.getAttribute("width") + P.EX); }
+  var show = function (el, on) { if (on) el.removeAttribute("display"); else el.setAttribute("display", "none"); };
   var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   var fsSync = function () {
     var on = fsNow() === svg;
-    fsText.textContent = on ? "Exit" : "Full";
+    show(iFull, !on); show(iExit, on);
     fsBtn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
     if (on && !saved) {
       saved = [svg.getAttribute("width"), svg.getAttribute("height"), svg.style.background];
@@ -370,40 +378,48 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   };
   document.addEventListener("fullscreenchange", fsSync);
   document.addEventListener("webkitfullscreenchange", fsSync);
-  var mode = "playing", cur = 0, stopAt = -1, raf = 0;
-  var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
-  var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
+  // Own clock: SMIL stays paused and the time is set every frame, so speed works.
+  svg.pauseAnimations();
+  var mode = "playing", cur = 0, stopAt = -1, raf = 0, t = 0, rate = 1, last = 0;
+  var setT = function (x) { t = x; svg.setCurrentTime(t); };
+  var now = function () { return mode === "final" ? T : t; };
+  var stepAt = function (x) { var k = 0; while (k < S.length && x >= S[k]) k++; return k; };
   var step = function () { return mode === "final" ? S.length : mode === "stepping" ? cur : stepAt(now()); };
   var view = function (fin) { va.setAttribute("display", fin ? "none" : "inline"); vf.setAttribute("display", fin ? "inline" : "none"); };
   var sync = function () {
-    var t = now(), k = step();
-    fill.setAttribute("width", (trackW * Math.min(1, t / T)).toFixed(1));
-    label.textContent = mode === "final" ? "final view" : k === 0 ? "0/" + S.length : k + "/" + S.length + " \\u00b7 " + N[k - 1];
-    playLabel.textContent = mode === "playing" ? "Pause" : "Play";
+    var x = now(), k = step();
+    fill.setAttribute("width", (trackW * Math.min(1, x / T)).toFixed(1));
+    label.textContent = mode === "final" ? "final view" : k === 0 ? "0/" + S.length : k + "/" + S.length + " \u00b7 " + N[k - 1];
+    show(iPlay, mode !== "playing"); show(iPause, mode === "playing");
+    rateText.textContent = rate + "\u00d7";
   };
-  var tick = function () {
+  var tick = function (ts) {
     raf = 0;
-    if (mode === "stepping" && stopAt >= 0 && svg.getCurrentTime() >= stopAt) { svg.pauseAnimations(); svg.setCurrentTime(stopAt); stopAt = -1; }
+    var dt = Math.min(0.25, Math.max(0, (ts - last) / 1000)) * rate; last = ts;
+    if (mode === "playing") setT((t + dt) % T);
+    else if (mode === "stepping" && stopAt >= 0) { var x = Math.min(stopAt, t + dt); setT(x); if (x >= stopAt) stopAt = -1; }
     sync();
     if (mode === "playing" || stopAt >= 0) raf = requestAnimationFrame(tick);
   };
-  var run = function () { if (!raf) raf = requestAnimationFrame(tick); };
-  var play = function () { view(false); stopAt = -1; mode = "playing"; svg.unpauseAnimations(); run(); };
-  var pause = function () { if (mode === "final") return; svg.pauseAnimations(); stopAt = -1; mode = "paused"; sync(); };
-  var go = function (k) { view(false); cur = Math.max(1, Math.min(S.length, k)); mode = "stepping"; svg.setCurrentTime(S[cur - 1]); stopAt = S[cur - 1] + D[cur - 1] - 0.02; svg.unpauseAnimations(); run(); };
-  var fin = function () { stopAt = -1; mode = "final"; svg.pauseAnimations(); view(true); sync(); };
-  var seek = function (t) { view(false); stopAt = -1; mode = "paused"; svg.pauseAnimations(); svg.setCurrentTime(Math.max(0, Math.min(T, t))); sync(); };
+  var run = function () { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  var play = function () { view(false); stopAt = -1; mode = "playing"; run(); };
+  var pause = function () { if (mode === "final") return; stopAt = -1; mode = "paused"; sync(); };
+  var go = function (k) { view(false); cur = Math.max(1, Math.min(S.length, k)); mode = "stepping"; setT(S[cur - 1]); stopAt = S[cur - 1] + D[cur - 1] - 0.02; run(); };
+  var fin = function () { stopAt = -1; mode = "final"; view(true); sync(); };
+  var seek = function (x) { view(false); stopAt = -1; mode = "paused"; setT(Math.max(0, Math.min(T, x))); sync(); };
+  var speed = function (dir) { var i = R.indexOf(rate); rate = R[dir ? Math.max(0, Math.min(R.length - 1, i + dir)) : (i + 1) % R.length]; sync(); };
   var act = {
     prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
     next: function () { go((mode === "final" ? 0 : step()) + 1); },
     play: function () { if (mode === "playing") pause(); else play(); },
     final: fin,
+    speed: function () { speed(0); },
     full: fsToggle
   };
   Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
     var f = act[b.getAttribute("data-b")];
     b.addEventListener("click", f);
-    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); f(); } });
   });
   q("[data-track]").addEventListener("click", function (e) {
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
@@ -414,7 +430,8 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   svg.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
-    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
+    else if (k === " ") act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
+    else if (k === ">") speed(1); else if (k === "<") speed(-1);
     else return;
     e.preventDefault();
   });

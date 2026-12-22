@@ -183,16 +183,17 @@ step "Deposit" 2.4s
 
 ### Player
 
-`<scrawl-diagram controls>` and `mountPlayer(el, source)` from `@dbanks12/scrawl/player` give four modes:
+`<scrawl-diagram controls>` and `mountPlayer(el, source)` from `@dbanks12/scrawl/player` give four modes. The controls are icon buttons, with names in their tooltips and accessible labels.
 
 | Mode | Control | Behaviour |
 |---|---|---|
-| Playing | Play, Space | The animation loops. |
-| Paused | Pause, slider, Home | Holds one moment. The slider scrubs. |
-| Stepping | Prev / Next, arrow keys | Plays exactly one step's animation, then holds at its end. |
-| Final | Final, End | Shows the final view. |
+| Playing | play icon, Space | The animation loops. |
+| Paused | pause icon, slider, Home | Holds one moment. The slider scrubs. |
+| Stepping | previous/next-step icons, arrow keys | Plays exactly one step's animation, then holds at its end. |
+| Final | jump-to-end icon, End | Shows the final view. |
 
-The **Full** button (key `f`) fills the screen. The HTML player calls the Fullscreen API on its element. Where the API is missing or rejected (an iframe without `allow="fullscreen"`, iPhone Safari), it expands to the whole viewport with CSS. In both cases the diagram scales to fit and the bar sits at the bottom. The button reads **Exit**, and Esc or a second click restores the embedded layout. The bar keeps its size.
+- **Speed:** the speed menu runs from 0.5× to 4×. In the player SVG it is a button that cycles the rates. The `<` and `>` keys step the speed down and up in both players. The player keeps SMIL paused and sets the time every frame from its own clock, so speed applies in every mode and Prev/Next stop exactly at the end of a step.
+- **Fullscreen:** the fullscreen button (key `f`) fills the screen. The HTML player calls the Fullscreen API on its element. Where the API is missing or rejected (an iframe without `allow="fullscreen"`, iPhone Safari), it expands to the whole viewport with CSS. In both cases the diagram scales to fit and the bar sits at the bottom. The icon switches to "exit", and Esc or a second click restores the embedded layout. The bar keeps its size.
 
 `start="stepping"` or `start="final"` sets the initial mode. The player starts in Final when the user prefers reduced motion.
 

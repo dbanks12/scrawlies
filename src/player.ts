@@ -3,9 +3,11 @@
 //   paused   – held on one moment; the slider scrubs
 //   stepping – Prev/Next play exactly one step's animation, then hold at its end state
 //   final    – the static end state (what `--static` and PNG export show)
-// It drives the SVG's own SMIL clock (pauseAnimations / setCurrentTime), so what you see in
-// every mode is the same timeline the GIF exporter samples.
+// The player keeps the SVG's SMIL clock paused and sets its time every frame from its own clock
+// (elapsed × speed), so playback speed works and Prev/Next stop exactly at a step's end. What you
+// see in every mode is the same timeline the GIF exporter samples.
 import { compile } from "./index.ts";
+import { iconSvg, RATES } from "./icons.ts";
 import type { Diag } from "./types.ts";
 
 export type PlayerMode = "playing" | "paused" | "stepping" | "final";
@@ -21,13 +23,16 @@ export interface Player {
   readonly steps: number;
   readonly diags: Diag[];
   play(): void; pause(): void; next(): void; prev(): void; final(): void; seek(seconds: number): void;
+  readonly speed: number;
+  setSpeed(rate: number): void;
   destroy(): void;
 }
 
 // The bar never reflows between modes: no wrapping, fixed-width buttons, and a label that
 // truncates instead of growing.
 const BAR = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:6px 2px 0;font:13px system-ui,sans-serif;color:#495057;min-width:0";
-const BTN = "font:inherit;border:1.5px solid #1e1e1e;background:#fff;border-radius:5px;padding:3px 0;width:4.6em;flex:none;cursor:pointer";
+const BTN = "display:grid;place-items:center;color:#1e1e1e;border:1.5px solid #1e1e1e;background:#fff;border-radius:6px;padding:0;width:34px;height:30px;flex:none;cursor:pointer";
+const SEL = "font:inherit;color:#1e1e1e;border:1.5px solid #1e1e1e;background:#fff;border-radius:6px;height:30px;width:4.6em;flex:none;cursor:pointer";
 const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
@@ -39,7 +44,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     host.innerHTML = animated.svg;
     fit(host.querySelector("svg"));
     const none = () => {};
-    return { mode: "final", step: 0, steps: 0, diags: animated.diags, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
+    return { mode: "final", step: 0, steps: 0, diags: animated.diags, speed: 1, setSpeed: none, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
   }
   const finalSvg = compile(source, { mode: "static" }).svg;
   const starts: number[] = [];
@@ -51,33 +56,36 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
   host.innerHTML = `<div data-scrawl-stage></div>`;
   const stage = host.firstElementChild as HTMLElement;
   let svg: SVGSVGElement | null = null;
-  let mode: PlayerMode = "paused", cur = 0, stopAt = -1, raf = 0;
+  let mode: PlayerMode = "paused", cur = 0, stopAt = -1, raf = 0, t = 0, rate = 1, last = 0;
   const load = (which: "animated" | "final") => {
     stage.innerHTML = which === "animated" ? animated.svg : finalSvg;
     svg = fit(stage.querySelector("svg"));
+    if (which === "animated" && svg) { svg.pauseAnimations(); svg.setCurrentTime(t); }
   };
-  const time = () => (svg && mode !== "final" ? svg.getCurrentTime() % total : total);
+  const setT = (x: number) => { t = x; svg?.setCurrentTime(t); };
+  const time = () => (mode !== "final" ? t : total);
 
   // ---- controls ------------------------------------------------------------------
   const showControls = opts.controls ?? true;
-  let bar: HTMLElement | undefined, btnPlay: HTMLButtonElement, btnFull: HTMLButtonElement, range: HTMLInputElement, label: HTMLElement;
+  let bar: HTMLElement | undefined, btnPlay: HTMLButtonElement, btnFull: HTMLButtonElement, range: HTMLInputElement, label: HTMLElement, speed: HTMLSelectElement;
   if (showControls) {
     bar = document.createElement("div");
     bar.setAttribute("style", BAR);
     bar.setAttribute("role", "toolbar");
     bar.setAttribute("aria-label", "Diagram animation");
-    bar.innerHTML = `<button type="button" data-a="prev" style="${BTN}" aria-label="Previous step">Prev</button>`
-      + `<button type="button" data-a="play" style="${BTN}">Play</button>`
-      + `<button type="button" data-a="next" style="${BTN}" aria-label="Next step">Next</button>`
-      + `<button type="button" data-a="final" style="${BTN}">Final</button>`
-      + `<button type="button" data-a="full" style="${BTN}" aria-label="Fullscreen">Full</button>`
+    const b = (a: string, label: string, icon: Parameters<typeof iconSvg>[0]) => `<button type="button" data-a="${a}" style="${BTN}" aria-label="${label}" title="${label}">${iconSvg(icon)}</button>`;
+    bar.innerHTML = b("prev", "Previous step (←)", "prev") + b("play", "Play (Space)", "play") + b("next", "Next step (→)", "next") + b("final", "Final view (End)", "final")
       + `<input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time" style="flex:1 1 auto;min-width:40px">`
-      + `<span data-label aria-live="polite" style="${LABEL}"></span>`;
+      + `<span data-label aria-live="polite" style="${LABEL}"></span>`
+      + `<select data-speed aria-label="Playback speed" title="Playback speed" style="${SEL}">${RATES.map((r) => `<option value="${r}"${r === 1 ? " selected" : ""}>${r}×</option>`).join("")}</select>`
+      + b("full", "Fullscreen (f)", "full");
     host.appendChild(bar);
     btnPlay = bar.querySelector('[data-a="play"]')!;
     btnFull = bar.querySelector('[data-a="full"]')!;
     range = bar.querySelector("input")!;
     label = bar.querySelector("[data-label]")!;
+    speed = bar.querySelector("[data-speed]")!;
+    speed.addEventListener("change", () => { rate = Number(speed.value); });
     bar.addEventListener("click", (e) => {
       const a = (e.target as HTMLElement).closest("button")?.dataset.a;
       if (a === "prev") api.prev(); else if (a === "next") api.next(); else if (a === "final") api.final();
@@ -89,29 +97,32 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
   const sync = () => {
     if (!bar) return;
     const t = time();
-    btnFull.textContent = big ? "Exit" : "Full";
-    btnFull.setAttribute("aria-label", big ? "Exit fullscreen" : "Fullscreen");
-    btnPlay.textContent = mode === "playing" ? "Pause" : "Play";
+    const fullLabel = big ? "Exit fullscreen (f)" : "Fullscreen (f)", playLabel = mode === "playing" ? "Pause (Space)" : "Play (Space)";
+    if (btnFull.getAttribute("aria-label") !== fullLabel) { btnFull.innerHTML = iconSvg(big ? "exitFull" : "full"); btnFull.setAttribute("aria-label", fullLabel); btnFull.title = fullLabel; }
+    if (btnPlay.getAttribute("aria-label") !== playLabel) { btnPlay.innerHTML = iconSvg(mode === "playing" ? "pause" : "play"); btnPlay.setAttribute("aria-label", playLabel); btnPlay.title = playLabel; }
+    if (speed.value !== String(rate)) speed.value = String(rate);
     range.value = String(t);
     const k = mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(t);
     label.textContent = mode === "final" ? "final view" : k === 0 ? `0/${steps.length}` : `${k}/${steps.length} · ${steps[k - 1].name}`;
   };
-  const tick = () => {
+  const tick = (now: number) => {
     raf = 0;
     if (!svg) return;
-    if (mode === "stepping" && stopAt >= 0 && svg.getCurrentTime() >= stopAt) { svg.pauseAnimations(); svg.setCurrentTime(stopAt); stopAt = -1; }
+    const dt = Math.min(0.25, Math.max(0, (now - last) / 1000)) * rate;
+    last = now;
+    if (mode === "playing") setT((t + dt) % total);
+    else if (mode === "stepping" && stopAt >= 0) { const x = Math.min(stopAt, t + dt); setT(x); if (x >= stopAt) stopAt = -1; }
     sync();
     if (mode === "playing" || stopAt >= 0) raf = requestAnimationFrame(tick);
   };
-  const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
   const ensureAnimated = () => { if (mode === "final" || !svg) load("animated"); };
   const playStep = (k: number) => {
     ensureAnimated();
     cur = Math.max(1, Math.min(steps.length, k));
     mode = "stepping";
-    svg!.setCurrentTime(starts[cur - 1]);
+    setT(starts[cur - 1]);
     stopAt = starts[cur - 1] + steps[cur - 1].dur - 0.02;
-    svg!.unpauseAnimations();
     run();
   };
 
@@ -162,12 +173,14 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     get step() { return mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(time()); },
     steps: steps.length,
     diags: animated.diags,
-    play() { ensureAnimated(); stopAt = -1; mode = "playing"; svg!.unpauseAnimations(); run(); },
-    pause() { if (!svg || mode === "final") return; svg.pauseAnimations(); stopAt = -1; mode = "paused"; sync(); },
+    play() { ensureAnimated(); stopAt = -1; mode = "playing"; run(); },
+    pause() { if (!svg || mode === "final") return; stopAt = -1; mode = "paused"; sync(); },
     next() { playStep((mode === "final" ? 0 : api.step) + 1); },
     prev() { playStep((mode === "final" ? steps.length + 1 : api.step) - 1); },
     final() { stopAt = -1; mode = "final"; load("final"); sync(); },
-    seek(t: number) { ensureAnimated(); stopAt = -1; mode = "paused"; svg!.pauseAnimations(); svg!.setCurrentTime(Math.max(0, Math.min(total, t))); sync(); },
+    seek(x: number) { ensureAnimated(); stopAt = -1; mode = "paused"; setT(Math.max(0, Math.min(total, x))); sync(); },
+    get speed() { return rate; },
+    setSpeed(r: number) { if (r > 0) { rate = r; sync(); } },
     destroy() {
       if (raf) cancelAnimationFrame(raf); host.removeEventListener("keydown", onKey);
       document.removeEventListener("fullscreenchange", onFsChange); document.removeEventListener("webkitfullscreenchange", onFsChange); document.removeEventListener("keydown", onEsc);
@@ -182,6 +195,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     if (e.key === "ArrowRight") api.next(); else if (e.key === "ArrowLeft") api.prev();
     else if (e.key === " ") (mode === "playing" ? api.pause() : api.play());
     else if (e.key === "f" || e.key === "F") toggleFull();
+    else if (e.key === ">" || e.key === "<") { const i = RATES.indexOf(rate), j = Math.max(0, Math.min(RATES.length - 1, (i < 0 ? RATES.indexOf(1) : i) + (e.key === ">" ? 1 : -1))); api.setSpeed(RATES[j]); }
     else if (e.key === "End") api.final(); else if (e.key === "Home") api.seek(0);
     else return;
     e.preventDefault();
@@ -192,7 +206,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const start = reduce ? "final" : opts.start ?? "playing";
   if (start === "final") api.final();
-  else if (start === "stepping") { load("animated"); svg!.pauseAnimations(); svg!.setCurrentTime(0); mode = "stepping"; cur = 0; sync(); }
+  else if (start === "stepping") { load("animated"); setT(0); mode = "stepping"; cur = 0; sync(); }
   else api.play();
   return api;
 }

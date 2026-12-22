@@ -54,7 +54,7 @@ for (const fig of $$("[data-example]")) {
 for (const el of $$("[data-diagram]")) mount(el, EXAMPLES[el.dataset.diagram], { start: el.dataset.start || "playing" });
 for (const el of $$("[data-source]")) {
   const key = el.dataset.source, text = EXAMPLES[key].trimEnd();
-  el.innerHTML = `<pre><code>${key.startsWith("compare/") ? esc(text) : highlight(text)}</code></pre>`;
+  el.innerHTML = `<pre><code>${key.startsWith("compare/") || key.startsWith("out/") ? esc(text) : highlight(text)}</code></pre>`;
 }
 
 // ---- playground ------------------------------------------------------------------
