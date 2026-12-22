@@ -150,7 +150,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 ```sh
 npm install
-npm test              # 93 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 95 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/
