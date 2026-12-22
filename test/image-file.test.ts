@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { execFileSync, spawnSync } from "node:child_process";
 import { compile, toExcalidraw, importExcalidraw } from "../src/index.ts";
-import { fileAssetResolver, renderPng, renderSvg } from "../src/node.ts";
+import { fileAssetResolver, renderGif, renderPng, renderSvg } from "../src/node.ts";
 import { cleanJpeg, cleanPng, within } from "../src/image-file.ts";
 
 // ---- fixtures -----------------------------------------------------------------------
@@ -403,5 +403,47 @@ test("file resolver: one read per real file, and a refused image never counts to
     const large = c.diags.filter((d) => d.code === "image-large");
     assert.equal(large.length, 1, "one finding for the one file");
     assert.deepEqual(large[0].ids, ["x", "y"]);
+  } finally { s.done(); }
+});
+
+/** Colour-table sizes in a GIF: the global table, then each frame's local table. */
+function gifPalettes(g: Buffer): number[] {
+  const sizes: number[] = [];
+  const table = (packed: number) => (packed & 0x80 ? 2 ** ((packed & 7) + 1) : 0);
+  let off = 13;
+  const global = table(g[10]);
+  if (global) { sizes.push(global); off += 3 * global; }
+  while (off < g.length && g[off] !== 0x3b) {
+    if (g[off] === 0x21) { off += 2; while (g[off]) off += g[off] + 1; off++; continue; } // extension
+    if (g[off] !== 0x2c) break;
+    const local = table(g[off + 9]);
+    if (local) sizes.push(local);
+    off += 10 + 3 * local + 1; // descriptor, table, LZW code size
+    while (g[off]) off += g[off] + 1;
+    off++;
+  }
+  return sizes;
+}
+
+const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+test("renderGif uses the 256-colour palette when the diagram has images, and 64 colours otherwise", { skip: !hasFfmpeg && "no ffmpeg" }, async () => {
+  const s = sandbox();
+  try {
+    // a gradient screenshot: far more than 64 colours
+    const w = 64, h = 64;
+    const raw = Buffer.concat(Array.from({ length: h }, (_, y) => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: w }, (_, x) => [x * 4, y * 4, (x + y) * 2]).flat())])));
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+    writeFileSync(join(s.diagrams, "grad.png"), Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
+    const steps = `\nstep "a" 0.3s\n  say "a"\nstep "b" 0.3s\n  say "b"`;
+    const gif = async (src: string) => {
+      const out = join(s.dir, `o${Math.random().toString(36).slice(2)}.gif`);
+      await renderGif(src + steps, out, { baseDir: s.diagrams, fps: 4, scale: 1 });
+      return readFileSync(out);
+    };
+    const withImage = gifPalettes(await gif(`look clean\nimage g "Gradient" src="grad.png" size 6x6`));
+    const without = gifPalettes(await gif(`look clean\nbox g "Gradient" .blue`));
+    // ffmpeg writes a 256-entry global table either way; the frames' local tables carry the palette
+    assert.ok(withImage.length > 1 && withImage.slice(1).every((n) => n === 256), `with image: ${withImage}`);
+    assert.ok(without.length > 1 && without.slice(1).every((n) => n <= 64), `without: ${without}`);
   } finally { s.done(); }
 });
