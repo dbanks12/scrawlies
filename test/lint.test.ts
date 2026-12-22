@@ -40,3 +40,24 @@ test("every example lints clean", () => {
     assert.deepEqual(compile(src).diags.filter((d) => d.severity !== "info").map((d) => `${f}:${d.line} ${d.message}`), []);
   }
 });
+
+test("text-overflow checks subtitles and fixed widths from styles (report #10)", () => {
+  const over = (src: string) => { const c = compile(src); return c.diags.filter((d) => d.code === "text-overflow").map((d) => d.message); };
+  const repro = `style nodes fontsize=22\nbox a "Passkey" sub="its set is on the OxideAccount" w=12\nbox b "Short" sub="its set is on the OxideAccount" w=12 fontsize=14`;
+  const m = over(repro);
+  assert.equal(m.length, 1); // b uses fontsize=14, so its subtitle fits
+  assert.match(m[0], /^subtitle of box "a" /);
+  assert.deepEqual(over(`box a "Passkey" sub="short" w=12`), []);
+  assert.equal(over(`box a "Passkey" sub="its set is on the OxideAccount" size 8x3`).length, 1);
+});
+
+test("text-overflow allows for the 14px inset of left-aligned text", () => {
+  const over = (src: string) => compile(src).diags.filter((d) => d.code === "text-overflow").length;
+  // Find a label that fits centred in a fixed width but not when it starts 14px in.
+  let found = false;
+  for (let k = 1; k < 40 && !found; k++) {
+    const lbl = "m".repeat(k);
+    if (over(`box a "${lbl}" w=6`) === 0 && over(`box a "${lbl}" w=6 align=left`) === 1) found = true;
+  }
+  assert.ok(found);
+});

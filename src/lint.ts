@@ -139,9 +139,14 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
   for (const n of leaves) {
     if (n.decl.shape === "image") continue; // an image's label is alt text, never drawn
     const s = n.style;
-    if (n.decl.size) {
-      const tw = Math.max(0, ...n.lines.map((l) => textWidth(l, s.font, s.fontsize)));
-      if (tw + 12 > n.box.w) w("text-overflow", n.decl.line, `label of ${nm(n)} is ${Math.round(tw)}px wide but the box is ${n.box.w}px`, [n.id]);
+    if (n.decl.size || s.w) {
+      // Auto widths fit by construction. Centred text needs 6px each side; left-aligned text starts 14px in.
+      const need = s.align === "left" ? 20 : 12;
+      const subSize = Math.round(s.fontsize * 0.8);
+      const lw = Math.max(0, ...n.lines.map((l) => textWidth(l, s.font, s.fontsize)));
+      const sw = Math.max(0, ...(s.sub ? s.sub.split("\n") : []).map((l) => textWidth(l, s.font, subSize)));
+      if (lw + need > n.box.w) w("text-overflow", n.decl.line, `label of ${nm(n)} is ${Math.round(lw)}px wide but the box is ${n.box.w}px`, [n.id]);
+      else if (sw + need > n.box.w) w("text-overflow", n.decl.line, `subtitle of ${nm(n)} is ${Math.round(sw)}px wide but the box is ${n.box.w}px`, [n.id]);
     }
     const bg = s.fill === "none" ? "#ffffff" : s.fill;
     const c = contrast(s.color, bg);

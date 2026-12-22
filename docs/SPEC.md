@@ -304,7 +304,7 @@ Every command takes `--asset-root DIR`. Image files must lie inside it. The defa
 The linter reports these codes:
 
 - **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type` and `image-too-large`.
-- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
+- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow` (label or subtitle wider than a fixed width, allowing for left alignment), `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
 - **Info:** `crossing`, `a11y-title`, `a11y-desc` and `image-class`.
 
 ## Mermaid export details
