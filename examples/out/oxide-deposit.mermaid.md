@@ -13,3 +13,5 @@ sequenceDiagram
   e-->>u: signatures for the new notes
   u->>a: tx: consume message, create notes
 ```
+
+<sub>A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl).</sub>

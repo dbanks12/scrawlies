@@ -33,3 +33,5 @@ flowchart TB
   style execute fill:#b2f2bb,stroke:#2f9e44
   style revert fill:#ffc9c9,stroke:#e03131
 ```
+
+<sub>A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl).</sub>

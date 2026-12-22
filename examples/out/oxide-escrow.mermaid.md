@@ -26,3 +26,5 @@ flowchart LR
   linkStyle 1 stroke:#2f9e44
   linkStyle 2 stroke:#2f9e44
 ```
+
+<sub>A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl).</sub>

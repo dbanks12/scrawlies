@@ -2,6 +2,7 @@
 // Scrawl CLI: render, png, gif, lint, fmt, move, rename, describe.
 import { readFileSync, writeFileSync } from "node:fs";
 import { compile, format, setPlacement, rename, toMermaid, toMermaidMarkdown, toExcalidraw, importExcalidraw } from "./index.ts";
+import { withCreditComment } from "./export-mermaid.ts";
 import { formatDiags } from "./lint.ts";
 import { describe } from "./render.ts";
 import { fontCss, renderGif, renderPng } from "./node.ts";
@@ -22,7 +23,8 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
   describe FILE                                       the plain-text description that screen readers get
   export   FILE --to mermaid [-o out.md] [--bare]     Markdown with a mermaid fence per diagram (renders on GitHub)
   export   FILE --to excalidraw [-o out.excalidraw]   an editable Excalidraw scene with the same geometry
-           [--strict]                                 exit 1 if the export loses anything (warnings go to stderr)
+           [--strict] [--no-credit]                   --strict: exit 1 if the export loses anything (warnings go to stderr);
+                                                      exports end with a line linking to the Scrawl repo unless --no-credit
   import   FILE --from scene.excalidraw [--write]     write moved node positions from Excalidraw back into FILE
 
 FILE may be - to read standard input.`;
@@ -93,10 +95,10 @@ export async function main(argv: string[]): Promise<number> {
         if (flag("--bare")) {
           const m = toMermaid(c.doc);
           if (m.diagrams.length !== 1) { console.error(`${file}: --bare needs exactly one diagram, this file makes ${m.diagrams.length}`); return 2; }
-          data = m.diagrams[0] + "\n"; warnings = m.warnings;
-        } else ({ markdown: data, warnings } = toMermaidMarkdown(c.doc));
+          data = withCreditComment(m.diagrams[0], !flag("--no-credit")) + "\n"; warnings = m.warnings;
+        } else ({ markdown: data, warnings } = toMermaidMarkdown(c.doc, { credit: !flag("--no-credit") }));
       } else if (to === "excalidraw") {
-        const x = toExcalidraw(c.layout);
+        const x = toExcalidraw(c.layout, { credit: !flag("--no-credit") });
         data = JSON.stringify(x.scene, null, 2) + "\n"; warnings = x.warnings;
       } else { console.error("usage: scrawl export FILE --to mermaid|excalidraw [-o out]"); return 2; }
       for (const w of warnings) console.error(`${file}: export to ${to} loses: ${w}`);

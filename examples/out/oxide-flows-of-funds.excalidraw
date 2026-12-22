@@ -2074,6 +2074,46 @@
         "scrawlId": "frozenwd-refund"
       },
       "index": "ai"
+    },
+    {
+      "id": "scrawl-credit",
+      "type": "text",
+      "x": 80,
+      "y": 919.5,
+      "width": 543.9,
+      "height": 18,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1241376070,
+      "version": 1,
+      "versionNonce": 327090236,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": "https://github.com/dbanks12/scrawl",
+      "locked": false,
+      "text": "A more expressive version of this diagram was authored using dbanks12/scrawl",
+      "fontSize": 14,
+      "fontFamily": 1,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "A more expressive version of this diagram was authored using dbanks12/scrawl",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": ""
+      },
+      "index": "aj"
     }
   ],
   "appState": {

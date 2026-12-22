@@ -206,8 +206,8 @@ step "Deposit" 2.4s
 | `scrawl fmt f.scrawl [--write\|--check]` | Canonical formatting. |
 | `scrawl move f.scrawl ID X,Y` | Changes one line. |
 | `scrawl rename f.scrawl OLD NEW` | Renames in declarations, edges, ports, placements and steps. Strings and comments do not change. |
-| `scrawl export f.scrawl --to mermaid [--bare] [--strict]` | Markdown with a Mermaid fence per diagram. Losses go to stderr. `--bare` gives raw `.mmd` text. |
-| `scrawl export f.scrawl --to excalidraw` | An editable `.excalidraw` scene with the same geometry. Each element carries `customData.scrawlId`. |
+| `scrawl export f.scrawl --to mermaid [--bare] [--strict] [--no-credit]` | Markdown with a Mermaid fence per diagram, then a line linking to the Scrawl repo. Losses go to stderr. `--bare` gives raw `.mmd` text, with the credit as a `%%` comment. |
+| `scrawl export f.scrawl --to excalidraw [--no-credit]` | An editable `.excalidraw` scene with the same geometry. Each element carries `customData.scrawlId`. A linked credit line sits below the diagram. |
 | `scrawl import f.scrawl --from x.excalidraw [--write]` | Writes moved node positions back as `at` lines, parents first, snapped to half grid units. |
 | `scrawl describe f.scrawl` | The plain-text description that screen readers get. |
 

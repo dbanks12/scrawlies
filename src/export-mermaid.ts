@@ -22,6 +22,10 @@ const SEQ: Record<string, string> = { "->": "->>", "-->": "-->>", "..>": "-->>",
 
 export interface MermaidExport { diagrams: string[]; warnings: string[] }
 
+export const SCRAWL_URL = "https://github.com/dbanks12/scrawl";
+export const CREDIT_TEXT = "A more expressive version of this diagram was authored using dbanks12/scrawl";
+export const CREDIT_MARKDOWN = `A more expressive version of this diagram was authored using [dbanks12/scrawl](${SCRAWL_URL}).`;
+
 export function toMermaid(doc: Doc): MermaidExport {
   const warnings: string[] = [];
   const warn = (w: string) => { if (!warnings.includes(w)) warnings.push(w); };
@@ -88,9 +92,16 @@ export function toMermaid(doc: Doc): MermaidExport {
   return { diagrams, warnings };
 }
 
-/** Markdown with one ```mermaid fence per diagram. */
-export function toMermaidMarkdown(doc: Doc): { markdown: string; warnings: string[] } {
+/** Markdown with one ```mermaid fence per diagram, and (unless `credit: false`) a line under it
+ *  that links to the Scrawl source repo. */
+export function toMermaidMarkdown(doc: Doc, opts: { credit?: boolean } = {}): { markdown: string; warnings: string[] } {
   const { diagrams, warnings } = toMermaid(doc);
   const head = doc.header.title ? `**${doc.header.title}**\n\n` : "";
-  return { markdown: head + diagrams.map((d) => "```mermaid\n" + d + "\n```\n").join("\n"), warnings };
+  const foot = opts.credit === false ? "" : `\n<sub>${CREDIT_MARKDOWN}</sub>\n`;
+  return { markdown: head + diagrams.map((d) => "```mermaid\n" + d + "\n```\n").join("\n") + foot, warnings };
+}
+
+/** Raw Mermaid text for a single diagram; the credit is a Mermaid comment (it cannot render a link). */
+export function withCreditComment(diagram: string, credit = true): string {
+  return credit ? `${diagram}\n%% ${CREDIT_TEXT}: ${SCRAWL_URL}` : diagram;
 }

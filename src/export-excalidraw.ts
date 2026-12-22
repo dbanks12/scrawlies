@@ -10,6 +10,7 @@ import { lineHeight, textWidth } from "./style.ts";
 import { hash } from "./render.ts";
 import { parse } from "./parse.ts";
 import { setPlacement } from "./edit.ts";
+import { CREDIT_TEXT, SCRAWL_URL } from "./export-mermaid.ts";
 
 const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const frac = (n: number) => (n < 62 ? "a" + B62[n] : "b" + B62[Math.floor(n / 62)] + B62[n % 62]);
@@ -21,7 +22,7 @@ const UPDATED = 1700000000000;
 type El = Record<string, unknown> & { id: string; type: string; boundElements?: { id: string; type: string }[] | null };
 export interface ExcalidrawScene { type: "excalidraw"; version: 2; source: string; elements: El[]; appState: Record<string, unknown>; files: Record<string, never> }
 
-export function toExcalidraw(lay: Layout): { scene: ExcalidrawScene; warnings: string[] } {
+export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { scene: ExcalidrawScene; warnings: string[] } {
   const warnings = new Set<string>();
   const els: El[] = [];
   const byScrawl = new Map<string, El>();
@@ -103,6 +104,14 @@ export function toExcalidraw(lay: Layout): { scene: ExcalidrawScene; warnings: s
   }
   if (lay.edges.some((e) => e.style.route === "curve")) warnings.add("curved edges become polylines");
   if (lay.doc.steps.length) warnings.add("animation steps are dropped");
+  // credit line under the diagram, linking to the Scrawl repo (Excalidraw elements carry a `link`)
+  if (opts.credit !== false && els.length) {
+    const left = Math.min(...els.map((e) => Number(e.x)));
+    const bottom = Math.max(...els.map((e) => Number(e.y) + Math.max(0, Number(e.height) || 0)));
+    const t = textEl("scrawl-credit", "", CREDIT_TEXT, 0, 0, 14, "#868e96", "hand", null, bottom + 30);
+    t.x = left; t.textAlign = "left"; t.link = SCRAWL_URL;
+    els.push(t);
+  }
   els.forEach((e, i) => { e.index = frac(i); });
   return {
     scene: { type: "excalidraw", version: 2, source: "https://github.com/dbanks12/scrawl", elements: els, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files: {} },

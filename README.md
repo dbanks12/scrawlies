@@ -120,6 +120,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 - **Mermaid:** `scrawl export --to mermaid` writes Markdown with a ```` ```mermaid ```` fence per diagram. Plain diagrams become a `flowchart`, and each `sequence` block becomes a `sequenceDiagram`. Zones become subgraphs, and colours and the hand-drawn look carry over. GitHub, GitLab, Notion and Obsidian render it natively. Mermaid lays the diagram out itself, so positions, routes, legends and animation are lost. The command lists each loss on stderr, and `--strict` makes it fail.
 - **Excalidraw:** `scrawl export --to excalidraw` writes an editable `.excalidraw` scene with Scrawl's exact geometry. Labels are bound to their boxes, arrows are bound to their ends, and the colours and Virgil font match.
+- **Credit:** both exports end with "A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl)." In Mermaid Markdown it's a line under the diagram, and in Excalidraw a linked text element. `--no-credit` leaves it out.
 - **Round trip:** after editing in Excalidraw, run `scrawl import FILE --from scene.excalidraw --write`. It writes each moved box back as one `at` line, in that box's own frame. Edges, labels and sizes stay as the source defines them.
 
 ### Agents

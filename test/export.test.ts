@@ -63,3 +63,17 @@ test("excalidraw import: moving a zone alone moves its anchor, and its children 
   assert.equal(lay.nodes.get("z")!.frame[0], compile(exSrc).layout.nodes.get("z")!.frame[0] + 100);
   assert.equal(lay.nodes.get("z")!.box.x, compile(exSrc).layout.nodes.get("z")!.box.x);
 });
+
+test("exports credit the Scrawl repo unless asked not to", () => {
+  const c = compile(`box a\nbox b\na -> b`);
+  const md = toMermaidMarkdown(c.doc).markdown;
+  assert.match(md, /A more expressive version of this diagram was authored using \[dbanks12\/scrawl\]\(https:\/\/github\.com\/dbanks12\/scrawl\)\./);
+  assert.ok(md.indexOf("```\n") < md.indexOf("authored using"), "the credit comes after the diagram");
+  assert.doesNotMatch(toMermaidMarkdown(c.doc, { credit: false }).markdown, /authored using/);
+  const els = toExcalidraw(c.layout).scene.elements;
+  const credit = els.find((e) => e.id === "scrawl-credit")!;
+  assert.equal(credit.link, "https://github.com/dbanks12/scrawl");
+  const bottom = Math.max(...els.filter((e) => e !== credit).map((e) => Number(e.y) + Number(e.height)));
+  assert.ok(Number(credit.y) > bottom, "below the diagram");
+  assert.equal(toExcalidraw(c.layout, { credit: false }).scene.elements.find((e) => e.id === "scrawl-credit"), undefined);
+});
