@@ -12,6 +12,7 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".scrawl")).sort()) {
   cli("png", src, "-o", `${out}${name}.png`, "--scale", "1");
   if (/^step\b/m.test(readFileSync(src, "utf8"))) {
     cli("render", src, "-o", `${out}${name}.animated.svg`);
+    cli("render", src, "--player", "-o", `${out}${name}.player.svg`);
     cli("gif", src, "-o", `${out}${name}.gif`, "--fps", "12", "--scale", "0.75");
   }
 }

@@ -18,5 +18,6 @@ writeFileSync(`${out}examples.js`, `window.EXAMPLES = ${JSON.stringify(examples)
 for (const f of ["index.html", "app.js"]) copyFileSync(`${root}site/${f}`, `${out}${f}`);
 copyFileSync(`${root}fonts/Virgil.woff2`, `${out}Virgil.woff2`);
 copyFileSync(`${root}examples/out/oxide-withdraw-checks.gif`, `${out}examples/oxide-withdraw-checks.gif`);
+copyFileSync(`${root}examples/out/oxide-withdraw-checks.player.svg`, `${out}examples/oxide-withdraw-checks.player.svg`);
 copyFileSync(`${root}examples/compare/oxide-flows-of-funds.excalidraw.svg`, `${out}examples/compare/oxide-flows-of-funds.excalidraw.svg`);
 console.log(`built ${out}`);

@@ -33,6 +33,7 @@ npx scrawl lint diagram.scrawl            # findings with line numbers; exit 1 o
 npx scrawl render diagram.scrawl          # diagram.svg, animated when the file has steps
 npx scrawl render diagram.scrawl --static # end state only
 npx scrawl png diagram.scrawl --scale 2   # look at it
+npx scrawl render diagram.scrawl --player # one SVG that is its own player
 npx scrawl gif diagram.scrawl --fps 12
 npx scrawl move diagram.scrawl portal 30,15 --write
 npx scrawl rename diagram.scrawl portal oxidePortal --write
@@ -96,6 +97,21 @@ Add `controls` for the four-mode player:
 ```html
 <scrawl-diagram src="withdraw.scrawl" controls start="stepping"></scrawl-diagram>
 ```
+
+### One file that is its own player
+
+`scrawl render --player` writes a self-contained SVG. It holds the animation, the final view, a control bar (Play/Pause, Prev, Next, Final and a scrub bar) and a small script.
+
+- **Opened as a document** (a browser tab, `<object>`, `<iframe>` or GitHub Pages), the script shows the controls. Arrow keys, Space, Home and End work too.
+- **Shown as an image** (`<img>`, `![](x.svg)` or a GitHub README), browsers do not run scripts. The file just autoplays, and the controls stay hidden and take no space.
+
+### GitHub
+
+GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as code there. Commit the rendered output beside the source instead:
+
+- An animated or player SVG plays in READMEs, through `![](diagram.player.svg)`.
+- `scrawl gif` makes a GIF, which plays everywhere, including where SVG fonts are blocked.
+- A static SVG or PNG shows the final view.
 
 ### Agents
 

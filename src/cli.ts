@@ -9,6 +9,9 @@ import { fontCss, renderGif, renderPng } from "./node.ts";
 const USAGE = `scrawl <command> <file.scrawl> [options]
 
   render   FILE [-o out.svg] [--static] [--no-font]  SVG (animated with SMIL when the file has steps)
+           [--player]                                 ... with built-in controls when opened in a browser
+                                                      (Play/Pause, Prev/Next, Final, scrub); as an <img>
+                                                      it just autoplays
   png      FILE [-o out.png] [--scale 2] [--time S]   PNG of the end state, or of one moment
   gif      FILE [-o out.gif] [--fps 12] [--scale 1]   GIF of the animation (needs ffmpeg)
                                                       png and gif refuse sources with errors (--allow-errors overrides)
@@ -31,7 +34,7 @@ export async function main(argv: string[]): Promise<number> {
   const write = (out: string, data: string | Buffer) => { writeFileSync(out, data); console.error(`wrote ${out}`); };
   switch (cmd) {
     case "render": {
-      const c = compile(src, { mode: flag("--static") ? "static" : undefined, fontCss: flag("--no-font") ? undefined : fontCss() });
+      const c = compile(src, { mode: flag("--static") ? "static" : undefined, player: flag("--player"), fontCss: flag("--no-font") ? undefined : fontCss() });
       const errs = c.diags.filter((d) => d.severity === "error");
       if (errs.length) console.error(formatDiags(file, errs));
       const out = opt("-o");

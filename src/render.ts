@@ -16,6 +16,11 @@ export interface RenderOptions {
   /** Prefix for the SVG's internal ids (title, desc). compile() derives one from the source,
    *  so several diagrams on one page never share ids. */
   idPrefix?: string;
+  /** Self-contained interactive SVG (animated mode only): a control bar and a small script
+   *  give Play/Pause, Prev/Next, Final and scrubbing when the file is opened as a document.
+   *  Shown as an image (<img>, GitHub), the script cannot run: the file just autoplays and
+   *  the controls stay hidden, adding no space. */
+  player?: boolean;
 }
 
 // roughjs ships CJS typings; reach the generator through a narrow cast
@@ -201,61 +206,73 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
   const doc = lay.doc, mode = opts.mode ?? (doc.steps.length ? "animated" : "static");
   // The timeline also drives the static view: static = the state after the last step.
   const tl = timeline(doc, lay);
-  const moving = !!tl && mode !== "static";
   const bg = opts.background ?? "#ffffff";
   // An animated diagram reserves its caption band in every mode, so the playing, stepping and
   // final views (and the static SVG/PNG) all have the same size and can swap without a jump.
   const W = lay.width, H = lay.height + (tl ? CAPTION_H : 0), X0 = lay.x0, Y0 = lay.y0;
   const T = tl?.total ?? 0, DUR = `${+T.toFixed(3)}s`;
   const pre = (opts.idPrefix ?? "scrawl").replace(/[^A-Za-z0-9_-]/g, "_");
-  const anim = (track: number[] | undefined): { attr: string; inner: string } => {
-    if (!tl || !track) return { attr: "", inner: "" };
-    if (mode === "frame") { const v = valueAt(tl, track, opts.time ?? 0); return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" }; }
-    const final = track[track.length - 1];
-    const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
-    if (mode === "static") return { attr: "", inner: "" }; // static views use finalAttr instead
-    const sm = smil(tl, track);
-    return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
+  const player = !!opts.player && !!tl && mode === "animated";
+
+  /** The diagram's elements as they look in one mode. */
+  const body = (mode: "static" | "animated" | "frame"): string[] => {
+    const moving = !!tl && mode !== "static";
+    const anim = (track: number[] | undefined): { attr: string; inner: string } => {
+      if (!tl || !track) return { attr: "", inner: "" };
+      if (mode === "frame") { const v = valueAt(tl, track, opts.time ?? 0); return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" }; }
+      const final = track[track.length - 1];
+      const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
+      const sm = smil(tl, track);
+      return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
+    };
+    // final view: visibility and restyle after the last step, without per-step focus dimming
+    const finalOf = (id: string, track?: number[]) => {
+      if (!tl || !track) return 1;
+      const vis = tl.final.get(id) ?? 1, last = track[track.length - 1];
+      return last > 0 ? vis : 0;
+    };
+    const group = (id: string, cls: string, inner: string, track?: number[]) => {
+      if (!inner) return "";
+      let a: { attr: string; inner: string };
+      if (mode === "static") {
+        const v = finalOf(id, track);
+        if (v <= 0) return "";
+        a = { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
+      } else a = anim(track);
+      return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${inner}</g>`;
+    };
+    // Each element is drawn once per style variant (`set`); the variant's track gates which shows.
+    const element = (id: string, cls: string, shape: string, draw: (st?: Style) => string, base: Style): string[] => {
+      const op = tl?.opacity.get(id);
+      const vars = tl?.variants.get(id), at = tl?.variantAt.get(id);
+      if (!vars || !at || !op) return [group(id, cls, draw(), op)];
+      const out = [group(id, cls, draw(), op.map((o, k) => (at[k] === 0 ? o : 0)))];
+      vars.forEach((v, i) => out.push(group(id, cls, draw(restyle(doc, base, shape, v.classes, v.props)), op.map((o, k) => (at[k] === i + 1 ? o : 0)))));
+      return out;
+    };
+    const out: string[] = [];
+    const nodesByDepth = [...lay.nodes.values()].sort((a, b) => a.depth - b.depth);
+    for (const n of nodesByDepth) if (["zone", "sequence"].includes(n.decl.shape)) out.push(...element(n.id, "zone", n.decl.shape, (st) => drawContainer(lay, st ? { ...n, style: st } : n), n.style));
+    if (tl && moving) for (const f of tl.flashes) out.push(group(f.id, "halo", halo(lay, f.id, f.colour), f.track));
+    for (const e of lay.edges) out.push(...element(e.id, "edge", "edge", (st) => drawEdge(lay, st ? { ...e, style: st } : e), e.style));
+    for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(...element(n.id, "node", n.decl.shape, (st) => drawNode(lay, st ? { ...n, style: st } : n), n.style));
+    for (const e of lay.edges) out.push(...element(e.id, "label", "edge", (st) => drawLabel(st ? { ...e, style: st } : e, bg), e.style));
+    for (const n of nodesByDepth) if (n.decl.shape === "legend") out.push(group(n.id, "legend", drawContainer(lay, n), tl?.opacity.get(n.id)));
+    if (tl && moving) out.push(drawTimelineExtras(tl, lay, mode, opts.time ?? 0, W, DUR));
+    return out.filter(Boolean);
   };
-  // final view: visibility and restyle after the last step, without per-step focus dimming
-  const finalOf = (id: string, track?: number[]) => {
-    if (!tl || !track) return 1;
-    const vis = tl.final.get(id) ?? 1, last = track[track.length - 1];
-    return last > 0 ? vis : 0;
-  };
-  const group = (id: string, cls: string, body: string, track?: number[]) => {
-    if (!body) return "";
-    let a = anim(track);
-    if (mode === "static") {
-      const v = finalOf(id, track);
-      if (v <= 0) return "";
-      a = { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
-    }
-    return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${body}</g>`;
-  };
-  // Each element is drawn once per style variant (`set`); the variant's track gates which shows.
-  const element = (id: string, cls: string, shape: string, draw: (st?: Style) => string, base: Style): string[] => {
-    const op = tl?.opacity.get(id);
-    const vars = tl?.variants.get(id), at = tl?.variantAt.get(id);
-    if (!vars || !at || !op) return [group(id, cls, draw(), op)];
-    const out = [group(id, cls, draw(), op.map((o, k) => (at[k] === 0 ? o : 0)))];
-    vars.forEach((v, i) => out.push(group(id, cls, draw(restyle(doc, base, shape, v.classes, v.props)), op.map((o, k) => (at[k] === i + 1 ? o : 0)))));
-    return out;
-  };
+
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${X0} ${Y0} ${W} ${H}" role="img" aria-labelledby="${pre}-title ${pre}-desc">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${X0} ${Y0} ${W} ${H}" role="img" aria-labelledby="${pre}-title ${pre}-desc"${player ? ` data-scrawl-player="1"` : ""}>`);
   out.push(`<title id="${pre}-title">${esc(doc.header.title ?? "Diagram")}</title><desc id="${pre}-desc">${esc(describe(lay))}</desc>`);
   if (opts.fontCss) out.push(`<style>${opts.fontCss}</style>`);
   out.push(`<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${esc(colour(bg, "fill"))}"/>`);
   if (doc.header.title) out.push(text([doc.header.title], X0 + 30, Y0 + 30 + lineHeight(26) / 2, { font: doc.header.font, color: INK } as Style, 26, INK, "start"));
-  const nodesByDepth = [...lay.nodes.values()].sort((a, b) => a.depth - b.depth);
-  for (const n of nodesByDepth) if (["zone", "sequence"].includes(n.decl.shape)) out.push(...element(n.id, "zone", n.decl.shape, (st) => drawContainer(lay, st ? { ...n, style: st } : n), n.style));
-  if (tl && moving) for (const f of tl.flashes) out.push(group(f.id, "halo", halo(lay, f.id, f.colour), f.track));
-  for (const e of lay.edges) out.push(...element(e.id, "edge", "edge", (st) => drawEdge(lay, st ? { ...e, style: st } : e), e.style));
-  for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(...element(n.id, "node", n.decl.shape, (st) => drawNode(lay, st ? { ...n, style: st } : n), n.style));
-  for (const e of lay.edges) out.push(...element(e.id, "label", "edge", (st) => drawLabel(st ? { ...e, style: st } : e, bg), e.style));
-  for (const n of nodesByDepth) if (n.decl.shape === "legend") out.push(group(n.id, "legend", drawContainer(lay, n), tl?.opacity.get(n.id)));
-  if (tl && moving) out.push(drawTimelineExtras(tl, lay, mode, opts.time ?? 0, W, DUR));
+  if (player) {
+    out.push(`<g data-view="animated">`, ...body("animated"), `</g>`);
+    out.push(`<g data-view="final" display="none">`, ...body("static"), `</g>`);
+    out.push(playerControls(tl!, doc.steps.map((st) => st.name), { X0, Y0, W, H, bg, font: doc.header.font, pre }));
+  } else out.push(...body(mode));
   out.push(`</svg>`);
   return out.filter(Boolean).join("\n");
 }
@@ -288,4 +305,94 @@ function drawTimelineExtras(tl: Timeline, lay: Layout, mode: RenderOptions["mode
       + `<circle r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"><animateMotion dur="${DUR}" repeatCount="indefinite" path="${path}" calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;${a.toFixed(4)};${b.toFixed(4)};1" keySplines="0 0 1 1;${EASE_SPLINE};0 0 1 1"/></circle></g>`);
   }
   return out.join("\n");
+}
+
+const CONTROLS_H = 40;
+
+/** Control bar and script for a self-contained interactive SVG. The bar starts hidden and outside
+ *  the viewBox; the script reveals it and grows the canvas. Where scripts cannot run (<img>,
+ *  GitHub, sandboxed viewers) the file is a plain autoplaying animation. */
+function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: number; W: number; H: number; bg: string; font: Style["font"]; pre: string }): string {
+  const y = g.Y0 + g.H + 6, bh = 26, bw = 62, gap = 8;
+  const btn = (key: string, label: string, i: number) => {
+    const x = g.X0 + 30 + i * (bw + gap);
+    return `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer">`
+      + `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>`
+      + `<text x="${x + bw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e"${key === "play" ? ' data-play-label="1"' : ""}>${label}</text></g>`;
+  };
+  const trackX = g.X0 + 30 + 4 * (bw + gap) + 4, labelW = Math.min(240, Math.max(120, g.W * 0.25));
+  const trackW = Math.max(40, g.X0 + g.W - 30 - labelW - 12 - trackX);
+  const labelX = trackX + trackW + 12;
+  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
+  const bar = `<g data-controls="1" display="none" font-family="system-ui, sans-serif">`
+    + `<rect x="${g.X0}" y="${g.Y0 + g.H}" width="${g.W}" height="${CONTROLS_H}" fill="${esc(colour(g.bg, "fill"))}"/>`
+    + btn("prev", "Prev", 0) + btn("play", "Pause", 1) + btn("next", "Next", 2) + btn("final", "Final", 3)
+    + `<g data-track="1" style="cursor:pointer"><rect x="${trackX}" y="${y + bh / 2 - 7}" width="${trackW}" height="14" fill="transparent"/>`
+    + `<rect x="${trackX}" y="${y + bh / 2 - 2}" width="${trackW}" height="4" rx="2" fill="#dee2e6"/>`
+    + `<rect data-fill="1" x="${trackX}" y="${y + bh / 2 - 2}" width="0" height="4" rx="2" fill="#1971c2"/></g>`
+    + `<clipPath id="${g.pre}-label-clip"><rect x="${labelX}" y="${y}" width="${labelW}" height="${bh}"/></clipPath>`
+    + `<text data-label="1" x="${labelX}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text></g>`;
+  const script = `<script><![CDATA[
+(function () {
+  var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
+  if (!svg || !svg.pauseAnimations) return;
+  var P = ${data}, S = P.S, D = P.D, N = P.N, T = P.T;
+  var q = function (s) { return svg.querySelector(s); };
+  var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
+  var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
+  var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
+  var vb = svg.viewBox.baseVal; vb.height += P.CH;
+  svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
+  bar.removeAttribute("display");
+  var mode = "playing", cur = 0, stopAt = -1, raf = 0;
+  var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
+  var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
+  var step = function () { return mode === "final" ? S.length : mode === "stepping" ? cur : stepAt(now()); };
+  var view = function (fin) { va.setAttribute("display", fin ? "none" : "inline"); vf.setAttribute("display", fin ? "inline" : "none"); };
+  var sync = function () {
+    var t = now(), k = step();
+    fill.setAttribute("width", (trackW * Math.min(1, t / T)).toFixed(1));
+    label.textContent = mode === "final" ? "final view" : k === 0 ? "0/" + S.length : k + "/" + S.length + " \\u00b7 " + N[k - 1];
+    playLabel.textContent = mode === "playing" ? "Pause" : "Play";
+  };
+  var tick = function () {
+    raf = 0;
+    if (mode === "stepping" && stopAt >= 0 && svg.getCurrentTime() >= stopAt) { svg.pauseAnimations(); svg.setCurrentTime(stopAt); stopAt = -1; }
+    sync();
+    if (mode === "playing" || stopAt >= 0) raf = requestAnimationFrame(tick);
+  };
+  var run = function () { if (!raf) raf = requestAnimationFrame(tick); };
+  var play = function () { view(false); stopAt = -1; mode = "playing"; svg.unpauseAnimations(); run(); };
+  var pause = function () { if (mode === "final") return; svg.pauseAnimations(); stopAt = -1; mode = "paused"; sync(); };
+  var go = function (k) { view(false); cur = Math.max(1, Math.min(S.length, k)); mode = "stepping"; svg.setCurrentTime(S[cur - 1]); stopAt = S[cur - 1] + D[cur - 1] - 0.02; svg.unpauseAnimations(); run(); };
+  var fin = function () { stopAt = -1; mode = "final"; svg.pauseAnimations(); view(true); sync(); };
+  var seek = function (t) { view(false); stopAt = -1; mode = "paused"; svg.pauseAnimations(); svg.setCurrentTime(Math.max(0, Math.min(T, t))); sync(); };
+  var act = {
+    prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
+    next: function () { go((mode === "final" ? 0 : step()) + 1); },
+    play: function () { if (mode === "playing") pause(); else play(); },
+    final: fin
+  };
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
+    var f = act[b.getAttribute("data-b")];
+    b.addEventListener("click", f);
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
+  });
+  q("[data-track]").addEventListener("click", function (e) {
+    var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    var x = p.matrixTransform(svg.getScreenCTM().inverse()).x;
+    seek((x - trackX) / trackW * T);
+  });
+  if (!svg.hasAttribute("tabindex")) svg.setAttribute("tabindex", "0");
+  svg.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
+    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "Home") seek(0);
+    else return;
+    e.preventDefault();
+  });
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) fin(); else play();
+})();
+]]></script>`;
+  return bar + "\n" + script;
 }

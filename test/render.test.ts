@@ -94,3 +94,32 @@ test("the final view drops the last step's focus dimming", () => {
   assert.match(compile(src, { mode: "frame", time: 0.9 }).svg, /data-id="b" opacity="0.18"/);
   assert.doesNotMatch(compile(src, { mode: "static" }).svg, /opacity="0.18"/);
 });
+
+/** Minimal XML well-formedness check: balanced tags and every attribute has a value. */
+function assertXml(svg: string) {
+  const stack: string[] = [];
+  const body = svg.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
+  for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g)) {
+    if (m[1]) assert.equal(stack.pop(), m[2], `closing </${m[2]}>`);
+    else if (!m[4]) stack.push(m[2]);
+  }
+  assert.deepEqual(stack, [], "all tags closed");
+  const tags = body.match(/<[a-zA-Z][^>]*>/g) ?? [];
+  for (const t of tags) assert.match(t, /^<[a-zA-Z][\w:-]*(\s+[\w:-]+="[^"]*")*\s*\/?>$/, `attribute without a value in ${t.slice(0, 80)}`);
+}
+
+test("every output mode, including the player, is well-formed XML", () => {
+  const src = `title "T"\nbox a\nbox b .blue\na -> b "x"\nstep "one" 1s\n  show a\n  say "s"\nstep "two" 1s\n  show b a->b\n  token a->b\n  flash b`;
+  for (const opts of [{}, { mode: "static" as const }, { mode: "frame" as const, time: 1.2 }, { player: true }]) assertXml(compile(src, opts).svg);
+});
+
+test("the player SVG has a hidden control bar, a final view and a script; as an image it is the plain size", () => {
+  const src = `box a\nbox b\na -> b\nstep "one" 1s\n  show a\nstep "two" 1s\n  show b a->b`;
+  const plain = compile(src).svg, p = compile(src, { player: true }).svg;
+  const dims = (svg: string) => /width="(\d+)" height="(\d+)" viewBox="([^"]+)"/.exec(svg)!.slice(1).join(" ");
+  assert.equal(dims(p), dims(plain), "same size until the script grows it");
+  assert.match(p, /<g data-controls="1" display="none"/);
+  assert.match(p, /<g data-view="final" display="none">/);
+  assert.match(p, /<script><!\[CDATA\[/);
+  assert.doesNotMatch(compile(`box a`, { player: true }).svg, /<script/, "no steps, no player");
+});

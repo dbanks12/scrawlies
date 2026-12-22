@@ -189,6 +189,7 @@ step "Deposit" 2.4s
 | Command | Use |
 |---|---|
 | `scrawl render f.scrawl [--static]` | SVG with the Virgil font embedded. It is animated when the file has steps. |
+| `scrawl render f.scrawl --player` | A self-contained SVG that is its own four-mode player when opened as a document. As an image, it autoplays with the controls hidden. |
 | `scrawl png f.scrawl [--time S]` | PNG of the final view or of one moment. Agents look at this file. It refuses sources with errors unless you pass `--allow-errors`. |
 | `scrawl gif f.scrawl [--fps 12]` | GIF through resvg and ffmpeg. |
 | `scrawl lint f.scrawl [--json] [--strict]` | Prints `file:line: severity code: message` with the element ids. |

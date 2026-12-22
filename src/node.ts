@@ -95,6 +95,6 @@ export async function renderGif(source: string, out: string, opts: { fps?: numbe
 }
 
 /** Self-contained SVG with the font embedded. Animated when the diagram has steps. */
-export function renderSvg(source: string, opts: { static?: boolean; embedFont?: boolean } = {}) {
-  return compile(source, { mode: opts.static ? "static" : undefined, fontCss: opts.embedFont === false ? undefined : fontCss() });
+export function renderSvg(source: string, opts: { static?: boolean; embedFont?: boolean; player?: boolean } = {}) {
+  return compile(source, { mode: opts.static ? "static" : undefined, player: opts.player, fontCss: opts.embedFont === false ? undefined : fontCss() });
 }
