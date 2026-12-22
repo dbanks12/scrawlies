@@ -285,7 +285,7 @@ step "Deposit" 2.4s
 | Command | Use |
 |---|---|
 | `scrawl render f.scrawl [--static]` | SVG with the Virgil font embedded. It is animated when the file has steps. |
-| `scrawl render f.scrawl --player` | A self-contained SVG that is its own four-mode player when opened as a document. As an image, it autoplays with the controls hidden. The script adds a Full button only when the browser allows fullscreen. |
+| `scrawl render f.scrawl --player` | A self-contained SVG that is its own four-mode player when opened as a document. As an image, it autoplays with the controls hidden. The script adds a fullscreen button only when the browser allows fullscreen. As a document (iframe, `<object>`, a tab), it fills its viewport, and the control bar keeps a fixed pixel size. An iframe needs `height = width × H/W + 40` px. The player also posts `{type: "scrawl-player-size", aspect, barPx}` to its parent. |
 | `scrawl png f.scrawl [--time S]` | PNG of the final view or of one moment. Agents look at this file. It refuses sources with errors unless you pass `--allow-errors`. |
 | `scrawl gif f.scrawl [--fps 12]` | GIF through resvg and ffmpeg. |
 | `scrawl lint f.scrawl [--json] [--strict]` | Prints `file:line: severity code: message` with the element ids. |

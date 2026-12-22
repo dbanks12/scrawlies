@@ -133,3 +133,12 @@ test("the player SVG has a Full button that is hidden until the script finds the
   assert.match(p, /fullscreenchange/);
   assertXml(p);
 });
+
+test("the player SVG lays its bar out in pixels, so it can keep a fixed size (report #9)", () => {
+  const p = compile(`box a\nbox b\na -> b\nstep "one" 1s\n  show a\nstep "two" 1s\n  show b a->b`, { player: true }).svg;
+  assert.match(p, /<g data-controls="1" display="none"[^>]*transform="translate\(/);
+  assert.match(p, /svg\.setAttribute\("width", "100%"\)/, "fills its viewport as a document");
+  assert.match(p, /ResizeObserver/);
+  assert.match(p, /scrawl-player-size/);
+  assertXml(p);
+});
