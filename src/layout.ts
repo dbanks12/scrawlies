@@ -368,6 +368,26 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       port.set(`${x.e.id}|${x.which}`, [p[0] + nrm[0] * 4, p[1] + nrm[1] * 4]);
     });
   }
+  // Facing sides that overlap (one box above the other, or side by side): when the edge is alone
+  // on both sides and neither shape is round, put both ports in the middle of the overlap so the
+  // edge runs straight instead of jogging between the two side centres (scrawl-port report #2).
+  for (const e of doc.edges) {
+    if (e.seq || e.via || e.from === e.to) continue;
+    const s = sides.get(e.id);
+    if (!s) continue;
+    const vertical = (s[0] === "bottom" && s[1] === "top") || (s[0] === "top" && s[1] === "bottom");
+    const horizontal = (s[0] === "right" && s[1] === "left") || (s[0] === "left" && s[1] === "right");
+    if (!vertical && !horizontal) continue;
+    const A = nodes.get(e.from)!, B = nodes.get(e.to)!;
+    if (ROUND_SHAPES.has(A.decl.shape) || ROUND_SHAPES.has(B.decl.shape)) continue;
+    if ((groups.get(`${e.from}|${s[0]}`)?.length ?? 0) !== 1 || (groups.get(`${e.to}|${s[1]}`)?.length ?? 0) !== 1) continue;
+    const k = vertical ? 0 : 1;
+    const lo = Math.max(vertical ? A.box.x : A.box.y, vertical ? B.box.x : B.box.y) + 6;
+    const hi = Math.min(vertical ? A.box.x + A.box.w : A.box.y + A.box.h, vertical ? B.box.x + B.box.w : B.box.y + B.box.h) - 6;
+    if (hi - lo < 24) continue;
+    const mid = (lo + hi) / 2;
+    for (const which of [0, 1] as const) { const q = port.get(`${e.id}|${which}`)!; const r: P = [q[0], q[1]]; r[k] = mid; port.set(`${e.id}|${which}`, r); }
+  }
   // Slide an elbow edge's port along its side to a waypoint's coordinate, but only when the
   // waypoint is within the side (6 px clear of the corners), the side is at least 24 px long,
   // the shape is not round, and no other port on that side is within 10 px.

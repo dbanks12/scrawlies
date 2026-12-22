@@ -179,3 +179,25 @@ test("edge-backtrack lint flags a straight via path that doubles back", () => {
   assert.ok(d);
   assert.equal(d!.line, 3);
 });
+
+// ---- report #2: stacked boxes of different widths get a straight edge ---------------------
+test("facing sides that overlap put both ports in the overlap, so the edge runs straight (report #2)", () => {
+  for (const r of ["", "routing avoid\n"]) {
+    const l = lay(`${r}box a "A wide box with a long label" at 0,0\nbox b "Short" at 0,10\na -> b`);
+    const pts = l.edges[0].pts;
+    assert.equal(pts.length, 2, r || "straight");
+    assert.equal(pts[0][0], pts[1][0], "vertical");
+  }
+  const h = lay(`box a at 0,0 size 6x8\nbox b at 15,2 size 6x3\na -> b`).edges[0].pts;
+  assert.equal(h[0][1], h[1][1], "side by side: horizontal");
+});
+
+test("overlap alignment leaves shared sides, round shapes and thin overlaps alone", () => {
+  const shared = lay(`box a at 0,0 size 14x3\nbox b at 0,10\nbox c at 8,10\na -> b\na -> c`).edges;
+  assert.notEqual(shared[0].pts[0][0], shared[1].pts[0][0], "two edges on a's bottom keep their spread ports");
+  const round = lay(`ellipse a at 0,0\nbox b at 0,10 size 4x3\na -> b`).edges[0].pts;
+  assert.equal(round[0][0], 60, "an ellipse keeps its centre port");
+  const thin = lay(`box a at 0,0 size 6x3\nbox b at 5,10 size 6x3\na -> b`).edges[0].pts;
+  assert.notEqual(thin[0][0], thin[1][0], "a 20 px overlap is too thin to align");
+});
+

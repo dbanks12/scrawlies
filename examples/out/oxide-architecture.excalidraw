@@ -1693,9 +1693,9 @@
       "id": "e-executor-_recipient",
       "type": "arrow",
       "x": 744,
-      "y": 515,
+      "y": 510,
       "width": 192,
-      "height": 5,
+      "height": 0,
       "strokeColor": "#2f9e44",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -1729,16 +1729,8 @@
           0
         ],
         [
-          178,
-          0
-        ],
-        [
-          178,
-          -5
-        ],
-        [
           192,
-          -5
+          0
         ]
       ],
       "lastCommittedPoint": null,
@@ -1760,8 +1752,8 @@
     {
       "id": "e-executor-_recipient-label",
       "type": "text",
-      "x": 772.1,
-      "y": 505.5,
+      "x": 769.6,
+      "y": 500.5,
       "width": 140.7,
       "height": 19,
       "strokeColor": "#2f9e44",
@@ -2010,7 +2002,7 @@
       "type": "arrow",
       "x": 1370,
       "y": 416,
-      "width": 180,
+      "width": 0,
       "height": 272,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -2046,14 +2038,6 @@
         ],
         [
           0,
-          -258
-        ],
-        [
-          180,
-          -258
-        ],
-        [
-          180,
           -272
         ]
       ],
@@ -2077,7 +2061,7 @@
       "id": "e-enclave-_l2-label",
       "type": "text",
       "x": 1313.2,
-      "y": 180.5,
+      "y": 270.5,
       "width": 113.6,
       "height": 19,
       "strokeColor": "#1e1e1e",
