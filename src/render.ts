@@ -424,32 +424,34 @@ const CONTROLS_H = 40;
  *  the viewBox; the script reveals it and grows the canvas. Where scripts cannot run (<img>,
  *  GitHub, sandboxed viewers) the file is a plain autoplaying animation. */
 function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: number; W: number; H: number; bg: string; font: Style["font"]; pre: string }): string {
-  const y = g.Y0 + g.H + 6, bh = 28, bw = 32, gap = 6, ink = "#1e1e1e";
+  // The bar is laid out in its own pixel space (origin 0,0, CONTROLS_H px tall). The script scales
+  // it by 1/(screen pixels per unit) and stretches it to the viewport's width, so the buttons keep
+  // one on-screen size however large or small the diagram is drawn (scrawl-port report #9).
+  const y = 6, bh = 28, bw = 32, gap = 6, sw = 44, ink = "#1e1e1e";
   const frame = (x: number, w: number) => `<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="6" fill="#ffffff" stroke="${ink}" stroke-width="1.5"/>`;
   const icon = (name: Parameters<typeof iconPath>[0], x: number, attrs = "") => iconPath(name, x + (bw - 18) / 2, y + (bh - 18) / 2, 18, ink, attrs);
   const btn = (key: string, label: string, x: number, inner: string, hidden = false) =>
     `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer"${hidden ? ' display="none"' : ""}><title>${label}</title>${frame(x, bw)}${inner}</g>`;
-  const bx = (i: number) => g.X0 + 30 + i * (bw + gap);
-  const sw = 44, fsX = g.X0 + g.W - 30 - bw, spX = fsX - gap - sw;   // speed, then Full (shown only when supported)
-  const trackX = bx(4) + 6, labelW = Math.min(220, Math.max(110, g.W * 0.22));
-  const trackW = Math.max(40, spX - 12 - labelW - 12 - trackX);
-  const labelX = trackX + trackW + 12;
-  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, R: RATES, BG: colour(g.bg, "fill"), EX: bw + gap, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
-  const bar = `<g data-controls="1" display="none" font-family="system-ui, sans-serif">`
-    + `<rect x="${g.X0}" y="${g.Y0 + g.H}" width="${g.W}" height="${CONTROLS_H}" fill="${esc(colour(g.bg, "fill"))}"/>`
+  const bx = (i: number) => 12 + i * (bw + gap);
+  const trackX = bx(4) + 6, W0 = Math.max(400, g.W), trackW = Math.max(40, W0 - trackX - 12 - 160 - 12 - sw - 12);
+  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, R: RATES, BG: colour(g.bg, "fill"), T: +tl.total.toFixed(3),
+    X0: g.X0, Y0: g.Y0, W: g.W, H: g.H, CH: CONTROLS_H, TX: trackX, SW: sw, BW: bw, GAP: gap }).replace(/]]>/g, "]] >");
+  const bar = `<g data-controls="1" display="none" font-family="system-ui, sans-serif" transform="translate(${g.X0} ${g.Y0 + g.H})">`
+    + `<rect data-bg="1" x="0" y="0" width="${W0}" height="${CONTROLS_H}" fill="${esc(colour(g.bg, "fill"))}"/>`
     + btn("prev", "Previous step", bx(0), icon("prev", bx(0)))
     + btn("play", "Play or pause", bx(1), icon("play", bx(1), ' data-i="play" display="none"') + icon("pause", bx(1), ' data-i="pause"'))
     + btn("next", "Next step", bx(2), icon("next", bx(2)))
     + btn("final", "Final view", bx(3), icon("final", bx(3)))
-    + `<g data-track="1" style="cursor:pointer"><rect x="${trackX}" y="${y + bh / 2 - 7}" width="${trackW}" height="14" fill="transparent"/>`
-    + `<rect x="${trackX}" y="${y + bh / 2 - 2}" width="${trackW}" height="4" rx="2" fill="#dee2e6"/>`
+    + `<g data-track="1" style="cursor:pointer"><rect data-track-hit="1" x="${trackX}" y="${y + bh / 2 - 9}" width="${trackW}" height="18" fill="transparent"/>`
+    + `<rect data-track-bg="1" x="${trackX}" y="${y + bh / 2 - 2}" width="${trackW}" height="4" rx="2" fill="#dee2e6"/>`
     + `<rect data-fill="1" x="${trackX}" y="${y + bh / 2 - 2}" width="0" height="4" rx="2" fill="#1971c2"/></g>`
-    + `<clipPath id="${g.pre}-label-clip"><rect data-clip="1" x="${labelX}" y="${y}" width="${labelW}" height="${bh}"/></clipPath>`
-    + `<text data-label="1" x="${labelX}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text>`
-    + `<g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title>${frame(spX, sw)}`
-    + `<text data-rate="1" x="${spX + sw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-size="13" fill="${ink}">1×</text></g>`
-    + btn("full", "Fullscreen", fsX, icon("full", fsX, ' data-i="full"') + icon("exitFull", fsX, ' data-i="exit" display="none"'), true)
-    + `</g>`;
+    + `<clipPath id="${g.pre}-label-clip"><rect data-clip="1" x="${trackX + trackW + 12}" y="${y}" width="160" height="${bh}"/></clipPath>`
+    + `<text data-label="1" x="${trackX + trackW + 12}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text>`
+    + `<g data-right="1" transform="translate(${W0 - 12 - sw} 0)">`
+    + `<g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title>${frame(0, sw)}`
+    + `<text data-rate="1" x="${sw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-size="13" fill="${ink}">1×</text></g>`
+    + btn("full", "Fullscreen", sw + gap, icon("full", sw + gap, ' data-i="full"') + icon("exitFull", sw + gap, ' data-i="exit" display="none"'), true)
+    + `</g></g>`;
   const script = `<script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
@@ -457,17 +459,47 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   var P = ${data}, S = P.S, D = P.D, N = P.N, T = P.T, R = P.R;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
-  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]");
+  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]"), clip = q("[data-clip]");
+  var bg = q("[data-bg]"), hit = q("[data-track-hit]"), tbg = q("[data-track-bg]"), right = q("[data-right]"), spd = q('[data-b="speed"]');
   var iPlay = q('[data-i="play"]'), iPause = q('[data-i="pause"]'), iFull = q('[data-i="full"]'), iExit = q('[data-i="exit"]');
-  var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
-  var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
-  var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
-  var vb = svg.viewBox.baseVal; vb.height += P.CH;
-  svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
-  bar.removeAttribute("display");
-  var fsBtn = q('[data-b="full"]'), saved = null;
-  if (fsOn) fsBtn.removeAttribute("display");
+  var fsBtn = q('[data-b="full"]'), saved = null, trackW = +tbg.getAttribute("width");
   var show = function (el, on) { if (on) el.removeAttribute("display"); else el.setAttribute("display", "none"); };
+  var fsOn = !!((svg.requestFullscreen || svg.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  show(fsBtn, fsOn);
+  // As its own document (iframe, <object>, a tab) the SVG fills its viewport; inline in a page it
+  // keeps its size and grows by the bar.
+  var isRoot = svg === document.documentElement;
+  if (isRoot) { svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); svg.style.display = "block"; }
+  else svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
+  var vb = svg.viewBox.baseVal;
+  // Lay the bar out in screen pixels: k = screen px per user unit. The bar spans the viewport's
+  // full width (letterbox bands included); it degrades below 420/300/220 px and hides when there is
+  // no room, leaving keyboard control.
+  var layout = function () {
+    var r = svg.getBoundingClientRect(), vpW = r.width, vpH = r.height;
+    if (!(vpW > 0 && vpH > 0)) return;
+    var room = vpW >= 220 && vpH - P.CH >= 60;
+    var k = room ? Math.min(vpW / P.W, (vpH - P.CH) / P.H) : Math.min(vpW / P.W, vpH / P.H);
+    vb.y = P.Y0; vb.height = P.H + (room ? P.CH / k : 0);
+    var kk = Math.min(vpW / P.W, vpH / vb.height);
+    show(bar, room);
+    if (!room) return;
+    var visW = vpW / kk, left = P.X0 + P.W / 2 - visW / 2, px = vpW;
+    bar.setAttribute("transform", "translate(" + left.toFixed(2) + " " + (P.Y0 + P.H).toFixed(2) + ") scale(" + (1 / kk).toFixed(5) + ")");
+    bg.setAttribute("width", px.toFixed(1));
+    var speedOn = px >= 300;
+    show(spd, speedOn);
+    var rightW = (speedOn ? P.SW : 0) + (fsOn ? (speedOn ? P.GAP : 0) + P.BW : 0);
+    right.setAttribute("transform", "translate(" + (px - 12 - rightW - (speedOn ? 0 : 0)).toFixed(1) + " 0)");
+    if (!speedOn && fsOn) fsBtn.setAttribute("transform", "translate(" + (-(P.SW + P.GAP)) + " 0)"); else fsBtn.removeAttribute("transform");
+    var labelW = px >= 420 ? Math.min(220, px * 0.22) : 0;
+    show(label, labelW > 0);
+    trackW = Math.max(40, px - 12 - rightW - 12 - (labelW ? labelW + 12 : 0) - P.TX);
+    hit.setAttribute("width", trackW.toFixed(1)); tbg.setAttribute("width", trackW.toFixed(1));
+    var lx = P.TX + trackW + 12;
+    label.setAttribute("x", lx.toFixed(1)); clip.setAttribute("x", lx.toFixed(1)); clip.setAttribute("width", labelW.toFixed(1));
+    sync();
+  };
   var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   var fsSync = function () {
     var on = fsNow() === svg;
@@ -479,6 +511,7 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
     } else if (!on && saved) {
       svg.setAttribute("width", saved[0]); svg.setAttribute("height", saved[1]); svg.style.background = saved[2]; saved = null;
     }
+    layout();
   };
   var fsToggle = function () {
     if (!fsOn) return;
@@ -533,8 +566,8 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   });
   q("[data-track]").addEventListener("click", function (e) {
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-    var x = p.matrixTransform(svg.getScreenCTM().inverse()).x;
-    seek((x - trackX) / trackW * T);
+    var x = p.matrixTransform(hit.getScreenCTM().inverse()).x;  // the bar's own pixel space
+    seek((x - P.TX) / trackW * T);
   });
   if (!svg.hasAttribute("tabindex")) svg.setAttribute("tabindex", "0");
   svg.addEventListener("keydown", function (e) {
@@ -545,6 +578,13 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
     else return;
     e.preventDefault();
   });
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(svg); else window.addEventListener("resize", layout);
+  // tell an embedding page the height this player wants for a given width:
+  // height = width * H / W + CH (the bar keeps CH px whatever the width)
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: "scrawl-player-size", aspect: P.H / P.W, barPx: P.CH }, "*"); } catch (err) { /* cross-origin parents may refuse; sizing rule is documented */ }
+  }
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) fin(); else play();
 })();
 ]]></script>`;

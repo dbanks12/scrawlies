@@ -115,6 +115,8 @@ Add `controls` for the four-mode player. The controls are icon buttons, each wit
 
 - **Opened as a document** (a browser tab, `<object>`, `<iframe>` or GitHub Pages), the script shows the controls. Arrow keys, Space, Home, End, `<`, `>` and `f` work too. The fullscreen button appears only if the browser allows fullscreen for the document.
 - **Shown as an image** (`<img>`, `![](x.svg)` or a GitHub README), browsers do not run scripts. The file just autoplays, and the controls stay hidden and take no space.
+- **In an iframe,** the SVG fills the frame. The diagram scales to fit, and the control bar keeps a fixed size: 28 px buttons, 40 px tall. On a narrow frame the bar drops the step label (below 420 px), then the speed button (below 300 px). Below 220 px wide, or with less than 60 px left for the diagram, the bar hides and keyboard control remains.
+  - To size the iframe, set `height = width × H / W + 40` px, where W×H is the SVG's `width` and `height`. You can also listen for the message the player posts to its parent: `{ type: "scrawl-player-size", aspect: H / W, barPx: 40 }`.
 
 ### GitHub
 

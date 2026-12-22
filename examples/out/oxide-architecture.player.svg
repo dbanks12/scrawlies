@@ -100,25 +100,55 @@
 <g class="label" data-id="registry-&gt;portal"><rect x="411.5" y="257.3" width="100.9" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="462" y="273.9">enclave keys</tspan></text></g>
 <g class="legend" data-id="key"><path d="M1238.8 600.8 L1470.2 599.8 L1469.5 700.9 L1241.1 700.4" fill="#f8f9fa" stroke="none"/><path d="M1239.2 599.3 C1314.1 600.1, 1389.5 600.3, 1470.1 600.9 M1239.7 600.2 C1324 599.7, 1409.2 600.2, 1470.1 600 M1471 599.9 C1469.1 623.2, 1468.9 646.6, 1469.3 700.8 M1469.5 600.1 C1470.7 626.3, 1470.2 652, 1470.5 699.6 M1469.3 700.2 C1387.6 699.2, 1307.6 699.1, 1240.5 699.6 M1470.3 699.9 C1389 700.8, 1308.4 700.8, 1240.3 700 M1240.9 699.8 C1241.6 674.9, 1240.3 652.1, 1239.2 600.5 M1240.3 700.2 C1239.5 676.6, 1240 652.8, 1240 599.6" fill="none" stroke="#868e96" stroke-width="1.4" stroke-dasharray="8.8 7.8" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="18" fill="#1e1e1e" text-anchor="start"><tspan x="1254" y="625.6">Key</tspan></text><path d="M1259.5 649.2 C1272.6 647.4, 1285.4 648.4, 1296.4 647 M1260.3 648.6 C1273.2 648.1, 1283.8 646.8, 1295.2 648.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round"/><path d="M1282.8 654.2 C1285.1 654.4, 1287 651, 1297 647.1 M1282.8 653.8 C1286 653.2, 1291.1 650, 1296 647.4 M1297.3 647.2 C1293.9 647.3, 1291 644.1, 1283.8 641.8 M1295.4 648 C1292 645.5, 1287.1 643.2, 1281.9 641.7" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="start"><tspan x="1308" y="653.1">tokens move</tspan></text><path d="M1258 676.3 C1273.5 677, 1283.3 675, 1295.2 677.5 M1259 676.9 C1269.1 676.2, 1277.6 676.9, 1296.9 675.3" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="9.2 8.2" stroke-linejoin="round"/><path d="M1282.1 681.2 C1286.1 681.6, 1288.3 679, 1296.5 675.5 M1282.7 682 C1287 680.5, 1291.3 678.8, 1296 676.1 M1295 677.1 C1292.5 675.4, 1291.6 672.5, 1283.2 669.4 M1296.4 676.6 C1293.5 674.1, 1289.4 673.1, 1283.9 669.3" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="start"><tspan x="1308" y="681.1">signature or proof</tspan></text></g>
 </g>
-<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-30" y="806" width="1940" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Previous step" style="cursor:pointer"><title>Previous step</title><rect x="0" y="812" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M6 5h2.5v14H6z M19 5v14L9.5 12z" transform="translate(7 817) scale(0.75)" fill="#1e1e1e"/></g><g data-b="play" role="button" tabindex="0" aria-label="Play or pause" style="cursor:pointer"><title>Play or pause</title><rect x="38" y="812" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M8 5v14l11-7z" transform="translate(45 817) scale(0.75)" fill="#1e1e1e" data-i="play" display="none"/><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" transform="translate(45 817) scale(0.75)" fill="#1e1e1e" data-i="pause"/></g><g data-b="next" role="button" tabindex="0" aria-label="Next step" style="cursor:pointer"><title>Next step</title><rect x="76" y="812" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M15.5 5H18v14h-2.5z M5 5v14l9.5-7z" transform="translate(83 817) scale(0.75)" fill="#1e1e1e"/></g><g data-b="final" role="button" tabindex="0" aria-label="Final view" style="cursor:pointer"><title>Final view</title><rect x="114" y="812" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M3.5 6v12l7-6z M10.5 6v12l7-6z M18 6h2.5v12H18z" transform="translate(121 817) scale(0.75)" fill="#1e1e1e"/></g><g data-track="1" style="cursor:pointer"><rect x="158" y="819" width="1396" height="14" fill="transparent"/><rect x="158" y="824" width="1396" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="158" y="824" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-671vjw-label-clip"><rect data-clip="1" x="1566" y="812" width="220" height="28"/></clipPath><text data-label="1" x="1566" y="830.5" font-size="13" fill="#495057" clip-path="url(#scrawl-671vjw-label-clip)"></text><g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title><rect x="1798" y="812" width="44" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text data-rate="1" x="1820" y="830.5" text-anchor="middle" font-size="13" fill="#1e1e1e">1×</text></g><g data-b="full" role="button" tabindex="0" aria-label="Fullscreen" style="cursor:pointer" display="none"><title>Fullscreen</title><rect x="1848" y="812" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5" transform="translate(1855 817) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="full"/><path d="M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5" transform="translate(1855 817) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="exit" display="none"/></g></g>
+<g data-controls="1" display="none" font-family="system-ui, sans-serif" transform="translate(-30 806)"><rect data-bg="1" x="0" y="0" width="1940" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Previous step" style="cursor:pointer"><title>Previous step</title><rect x="12" y="6" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M6 5h2.5v14H6z M19 5v14L9.5 12z" transform="translate(19 11) scale(0.75)" fill="#1e1e1e"/></g><g data-b="play" role="button" tabindex="0" aria-label="Play or pause" style="cursor:pointer"><title>Play or pause</title><rect x="50" y="6" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M8 5v14l11-7z" transform="translate(57 11) scale(0.75)" fill="#1e1e1e" data-i="play" display="none"/><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" transform="translate(57 11) scale(0.75)" fill="#1e1e1e" data-i="pause"/></g><g data-b="next" role="button" tabindex="0" aria-label="Next step" style="cursor:pointer"><title>Next step</title><rect x="88" y="6" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M15.5 5H18v14h-2.5z M5 5v14l9.5-7z" transform="translate(95 11) scale(0.75)" fill="#1e1e1e"/></g><g data-b="final" role="button" tabindex="0" aria-label="Final view" style="cursor:pointer"><title>Final view</title><rect x="126" y="6" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M3.5 6v12l7-6z M10.5 6v12l7-6z M18 6h2.5v12H18z" transform="translate(133 11) scale(0.75)" fill="#1e1e1e"/></g><g data-track="1" style="cursor:pointer"><rect data-track-hit="1" x="170" y="11" width="1530" height="18" fill="transparent"/><rect data-track-bg="1" x="170" y="18" width="1530" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="170" y="18" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-671vjw-label-clip"><rect data-clip="1" x="1712" y="6" width="160" height="28"/></clipPath><text data-label="1" x="1712" y="24.5" font-size="13" fill="#495057" clip-path="url(#scrawl-671vjw-label-clip)"></text><g data-right="1" transform="translate(1884 0)"><g data-b="speed" role="button" tabindex="0" aria-label="Playback speed" style="cursor:pointer"><title>Playback speed (click, or the &lt; and &gt; keys)</title><rect x="0" y="6" width="44" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text data-rate="1" x="22" y="24.5" text-anchor="middle" font-size="13" fill="#1e1e1e">1×</text></g><g data-b="full" role="button" tabindex="0" aria-label="Fullscreen" style="cursor:pointer" display="none"><title>Fullscreen</title><rect x="50" y="6" width="32" height="28" rx="6" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5" transform="translate(57 11) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="full"/><path d="M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5" transform="translate(57 11) scale(0.75)" fill="none" stroke="#1e1e1e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" data-i="exit" display="none"/></g></g></g>
 <script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
   if (!svg || !svg.pauseAnimations) return;
-  var P = {"S":[0,2.2,4,5.6,7.6,10.2],"D":[2.2,1.8,1.6,2,2.6,1.8],"N":["Deposit","Sign","Transfer","Initiate","Finalize","Prover tip"],"R":[0.5,0.75,1,1.25,1.5,2,3,4],"BG":"#ffffff","EX":38,"T":12,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T, R = P.R;
+  var P = {"S":[0,2.2,4,5.6,7.6,10.2],"D":[2.2,1.8,1.6,2,2.6,1.8],"N":["Deposit","Sign","Transfer","Initiate","Finalize","Prover tip"],"R":[0.5,0.75,1,1.25,1.5,2,3,4],"BG":"#ffffff","T":12,"X0":-30,"Y0":-77,"W":1940,"H":883,"CH":40,"TX":170,"SW":44,"BW":32,"GAP":6}, S = P.S, D = P.D, N = P.N, T = P.T, R = P.R;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
-  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]");
+  var fill = q("[data-fill]"), label = q("[data-label]"), rateText = q("[data-rate]"), clip = q("[data-clip]");
+  var bg = q("[data-bg]"), hit = q("[data-track-hit]"), tbg = q("[data-track-bg]"), right = q("[data-right]"), spd = q('[data-b="speed"]');
   var iPlay = q('[data-i="play"]'), iPause = q('[data-i="pause"]'), iFull = q('[data-i="full"]'), iExit = q('[data-i="exit"]');
-  var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
-  var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
-  var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
-  var vb = svg.viewBox.baseVal; vb.height += P.CH;
-  svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
-  bar.removeAttribute("display");
-  var fsBtn = q('[data-b="full"]'), saved = null;
-  if (fsOn) fsBtn.removeAttribute("display");
+  var fsBtn = q('[data-b="full"]'), saved = null, trackW = +tbg.getAttribute("width");
   var show = function (el, on) { if (on) el.removeAttribute("display"); else el.setAttribute("display", "none"); };
+  var fsOn = !!((svg.requestFullscreen || svg.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+  show(fsBtn, fsOn);
+  // As its own document (iframe, <object>, a tab) the SVG fills its viewport; inline in a page it
+  // keeps its size and grows by the bar.
+  var isRoot = svg === document.documentElement;
+  if (isRoot) { svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); svg.style.display = "block"; }
+  else svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
+  var vb = svg.viewBox.baseVal;
+  // Lay the bar out in screen pixels: k = screen px per user unit. The bar spans the viewport's
+  // full width (letterbox bands included); it degrades below 420/300/220 px and hides when there is
+  // no room, leaving keyboard control.
+  var layout = function () {
+    var r = svg.getBoundingClientRect(), vpW = r.width, vpH = r.height;
+    if (!(vpW > 0 && vpH > 0)) return;
+    var room = vpW >= 220 && vpH - P.CH >= 60;
+    var k = room ? Math.min(vpW / P.W, (vpH - P.CH) / P.H) : Math.min(vpW / P.W, vpH / P.H);
+    vb.y = P.Y0; vb.height = P.H + (room ? P.CH / k : 0);
+    var kk = Math.min(vpW / P.W, vpH / vb.height);
+    show(bar, room);
+    if (!room) return;
+    var visW = vpW / kk, left = P.X0 + P.W / 2 - visW / 2, px = vpW;
+    bar.setAttribute("transform", "translate(" + left.toFixed(2) + " " + (P.Y0 + P.H).toFixed(2) + ") scale(" + (1 / kk).toFixed(5) + ")");
+    bg.setAttribute("width", px.toFixed(1));
+    var speedOn = px >= 300;
+    show(spd, speedOn);
+    var rightW = (speedOn ? P.SW : 0) + (fsOn ? (speedOn ? P.GAP : 0) + P.BW : 0);
+    right.setAttribute("transform", "translate(" + (px - 12 - rightW - (speedOn ? 0 : 0)).toFixed(1) + " 0)");
+    if (!speedOn && fsOn) fsBtn.setAttribute("transform", "translate(" + (-(P.SW + P.GAP)) + " 0)"); else fsBtn.removeAttribute("transform");
+    var labelW = px >= 420 ? Math.min(220, px * 0.22) : 0;
+    show(label, labelW > 0);
+    trackW = Math.max(40, px - 12 - rightW - 12 - (labelW ? labelW + 12 : 0) - P.TX);
+    hit.setAttribute("width", trackW.toFixed(1)); tbg.setAttribute("width", trackW.toFixed(1));
+    var lx = P.TX + trackW + 12;
+    label.setAttribute("x", lx.toFixed(1)); clip.setAttribute("x", lx.toFixed(1)); clip.setAttribute("width", labelW.toFixed(1));
+    sync();
+  };
   var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
   var fsSync = function () {
     var on = fsNow() === svg;
@@ -130,6 +160,7 @@
     } else if (!on && saved) {
       svg.setAttribute("width", saved[0]); svg.setAttribute("height", saved[1]); svg.style.background = saved[2]; saved = null;
     }
+    layout();
   };
   var fsToggle = function () {
     if (!fsOn) return;
@@ -184,8 +215,8 @@
   });
   q("[data-track]").addEventListener("click", function (e) {
     var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-    var x = p.matrixTransform(svg.getScreenCTM().inverse()).x;
-    seek((x - trackX) / trackW * T);
+    var x = p.matrixTransform(hit.getScreenCTM().inverse()).x;  // the bar's own pixel space
+    seek((x - P.TX) / trackW * T);
   });
   if (!svg.hasAttribute("tabindex")) svg.setAttribute("tabindex", "0");
   svg.addEventListener("keydown", function (e) {
@@ -196,6 +227,13 @@
     else return;
     e.preventDefault();
   });
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(svg); else window.addEventListener("resize", layout);
+  // tell an embedding page the height this player wants for a given width:
+  // height = width * H / W + CH (the bar keeps CH px whatever the width)
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: "scrawl-player-size", aspect: P.H / P.W, barPx: P.CH }, "*"); } catch (err) { /* cross-origin parents may refuse; sizing rule is documented */ }
+  }
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) fin(); else play();
 })();
 ]]></script>
