@@ -202,3 +202,19 @@ test("ids: the same source with different images gets different ids; markdown-it
   assert.equal(new Set(all).size, all.length, `duplicate ids: ${all}`);
   assert.equal(new MarkdownIt().use(scrawl).render(fence + "\n" + fence), html, "the same page renders the same bytes");
 });
+
+test("markdown-it: a relative assetBase keeps its leading .. segments", async () => {
+  const MarkdownIt = (await import("markdown-it")).default;
+  const scrawl = (await import("../src/markdown-it.ts")).default;
+  const href = (assetBase: string, src = "x.png") => {
+    const html = new MarkdownIt().use(scrawl, { assetBase }).render("```scrawl\nimage s \"S\" src=\"" + src + "\" size 4x4\n```\n");
+    return html.match(/<image [^>]*href="([^"]*)"/)![1];
+  };
+  assert.equal(href("../img/"), "../img/x.png");
+  assert.equal(href("../../img/", "../shots/x.png"), "../../shots/x.png");
+  assert.equal(href("img/"), "img/x.png");
+  assert.equal(href("./img/", "./a/../x.png"), "img/x.png");
+  assert.equal(href("/docs/diagrams/", "../images/x.png"), "/docs/images/x.png");
+  assert.equal(href("/docs/", "../../x.png"), "/x.png");
+  assert.equal(href("../img/page.html"), "../img/x.png", "a base without a slash names a file");
+});

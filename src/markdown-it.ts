@@ -27,15 +27,22 @@ export interface MarkdownItScrawlOptions {
 // Minimal structural type so we do not depend on markdown-it's types.
 interface MD { renderer: { rules: { fence?: (tokens: { info: string; content: string }[], idx: number, ...rest: unknown[]) => string } } }
 
-/** Join srcs onto a base. A site-relative base ("/docs/diagrams/") stays site-relative. */
+/** Join srcs onto a base. A URL base ("https://cdn/x/") resolves as a URL. A path base joins as
+ *  a path: "/docs/diagrams/" stays site-relative, and "../img/" stays page-relative, with its
+ *  leading ".." kept. A base without a trailing slash names a file, as in URLs. */
 function baseResolver(base: string): ResolveAsset {
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(base)) return urlAssetResolver(base);
-  const dummy = "http://scrawl.invalid";
-  const abs = urlAssetResolver(new URL(base, dummy + "/").href);
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(base) || base.startsWith("//")) return urlAssetResolver(base);
+  const rooted = base.startsWith("/");
+  const dir = base.slice(0, base.lastIndexOf("/") + 1);
   return (src) => {
-    const u = new URL(abs(src).href!);
-    const path = u.pathname + u.search + u.hash;
-    return { href: base.startsWith("/") ? path : path.slice(1) };
+    const out: string[] = [];
+    for (const part of (dir + src).split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === ".." && out.length && out[out.length - 1] !== "..") out.pop();
+      else if (part === ".." && rooted) continue; // nothing above the site root
+      else out.push(part);
+    }
+    return { href: (rooted ? "/" : "") + out.join("/") };
   };
 }
 
