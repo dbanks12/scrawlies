@@ -201,3 +201,9 @@ test("overlap alignment leaves shared sides, round shapes and thin overlaps alon
   assert.notEqual(thin[0][0], thin[1][0], "a 20 px overlap is too thin to align");
 });
 
+// ---- report #3: self-message labels stay inside the sequence frame ------------------------
+test("a self-message label on the last lifeline stays inside the sequence frame (report #3)", () => {
+  const l = lay(`sequence s\n  box a "A"\n  box b "B"\n  a -> b "go"\n  b -> b "a long self message label"`);
+  const frame = l.nodes.get("s")!.box, label = l.edges[1].label!;
+  assert.ok(label.x + label.w <= frame.x + frame.w, `label ends at ${label.x + label.w}, frame at ${frame.x + frame.w}`);
+});

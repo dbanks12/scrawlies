@@ -129,7 +129,9 @@ export function layout(doc: Doc): Layout {
     });
     // lifeline length is stored on the participants' frame entry
     for (const p of parts) frameOff.set(p, [0, bottom]);
-    const w = Math.max(cx[parts.length - 1] + sizes[parts.length - 1].w / 2, n.label ? textWidth(n.label, "hand", 18) : 0) + 2 * PAD;
+    // the frame also covers self-message labels, which sit to the right of their lifeline (report #3)
+    const selfRight = Math.max(0, ...msgs.filter((m) => m.from === m.to).map((m) => cx[idx.get(m.from)!] + 44 + 6 + labelW(m) + 8));
+    const w = Math.max(cx[parts.length - 1] + sizes[parts.length - 1].w / 2, selfRight, n.label ? textWidth(n.label, "hand", 18) : 0) + 2 * PAD;
     frameOff.set(n.id, [PAD, PAD + th]);
     return { w, h: bottom + 2 * PAD + th };
   }
