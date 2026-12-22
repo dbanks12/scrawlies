@@ -5,8 +5,8 @@
 //   - The file's real path must lie inside the asset root (default: the diagram's folder).
 //   - The file is opened once, must be a regular file, and is read up to a byte cap.
 //   - Only static PNG and JPEG are accepted, sniffed from their bytes (not the extension).
-//   - Metadata is removed before embedding: PNG text and EXIF chunks, JPEG APP1-APP15 and
-//     COM segments. The image data itself is copied unchanged.
+//   - Metadata is removed before embedding: PNG text and EXIF chunks; JPEG APP1, APP3-APP13,
+//     APP15 and COM segments, and anything after the first EOI. The image data is unchanged.
 import { closeSync, constants, existsSync, fstatSync, openSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import type { AssetDiag, AssetResult, ResolveAsset } from "./types.ts";
@@ -70,29 +70,65 @@ export function cleanPng(b: Buffer): { data: Buffer; width: number; height: numb
   return { data: Buffer.concat(keep), width, height };
 }
 
-/** JPEG: walks the segments up to the scan, reads the frame size, drops APP1-APP15 and COM. */
+/** Metadata segments that cleanJpeg drops: APP1 (EXIF, XMP), APP3-APP13, APP15 and COM. It keeps
+ *  APP0 (JFIF), APP2 (ICC profile) and APP14 (Adobe colour transform): removing them can change
+ *  colours, and they hold no personal data. */
+const JPEG_DROP = (m: number) => m === 0xe1 || (m >= 0xe3 && m <= 0xed) || m === 0xef || m === 0xfe;
+const isSof = (m: number) => m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc;
+
+/** JPEG: walks the whole marker stream, scans included, to the first EOI. It drops metadata
+ *  segments wherever they occur (between progressive scans too), and drops everything after the
+ *  first EOI (MPF previews, depth maps, Motion Photo video). It requires a frame header (SOF),
+ *  at least one scan (SOS) and an EOI, with well-formed segment lengths. */
 export function cleanJpeg(b: Buffer): { data: Buffer; width: number; height: number } {
+  const bad = (why: string) => new Bad("image-type", `is a malformed JPEG (${why})`);
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) throw bad("no start-of-image marker");
   const keep: Buffer[] = [b.subarray(0, 2)];
-  let off = 2, width = 0, height = 0;
+  let off = 2, width = 0, height = 0, sof = false, scans = 0;
   for (;;) {
-    if (off + 4 > b.length || b[off] !== 0xff) throw new Bad("image-type", "is a truncated or malformed JPEG");
+    if (off + 2 > b.length) throw bad(scans ? "truncated: no end-of-image marker" : "truncated before the first scan");
+    if (b[off] !== 0xff) throw bad(`expected a marker at byte ${off}`);
+    if (b[off + 1] === 0xff) { off++; continue; } // fill byte before a marker
     const m = b[off + 1];
-    if (m === 0xff) { off++; continue; } // fill byte
-    if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { keep.push(b.subarray(off, off + 2)); off += 2; continue; }
-    const end = off + 2 + b.readUInt16BE(off + 2);
-    if (end > b.length) throw new Bad("image-type", "is a truncated JPEG");
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { height = b.readUInt16BE(off + 5); width = b.readUInt16BE(off + 7); }
-    if (m === 0xda) {
-      if (!width || !height) throw new Bad("image-type", "is a JPEG with no frame size before its scan");
-      let eoi = b.length - 2;
-      while (eoi > end && !(b[eoi] === 0xff && b[eoi + 1] === 0xd9)) eoi--;
-      if (eoi <= end) throw new Bad("image-type", "is a truncated JPEG (no end marker)");
-      keep.push(b.subarray(off, eoi + 2));
-      break;
+    if (m === 0xd9) {
+      if (!scans) throw bad("no scan before the end-of-image marker");
+      keep.push(b.subarray(off, off + 2));
+      break; // anything after the first EOI is dropped
     }
-    if (!((m >= 0xe1 && m <= 0xef) || m === 0xfe)) keep.push(b.subarray(off, end));
+    if (m === 0xd8) throw bad("a second start-of-image marker");
+    if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { keep.push(b.subarray(off, off + 2)); off += 2; continue; }
+    if (off + 4 > b.length) throw bad("truncated segment header");
+    const len = b.readUInt16BE(off + 2), end = off + 2 + len;
+    if (len < 2) throw bad(`segment length ${len} at byte ${off}`);
+    if (end > b.length) throw bad("truncated segment");
+    if (isSof(m)) {
+      if (len < 8) throw bad("short frame header");
+      height = b.readUInt16BE(off + 5); width = b.readUInt16BE(off + 7);
+      if (!width || !height) throw bad("zero width or height");
+      sof = true;
+    }
+    if (m === 0xda) {
+      if (!sof) throw bad("a scan before the frame header");
+      // Entropy-coded data runs to the next marker. Inside it, FF00 is a stuffed FF byte and
+      // FFD0-FFD7 are restart markers; any other FFxx ends the scan.
+      let i = end;
+      for (;;) {
+        if (i + 1 >= b.length) throw bad("truncated scan data");
+        if (b[i] !== 0xff) { i++; continue; }
+        const n = b[i + 1];
+        if (n === 0x00 || (n >= 0xd0 && n <= 0xd7)) { i += 2; continue; }
+        if (n === 0xff) { i++; continue; }
+        break;
+      }
+      keep.push(b.subarray(off, i));
+      scans++;
+      off = i;
+      continue;
+    }
+    if (!JPEG_DROP(m)) keep.push(b.subarray(off, end));
     off = end;
   }
+  if (!sof) throw bad("no frame header");
   return { data: Buffer.concat(keep), width, height };
 }
 

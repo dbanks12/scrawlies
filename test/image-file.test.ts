@@ -114,7 +114,7 @@ test("file resolver: size caps per image, in total, and in pixels", () => {
   } finally { s.done(); }
 });
 
-test("file resolver: strips PNG text and EXIF chunks and JPEG APP1-15 and COM segments", () => {
+test("file resolver: strips PNG text and EXIF chunks and JPEG APP1 and COM segments", () => {
   const s = sandbox();
   try {
     const gps = "GPS 51.5007 -0.1246 secret-device";
@@ -254,4 +254,47 @@ step "y" 1s
     assert.ok(bare.warnings.includes("images without embedded data become labelled boxes"));
     assert.deepEqual(bare.scene.files, {});
   } finally { s.done(); }
+});
+
+// ---- JPEG marker stream --------------------------------------------------------------
+const seg = (marker: number, body: string | Buffer) => {
+  const b = typeof body === "string" ? Buffer.from(body, "latin1") : body, len = Buffer.alloc(2);
+  len.writeUInt16BE(b.length + 2);
+  return Buffer.concat([Buffer.from([0xff, marker]), len, b]);
+};
+/** The fixture split at its first scan: [SOI..before SOS], [SOS + entropy data], [EOI]. */
+function splitJpeg(j: Buffer) {
+  const sos = j.indexOf(Buffer.from([0xff, 0xda])), eoi = j.lastIndexOf(Buffer.from([0xff, 0xd9]));
+  return { head: j.subarray(0, sos), scan: j.subarray(sos, eoi), eoi: j.subarray(eoi) };
+}
+const has = (b: Buffer, s: string) => b.includes(Buffer.from(s, "latin1"));
+
+test("JPEG cleaner: drops COM before EOI, APP1 between scans, and an appended JPEG", () => {
+  const { head, scan, eoi } = splitJpeg(RED_JPG);
+  const comBeforeEoi = Buffer.concat([head, scan, seg(0xfe, "GPS-SECRET comment"), eoi]);
+  assert.ok(!has(cleanJpeg(comBeforeEoi).data, "GPS-SECRET"));
+  const app1BetweenScans = Buffer.concat([head, scan, seg(0xe1, "Exif\0\0GPS-SECRET"), scan, eoi]);
+  const two = cleanJpeg(app1BetweenScans).data;
+  assert.ok(!has(two, "GPS-SECRET"));
+  assert.equal(two.length, head.length - 18 + scan.length * 2 + 2, "both scans stay; the fixture's 18-byte COM goes");
+  const appended = Buffer.concat([RED_JPG, withApp1(RED_JPG, "GPS-SECRET")]);
+  const one = cleanJpeg(appended).data;
+  assert.ok(!has(one, "GPS-SECRET"), "everything after the first EOI is dropped");
+  assert.deepEqual([...one.subarray(-2)], [0xff, 0xd9]);
+});
+
+test("JPEG cleaner: keeps APP0, APP2 (ICC) and APP14 (Adobe), drops APP3-APP13 and APP15", () => {
+  const { head, scan, eoi } = splitJpeg(RED_JPG);
+  const extra = [0xe2, 0xe3, 0xe7, 0xed, 0xee, 0xef].map((m) => seg(m, `APP${m - 0xe0}-marker`));
+  const out = cleanJpeg(Buffer.concat([head.subarray(0, 2), ...extra, head.subarray(2), scan, eoi])).data;
+  const kept = [2, 3, 7, 13, 14, 15].filter((n) => has(out, `APP${n}-marker`));
+  assert.deepEqual(kept, [2, 14]);
+  assert.ok(has(out, "JFIF"), "APP0 stays");
+});
+
+test("JPEG cleaner: stuffed FF00 bytes and restart markers inside scan data survive unchanged", () => {
+  const { head, scan, eoi } = splitJpeg(RED_JPG);
+  const data = Buffer.concat([scan, Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56])]);
+  const out = cleanJpeg(Buffer.concat([head, data, eoi])).data;
+  assert.ok(out.includes(Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56, 0xff, 0xd9])));
 });
