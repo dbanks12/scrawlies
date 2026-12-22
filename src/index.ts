@@ -9,6 +9,9 @@ export { parse, layout, render, lint, describe };
 export { formatDiags } from "./lint.ts";
 export { format, setPlacement, rename } from "./edit.ts";
 export { timeline } from "./anim.ts";
+export { toMermaid, toMermaidMarkdown } from "./export-mermaid.ts";
+export { toExcalidraw, importExcalidraw } from "./export-excalidraw.ts";
+export { frameOf } from "./layout.ts";
 export type { Diag, Doc, Layout, RenderOptions };
 export type { Severity, NodeDecl, EdgeDecl, StepDecl } from "./types.ts";
 

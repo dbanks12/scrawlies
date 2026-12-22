@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Scrawl CLI: render, png, gif, lint, fmt, move, rename, describe.
 import { readFileSync, writeFileSync } from "node:fs";
-import { compile, format, setPlacement, rename } from "./index.ts";
+import { compile, format, setPlacement, rename, toMermaid, toMermaidMarkdown, toExcalidraw, importExcalidraw } from "./index.ts";
 import { formatDiags } from "./lint.ts";
 import { describe } from "./render.ts";
 import { fontCss, renderGif, renderPng } from "./node.ts";
@@ -20,6 +20,10 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
   move     FILE ID X,Y [--write]                      set one node's position (a one-line diff)
   rename   FILE OLD NEW [--write]                     rename an id everywhere
   describe FILE                                       the plain-text description that screen readers get
+  export   FILE --to mermaid [-o out.md] [--bare]     Markdown with a mermaid fence per diagram (renders on GitHub)
+  export   FILE --to excalidraw [-o out.excalidraw]   an editable Excalidraw scene with the same geometry
+           [--strict]                                 exit 1 if the export loses anything (warnings go to stderr)
+  import   FILE --from scene.excalidraw [--write]     write moved node positions from Excalidraw back into FILE
 
 FILE may be - to read standard input.`;
 
@@ -82,6 +86,33 @@ export async function main(argv: string[]): Promise<number> {
       return 0;
     }
     case "describe": console.log(describe(compile(src).layout)); return 0;
+    case "export": {
+      const to = opt("--to"), c = compile(src, { mode: "static" });
+      let data: string, warnings: string[];
+      if (to === "mermaid") {
+        if (flag("--bare")) {
+          const m = toMermaid(c.doc);
+          if (m.diagrams.length !== 1) { console.error(`${file}: --bare needs exactly one diagram, this file makes ${m.diagrams.length}`); return 2; }
+          data = m.diagrams[0] + "\n"; warnings = m.warnings;
+        } else ({ markdown: data, warnings } = toMermaidMarkdown(c.doc));
+      } else if (to === "excalidraw") {
+        const x = toExcalidraw(c.layout);
+        data = JSON.stringify(x.scene, null, 2) + "\n"; warnings = x.warnings;
+      } else { console.error("usage: scrawl export FILE --to mermaid|excalidraw [-o out]"); return 2; }
+      for (const w of warnings) console.error(`${file}: export to ${to} loses: ${w}`);
+      const out = opt("-o");
+      if (out) write(out, data); else process.stdout.write(data);
+      return flag("--strict") && warnings.length ? 1 : 0;
+    }
+    case "import": {
+      const from = opt("--from");
+      if (!from) { console.error("usage: scrawl import FILE --from scene.excalidraw [--write]"); return 2; }
+      const r = importExcalidraw(src, JSON.parse(readFileSync(from, "utf8")));
+      for (const s of r.skipped) console.error(`skipped ${s}`);
+      console.error(r.moved.length ? `moved: ${r.moved.join(", ")}` : "no node moved");
+      if (flag("--write")) { if (r.moved.length) write(file, r.source); } else process.stdout.write(r.source);
+      return 0;
+    }
     default: console.error(USAGE); return 2;
   }
 }

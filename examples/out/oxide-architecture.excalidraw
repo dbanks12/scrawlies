@@ -1,0 +1,2446 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://github.com/dbanks12/scrawl",
+  "elements": [
+    {
+      "id": "l1",
+      "type": "rectangle",
+      "x": 20,
+      "y": 0,
+      "width": 1200,
+      "height": 730,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#f8f9fa",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 60,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 405896783,
+      "version": 1,
+      "versionNonce": 226012407,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "l1"
+      },
+      "index": "a0"
+    },
+    {
+      "id": "l1-title",
+      "type": "text",
+      "x": 560.8,
+      "y": 8,
+      "width": 118.5,
+      "height": 23,
+      "strokeColor": "#868e96",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 735733624,
+      "version": 1,
+      "versionNonce": 1886241612,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Ethereum (L1)",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Ethereum (L1)",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "l1"
+      },
+      "index": "a1"
+    },
+    {
+      "id": "l2",
+      "type": "rectangle",
+      "x": 1220,
+      "y": 0,
+      "width": 660,
+      "height": 140,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "#e7f5ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 60,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 389119164,
+      "version": 1,
+      "versionNonce": 564408778,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-enclave-_l2",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "l2"
+      },
+      "index": "a2"
+    },
+    {
+      "id": "l2-title",
+      "type": "text",
+      "x": 1445.3,
+      "y": 8,
+      "width": 209.3,
+      "height": 23,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 983630631,
+      "version": 1,
+      "versionNonce": 1539488831,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Aztec (L2): OxideToken",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "Aztec (L2): OxideToken",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "l2"
+      },
+      "index": "a3"
+    },
+    {
+      "id": "nitro",
+      "type": "rectangle",
+      "x": 1220,
+      "y": 360,
+      "width": 300,
+      "height": 170,
+      "strokeColor": "#e8590c",
+      "backgroundColor": "#fff4e6",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 60,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1938243304,
+      "version": 1,
+      "versionNonce": 1143441070,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "nitro"
+      },
+      "index": "a4"
+    },
+    {
+      "id": "nitro-title",
+      "type": "text",
+      "x": 1325.7,
+      "y": 368,
+      "width": 88.6,
+      "height": 23,
+      "strokeColor": "#e8590c",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 20603931,
+      "version": 1,
+      "versionNonce": 183492665,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "AWS Nitro",
+      "fontSize": 18,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "top",
+      "containerId": null,
+      "originalText": "AWS Nitro",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "nitro"
+      },
+      "index": "a5"
+    },
+    {
+      "id": "depositor",
+      "type": "rectangle",
+      "x": 40,
+      "y": 60,
+      "width": 260,
+      "height": 60,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 900109527,
+      "version": 1,
+      "versionNonce": 2083039885,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "depositor-label",
+          "type": "text"
+        },
+        {
+          "id": "e-depositor-_portal",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "depositor"
+      },
+      "index": "a6"
+    },
+    {
+      "id": "depositor-label",
+      "type": "text",
+      "x": 130.2,
+      "y": 79.5,
+      "width": 79.6,
+      "height": 21,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1127597942,
+      "version": 1,
+      "versionNonce": 815326818,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Depositor",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "depositor",
+      "originalText": "Depositor",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "depositor"
+      },
+      "index": "a7"
+    },
+    {
+      "id": "portal",
+      "type": "rectangle",
+      "x": 480,
+      "y": 60,
+      "width": 260,
+      "height": 90,
+      "strokeColor": "#f08c00",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 353131916,
+      "version": 1,
+      "versionNonce": 840632762,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "portal-label",
+          "type": "text"
+        },
+        {
+          "id": "e-depositor-_portal",
+          "type": "arrow"
+        },
+        {
+          "id": "e-portal-_alice",
+          "type": "arrow"
+        },
+        {
+          "id": "e-portal-_executor",
+          "type": "arrow"
+        },
+        {
+          "id": "e-portal-_prover",
+          "type": "arrow"
+        },
+        {
+          "id": "e-rollup-_portal",
+          "type": "arrow"
+        },
+        {
+          "id": "e-registry-_portal",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "portal"
+      },
+      "index": "a8"
+    },
+    {
+      "id": "portal-label",
+      "type": "text",
+      "x": 502.8,
+      "y": 84,
+      "width": 214.5,
+      "height": 42,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 854622187,
+      "version": 1,
+      "versionNonce": 255007595,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "OxidePortal\nescrow for every L2 note",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "portal",
+      "originalText": "OxidePortal\nescrow for every L2 note",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "portal"
+      },
+      "index": "a9"
+    },
+    {
+      "id": "registry",
+      "type": "rectangle",
+      "x": 40,
+      "y": 240,
+      "width": 260,
+      "height": 70,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 948197775,
+      "version": 1,
+      "versionNonce": 40915129,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "registry-label",
+          "type": "text"
+        },
+        {
+          "id": "e-registry-_portal",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "registry"
+      },
+      "index": "aA"
+    },
+    {
+      "id": "registry-label",
+      "type": "text",
+      "x": 89.6,
+      "y": 254,
+      "width": 160.8,
+      "height": 42,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1112196882,
+      "version": 1,
+      "versionNonce": 1911322384,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "TeeRegistry\nregistered enclaves",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "registry",
+      "originalText": "TeeRegistry\nregistered enclaves",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "registry"
+      },
+      "index": "aB"
+    },
+    {
+      "id": "rollup",
+      "type": "rectangle",
+      "x": 880,
+      "y": 260,
+      "width": 260,
+      "height": 70,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 2127199894,
+      "version": 1,
+      "versionNonce": 1857882880,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "rollup-label",
+          "type": "text"
+        },
+        {
+          "id": "e-bob-_rollup",
+          "type": "arrow"
+        },
+        {
+          "id": "e-enclave-_rollup",
+          "type": "arrow"
+        },
+        {
+          "id": "e-rollup-_portal",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "rollup"
+      },
+      "index": "aC"
+    },
+    {
+      "id": "rollup-label",
+      "type": "text",
+      "x": 934.5,
+      "y": 274,
+      "width": 151.1,
+      "height": 42,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 431924003,
+      "version": 1,
+      "versionNonce": 488545411,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Rollup + Outbox\nproven checkpoints",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "rollup",
+      "originalText": "Rollup + Outbox\nproven checkpoints",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "rollup"
+      },
+      "index": "aD"
+    },
+    {
+      "id": "executor",
+      "type": "rectangle",
+      "x": 480,
+      "y": 480,
+      "width": 260,
+      "height": 70,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1905025087,
+      "version": 1,
+      "versionNonce": 1180808981,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "executor-label",
+          "type": "text"
+        },
+        {
+          "id": "e-portal-_executor",
+          "type": "arrow"
+        },
+        {
+          "id": "e-executor-_recipient",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "executor"
+      },
+      "index": "aE"
+    },
+    {
+      "id": "executor-label",
+      "type": "text",
+      "x": 519.4,
+      "y": 494,
+      "width": 181.2,
+      "height": 42,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1410760622,
+      "version": 1,
+      "versionNonce": 623331800,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Executor\nnamed in the message",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "executor",
+      "originalText": "Executor\nnamed in the message",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "executor"
+      },
+      "index": "aF"
+    },
+    {
+      "id": "recipient",
+      "type": "rectangle",
+      "x": 940,
+      "y": 480,
+      "width": 260,
+      "height": 60,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 247466873,
+      "version": 1,
+      "versionNonce": 379944473,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "recipient-label",
+          "type": "text"
+        },
+        {
+          "id": "e-executor-_recipient",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "recipient"
+      },
+      "index": "aG"
+    },
+    {
+      "id": "recipient-label",
+      "type": "text",
+      "x": 1034,
+      "y": 499.5,
+      "width": 72,
+      "height": 21,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1345323866,
+      "version": 1,
+      "versionNonce": 1546515454,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Recipient",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "recipient",
+      "originalText": "Recipient",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "recipient"
+      },
+      "index": "aH"
+    },
+    {
+      "id": "prover",
+      "type": "rectangle",
+      "x": 40,
+      "y": 480,
+      "width": 260,
+      "height": 60,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffffff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1803337792,
+      "version": 1,
+      "versionNonce": 2042411380,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "prover-label",
+          "type": "text"
+        },
+        {
+          "id": "e-portal-_prover",
+          "type": "arrow"
+        },
+        {
+          "id": "e-subsidy-_prover",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "prover"
+      },
+      "index": "aI"
+    },
+    {
+      "id": "prover-label",
+      "type": "text",
+      "x": 120.6,
+      "y": 499.5,
+      "width": 98.7,
+      "height": 21,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 789567439,
+      "version": 1,
+      "versionNonce": 408052343,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "First prover",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "prover",
+      "originalText": "First prover",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "prover"
+      },
+      "index": "aJ"
+    },
+    {
+      "id": "subsidy",
+      "type": "rectangle",
+      "x": 40,
+      "y": 640,
+      "width": 260,
+      "height": 70,
+      "strokeColor": "#868e96",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 181606931,
+      "version": 1,
+      "versionNonce": 1297887269,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "subsidy-label",
+          "type": "text"
+        },
+        {
+          "id": "e-subsidy-_prover",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "subsidy"
+      },
+      "index": "aK"
+    },
+    {
+      "id": "subsidy-label",
+      "type": "text",
+      "x": 113.7,
+      "y": 654,
+      "width": 112.7,
+      "height": 42,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 692141014,
+      "version": 1,
+      "versionNonce": 170892714,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "ProverSubsidy\nowner-funded",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "subsidy",
+      "originalText": "ProverSubsidy\nowner-funded",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "subsidy"
+      },
+      "index": "aL"
+    },
+    {
+      "id": "alice",
+      "type": "rectangle",
+      "x": 1240,
+      "y": 60,
+      "width": 260,
+      "height": 60,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 119673834,
+      "version": 1,
+      "versionNonce": 1110107052,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "alice-label",
+          "type": "text"
+        },
+        {
+          "id": "e-portal-_alice",
+          "type": "arrow"
+        },
+        {
+          "id": "e-alice-_bob",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "alice"
+      },
+      "index": "aM"
+    },
+    {
+      "id": "alice-label",
+      "type": "text",
+      "x": 1317.5,
+      "y": 79.5,
+      "width": 104.9,
+      "height": 21,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 961992629,
+      "version": 1,
+      "versionNonce": 74752749,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Alice's notes",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "alice",
+      "originalText": "Alice's notes",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "alice"
+      },
+      "index": "aN"
+    },
+    {
+      "id": "bob",
+      "type": "rectangle",
+      "x": 1600,
+      "y": 60,
+      "width": 260,
+      "height": 60,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 113680599,
+      "version": 1,
+      "versionNonce": 537237135,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "bob-label",
+          "type": "text"
+        },
+        {
+          "id": "e-alice-_bob",
+          "type": "arrow"
+        },
+        {
+          "id": "e-bob-_rollup",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "bob"
+      },
+      "index": "aO"
+    },
+    {
+      "id": "bob-label",
+      "type": "text",
+      "x": 1680.9,
+      "y": 79.5,
+      "width": 98.2,
+      "height": 21,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 318075764,
+      "version": 1,
+      "versionNonce": 372142688,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Bob's notes",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "bob",
+      "originalText": "Bob's notes",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "bob"
+      },
+      "index": "aP"
+    },
+    {
+      "id": "enclave",
+      "type": "rectangle",
+      "x": 1240,
+      "y": 420,
+      "width": 260,
+      "height": 90,
+      "strokeColor": "#e8590c",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 797876018,
+      "version": 1,
+      "versionNonce": 1197497646,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "enclave-label",
+          "type": "text"
+        },
+        {
+          "id": "e-enclave-_l2",
+          "type": "arrow"
+        },
+        {
+          "id": "e-enclave-_rollup",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "enclave"
+      },
+      "index": "aQ"
+    },
+    {
+      "id": "enclave-label",
+      "type": "text",
+      "x": 1251.8,
+      "y": 433.5,
+      "width": 236.3,
+      "height": 63,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 110658195,
+      "version": 1,
+      "versionNonce": 1981877413,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "Enclave\nstateless: amounts balance,\nsigns validity conditions",
+      "fontSize": 17,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "enclave",
+      "originalText": "Enclave\nstateless: amounts balance,\nsigns validity conditions",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "enclave"
+      },
+      "index": "aR"
+    },
+    {
+      "id": "e-depositor-_portal",
+      "type": "arrow",
+      "x": 304,
+      "y": 90,
+      "width": 172,
+      "height": 1.5,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 780155669,
+      "version": 1,
+      "versionNonce": 321360205,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-depositor-_portal-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "depositor->portal"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          158,
+          0
+        ],
+        [
+          158,
+          1.5
+        ],
+        [
+          172,
+          1.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "depositor",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "aS"
+    },
+    {
+      "id": "e-depositor-_portal-label",
+      "type": "text",
+      "x": 353.1,
+      "y": 80.5,
+      "width": 75.2,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1291382070,
+      "version": 1,
+      "versionNonce": 2099358626,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "1 deposit()",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-depositor-_portal",
+      "originalText": "1 deposit()",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "depositor->portal"
+      },
+      "index": "aT"
+    },
+    {
+      "id": "e-portal-_alice",
+      "type": "arrow",
+      "x": 744,
+      "y": 91.5,
+      "width": 492,
+      "height": 1.5,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1508687122,
+      "version": 1,
+      "versionNonce": 514731924,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-portal-_alice-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "portal->alice"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          478,
+          0
+        ],
+        [
+          478,
+          -1.5
+        ],
+        [
+          492,
+          -1.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "alice",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "aU"
+    },
+    {
+      "id": "e-portal-_alice-label",
+      "type": "text",
+      "x": 917.1,
+      "y": 82,
+      "width": 147.2,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 38695951,
+      "version": 1,
+      "versionNonce": 737938693,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "2 L1-to-L2 message",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-portal-_alice",
+      "originalText": "2 L1-to-L2 message",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "portal->alice"
+      },
+      "index": "aV"
+    },
+    {
+      "id": "e-alice-_bob",
+      "type": "arrow",
+      "x": 1504,
+      "y": 90,
+      "width": 92,
+      "height": 0,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1277313105,
+      "version": 1,
+      "versionNonce": 462595859,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-alice-_bob-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "alice->bob"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          92,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "alice",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "bob",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "aW"
+    },
+    {
+      "id": "e-alice-_bob-label",
+      "type": "text",
+      "x": 1510.1,
+      "y": 80.5,
+      "width": 79.7,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 453858240,
+      "version": 1,
+      "versionNonce": 693000998,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "3 transfer",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-alice-_bob",
+      "originalText": "3 transfer",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "alice->bob"
+      },
+      "index": "aX"
+    },
+    {
+      "id": "e-bob-_rollup",
+      "type": "arrow",
+      "x": 1730,
+      "y": 124,
+      "width": 586,
+      "height": 160.5,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1169732931,
+      "version": 1,
+      "versionNonce": 2016613411,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-bob-_rollup-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "bob->rollup"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          160.5
+        ],
+        [
+          -586,
+          160.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "bob",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "rollup",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "aY"
+    },
+    {
+      "id": "e-bob-_rollup-label",
+      "type": "text",
+      "x": 1407.4,
+      "y": 275,
+      "width": 219.7,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 729188850,
+      "version": 1,
+      "versionNonce": 1425523188,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "4 withdraw: L2-to-L1 message",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-bob-_rollup",
+      "originalText": "4 withdraw: L2-to-L1 message",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "bob->rollup"
+      },
+      "index": "aZ"
+    },
+    {
+      "id": "e-portal-_executor",
+      "type": "arrow",
+      "x": 649,
+      "y": 154,
+      "width": 39,
+      "height": 322,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 575418007,
+      "version": 1,
+      "versionNonce": 718893263,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-portal-_executor-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "portal->executor"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          308
+        ],
+        [
+          -39,
+          308
+        ],
+        [
+          -39,
+          322
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "executor",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "aa"
+    },
+    {
+      "id": "e-portal-_executor-label",
+      "type": "text",
+      "x": 570.4,
+      "y": 325,
+      "width": 157.1,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 264848564,
+      "version": 1,
+      "versionNonce": 1565036320,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "5 amount - proverTip",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-portal-_executor",
+      "originalText": "5 amount - proverTip",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "portal->executor"
+      },
+      "index": "ab"
+    },
+    {
+      "id": "e-executor-_recipient",
+      "type": "arrow",
+      "x": 744,
+      "y": 515,
+      "width": 192,
+      "height": 5,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 486050560,
+      "version": 1,
+      "versionNonce": 1503762610,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-executor-_recipient-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "executor->recipient"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          178,
+          0
+        ],
+        [
+          178,
+          -5
+        ],
+        [
+          192,
+          -5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "executor",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "recipient",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ac"
+    },
+    {
+      "id": "e-executor-_recipient-label",
+      "type": "text",
+      "x": 772.1,
+      "y": 505.5,
+      "width": 140.7,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1240110863,
+      "version": 1,
+      "versionNonce": 1504610873,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "6 per user payload",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-executor-_recipient",
+      "originalText": "6 per user payload",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "executor->recipient"
+      },
+      "index": "ad"
+    },
+    {
+      "id": "e-portal-_prover",
+      "type": "arrow",
+      "x": 571,
+      "y": 154,
+      "width": 401,
+      "height": 322,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 628242438,
+      "version": 1,
+      "versionNonce": 723860092,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-portal-_prover-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "portal->prover"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          308
+        ],
+        [
+          -401,
+          308
+        ],
+        [
+          -401,
+          322
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "prover",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ae"
+    },
+    {
+      "id": "e-portal-_prover-label",
+      "type": "text",
+      "x": 453.6,
+      "y": 452.5,
+      "width": 127.9,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 28758473,
+      "version": 1,
+      "versionNonce": 101086257,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "7 claimProverTips",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-portal-_prover",
+      "originalText": "7 claimProverTips",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "portal->prover"
+      },
+      "index": "af"
+    },
+    {
+      "id": "e-subsidy-_prover",
+      "type": "arrow",
+      "x": 170,
+      "y": 636,
+      "width": 0,
+      "height": 92,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1753874883,
+      "version": 1,
+      "versionNonce": 394294435,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-subsidy-_prover-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "subsidy->prover"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -92
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "subsidy",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "prover",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ag"
+    },
+    {
+      "id": "e-subsidy-_prover-label",
+      "type": "text",
+      "x": 144.4,
+      "y": 580.5,
+      "width": 51.3,
+      "height": 19,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1616474738,
+      "version": 1,
+      "versionNonce": 2044075638,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "subsidy",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-subsidy-_prover",
+      "originalText": "subsidy",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "subsidy->prover"
+      },
+      "index": "ah"
+    },
+    {
+      "id": "e-enclave-_l2",
+      "type": "arrow",
+      "x": 1370,
+      "y": 416,
+      "width": 180,
+      "height": 272,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 837583914,
+      "version": 1,
+      "versionNonce": 689479560,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-enclave-_l2-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "enclave->l2"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -258
+        ],
+        [
+          180,
+          -258
+        ],
+        [
+          180,
+          -272
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "enclave",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "l2",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ai"
+    },
+    {
+      "id": "e-enclave-_l2-label",
+      "type": "text",
+      "x": 1313.2,
+      "y": 180.5,
+      "width": 113.6,
+      "height": 19,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 409165885,
+      "version": 1,
+      "versionNonce": 176360747,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "signs new notes",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-enclave-_l2",
+      "originalText": "signs new notes",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "enclave->l2"
+      },
+      "index": "aj"
+    },
+    {
+      "id": "e-enclave-_rollup",
+      "type": "arrow",
+      "x": 1236,
+      "y": 465,
+      "width": 92,
+      "height": 159.5,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1006962038,
+      "version": 1,
+      "versionNonce": 489984332,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-enclave-_rollup-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "enclave->rollup"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -78,
+          0
+        ],
+        [
+          -78,
+          -159.5
+        ],
+        [
+          -92,
+          -159.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "enclave",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "rollup",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ak"
+    },
+    {
+      "id": "e-enclave-_rollup-label",
+      "type": "text",
+      "x": 1072.2,
+      "y": 407.8,
+      "width": 171.6,
+      "height": 19,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 92608697,
+      "version": 1,
+      "versionNonce": 1348549569,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "co-signs the withdrawal",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-enclave-_rollup",
+      "originalText": "co-signs the withdrawal",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "enclave->rollup"
+      },
+      "index": "al"
+    },
+    {
+      "id": "e-rollup-_portal",
+      "type": "arrow",
+      "x": 876,
+      "y": 295,
+      "width": 132,
+      "height": 176.5,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 1127629180,
+      "version": 1,
+      "versionNonce": 2128321288,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-rollup-_portal-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "rollup->portal"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -118,
+          0
+        ],
+        [
+          -118,
+          -176.5
+        ],
+        [
+          -132,
+          -176.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "rollup",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "am"
+    },
+    {
+      "id": "e-rollup-_portal-label",
+      "type": "text",
+      "x": 669.3,
+      "y": 249.3,
+      "width": 177.5,
+      "height": 19,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 10551705,
+      "version": 1,
+      "versionNonce": 1846901177,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "outbox + proven archive",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-rollup-_portal",
+      "originalText": "outbox + proven archive",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "rollup->portal"
+      },
+      "index": "an"
+    },
+    {
+      "id": "e-registry-_portal",
+      "type": "arrow",
+      "x": 304,
+      "y": 275,
+      "width": 172,
+      "height": 156.5,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 929079247,
+      "version": 1,
+      "versionNonce": 281307769,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "e-registry-_portal-label",
+          "type": "text"
+        }
+      ],
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "customData": {
+        "scrawlId": "registry->portal"
+      },
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          158,
+          0
+        ],
+        [
+          158,
+          -156.5
+        ],
+        [
+          172,
+          -156.5
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "registry",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "portal",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false,
+      "index": "ao"
+    },
+    {
+      "id": "e-registry-_portal-label",
+      "type": "text",
+      "x": 416.5,
+      "y": 259.3,
+      "width": 90.9,
+      "height": 19,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "roundness": null,
+      "angle": 0,
+      "groupIds": [],
+      "frameId": null,
+      "seed": 207978964,
+      "version": 1,
+      "versionNonce": 157402704,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1700000000000,
+      "link": null,
+      "locked": false,
+      "text": "enclave keys",
+      "fontSize": 15,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "e-registry-_portal",
+      "originalText": "enclave keys",
+      "autoResize": true,
+      "lineHeight": 1.25,
+      "customData": {
+        "scrawlId": "registry->portal"
+      },
+      "index": "ap"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": null
+  },
+  "files": {}
+}

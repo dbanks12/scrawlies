@@ -38,6 +38,9 @@ npx scrawl gif diagram.scrawl --fps 12
 npx scrawl move diagram.scrawl portal 30,15 --write
 npx scrawl rename diagram.scrawl portal oxidePortal --write
 npx scrawl fmt diagram.scrawl --check
+npx scrawl export diagram.scrawl --to mermaid -o diagram.md          # GitHub renders this natively
+npx scrawl export diagram.scrawl --to excalidraw -o d.excalidraw     # edit by hand in Excalidraw
+npx scrawl import diagram.scrawl --from d.excalidraw --write          # bring moved boxes back
 ```
 
 ### JavaScript, in Node or a browser bundler
@@ -113,6 +116,12 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 - `scrawl gif` makes a GIF, which plays everywhere, including where SVG fonts are blocked.
 - A static SVG or PNG shows the final view.
 
+### Mermaid and Excalidraw
+
+- **Mermaid:** `scrawl export --to mermaid` writes Markdown with a ```` ```mermaid ```` fence per diagram. Plain diagrams become a `flowchart`, and each `sequence` block becomes a `sequenceDiagram`. Zones become subgraphs, and colours and the hand-drawn look carry over. GitHub, GitLab, Notion and Obsidian render it natively. Mermaid lays the diagram out itself, so positions, routes, legends and animation are lost. The command lists each loss on stderr, and `--strict` makes it fail.
+- **Excalidraw:** `scrawl export --to excalidraw` writes an editable `.excalidraw` scene with Scrawl's exact geometry. Labels are bound to their boxes, arrows are bound to their ends, and the colours and Virgil font match.
+- **Round trip:** after editing in Excalidraw, run `scrawl import FILE --from scene.excalidraw --write`. It writes each moved box back as one `at` line, in that box's own frame. Edges, labels and sizes stay as the source defines them.
+
 ### Agents
 
 `docs/AGENT-GUIDE.md` describes the loop: write, `scrawl lint`, `scrawl png`, look, then fix the named line.
@@ -131,7 +140,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 ```sh
 npm install
-npm test              # 58 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 65 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/

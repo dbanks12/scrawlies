@@ -85,7 +85,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
   <div class="verdict">
     <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
     <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
-    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 58 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 65 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
   </div>
   <nav class="toc">
     <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
@@ -215,6 +215,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <tr><td>PNG and GIF</td><td><code>import { renderPng, renderGif } from "@dbanks12/scrawl/node"</code></td></tr>
 <tr><td>VitePress and markdown-it</td><td><code>md.use(scrawl)</code> from <code>@dbanks12/scrawl/markdown-it</code>. A <code>```scrawl</code> fence then becomes an inline SVG at build time.</td></tr>
 <tr><td>Plain HTML</td><td>Load <code>dist/scrawl.js</code>, then write <code>&lt;scrawl-diagram src="flows.scrawl"&gt;</code> or inline source. It honours <code>prefers-reduced-motion</code>.</td></tr>
+<tr><td>Mermaid and Excalidraw</td><td><code>scrawl export --to mermaid</code> makes Markdown that GitHub renders natively. It keeps the meaning, and Mermaid redoes the layout. <code>scrawl export --to excalidraw</code> makes an editable scene with the same geometry. <code>scrawl import --from x.excalidraw</code> writes moved boxes back into the source.</td></tr>
 <tr><td>Agents</td><td><code>docs/AGENT-GUIDE.md</code>: write, <code>scrawl lint</code>, <code>scrawl png</code>, look, fix the named line.</td></tr>
 </table></div>
 <p>Licence: MIT. Virgil is under the SIL OFL 1.1, and Scrawl ships only the original WOFF2. PNG and GIF export convert it to TrueType in a private per-user cache. The first conversion takes about 20 ms, and the converted copy is never redistributed.</p>

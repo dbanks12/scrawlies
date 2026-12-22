@@ -8,6 +8,7 @@ export type P = [number, number];
 export interface LNode {
   id: string; decl: NodeDecl; style: Style; box: Rect; lines: string[]; depth: number;
   frame: P;              // absolute position of this container's child frame origin
+  shift: P;              // box corner minus the point that `at X,Y` names (zones with negative children)
 }
 export interface LLabel extends Rect { lines: string[] }
 export interface LEdge { id: string; decl: EdgeDecl; style: Style; pts: P[]; label?: LLabel; headStart: boolean; headEnd: boolean; fromSide: Side; toSide: Side }
@@ -55,7 +56,7 @@ export function layout(doc: Doc): Layout {
   const depth = (n: NodeDecl): number => (n.parent ? depth(doc.nodes.get(n.parent)!) + 1 : 0);
   for (const n of doc.nodes.values()) {
     const style = resolveStyle(doc, n.shape, n.classes, n.props);
-    nodes.set(n.id, { id: n.id, decl: n, style, box: { x: 0, y: 0, w: 0, h: 0 }, lines: [], depth: depth(n), frame: [0, 0] });
+    nodes.set(n.id, { id: n.id, decl: n, style, box: { x: 0, y: 0, w: 0, h: 0 }, lines: [], depth: depth(n), frame: [0, 0], shift: [0, 0] });
   }
   const edgeStyles = new Map(doc.edges.map((e) => [e.id, resolveStyle(doc, "edge", e.classes, e.props, e.op)]));
   const labelW = (e: EdgeDecl) => {
@@ -270,6 +271,7 @@ export function layout(doc: Doc): Layout {
   const abs = (id: string, parentFrame: P) => {
     const ln = nodes.get(id)!, r = local.get(id)!;
     ln.box = { x: r.x + parentFrame[0], y: r.y + parentFrame[1], w: r.w, h: r.h };
+    ln.shift = boxShift.get(id) ?? [0, 0];
     const n = ln.decl;
     if (n.shape === "zone") {
       ln.frame = [ln.box.x + frameOff.get(id)![0], ln.box.y + frameOff.get(id)![1]];
@@ -462,4 +464,10 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
   }
   const order = new Map(doc.edges.map((e, i) => [e, i]));
   return out.sort((a, b) => order.get(a.decl)! - order.get(b.decl)!);
+}
+
+/** Absolute origin that a node's `at X,Y` is measured from (its parent's content corner). */
+export function frameOf(lay: Layout, id: string): P {
+  const p = lay.doc.nodes.get(id)?.parent;
+  return p ? lay.nodes.get(p)!.frame : [0, 0];
 }
