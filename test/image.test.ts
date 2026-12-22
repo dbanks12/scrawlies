@@ -30,6 +30,8 @@ test("image: src must be a plain relative path", () => {
   for (const bad of ["http://x/a.png", "data:image/png;base64,AA", "file:///etc/passwd", "/etc/passwd", "//host/a.png", "C:/a.png", "a\\\\b.png", ""])
     assert.deepEqual(errs(`image s "Alt" src="${bad}" size 4x6`), ["image-src"], bad);
   assert.ok(badImageSrc("a\0b"));
+  assert.ok(badImageSrc("a b.png"));
+  assert.ok(badImageSrc("a\u007f.png"));
   assert.equal(badImageSrc("screens/one.png"), undefined);
   assert.deepEqual(errs(`image s "Alt" size 4x6`), ["image-src"]);
 });
@@ -169,4 +171,14 @@ test("image: a view embeds only the images it can show", () => {
   assert.deepEqual([...fin.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["data:image/png;base64,screenstwopng"]);
   const frame = compile(SWAP, { mode: "frame", time: 0.5, resolveAsset }).svg;
   assert.deepEqual([...frame.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["data:image/png;base64,screensonepng"]);
+});
+
+test("image: whitespace and control characters cannot smuggle in an absolute URL", async () => {
+  const { urlAssetResolver } = await import("../src/index.ts");
+  for (const bad of [" https://evil.test/p.png", "\t//evil.test/p.png", "ht\ttps://evil.test/p.png", " data:image/png;base64,AA", "a\nb.png", "\u0001x.png"]) {
+    assert.match(badImageSrc(bad) ?? "", /space or a control character/, JSON.stringify(bad));
+    const c = compile(`image a "A" src="${bad.replace(/\n/g, "\\n")}" size 4x4`, { resolveAsset: urlAssetResolver("https://docs.test/d/x.scrawl") });
+    assert.ok(c.diags.some((d) => d.code === "image-src"), JSON.stringify(bad));
+    assert.doesNotMatch(c.svg, /<image /, JSON.stringify(bad));
+  }
 });

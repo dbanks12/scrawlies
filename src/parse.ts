@@ -318,7 +318,9 @@ export function parse(src: string): Doc {
  *  diagram's URL. */
 export function badImageSrc(src: string): string | undefined {
   if (!src) return "is empty";
-  if (src.includes("\0")) return "contains a NUL character";
+  // First: the URL parser strips leading spaces and control characters, and drops tabs and
+  // newlines anywhere, so " https://x" or "ht\ttps://x" would become absolute URLs.
+  if (/[\u0000-\u0020\u007f]/.test(src)) return "contains a space or a control character; rename the file without spaces";
   if (src.includes("\\")) return "contains a backslash; use / between folders";
   if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(src)) return "has a scheme; image paths must be relative (no http:, data: or file:)";
   if (src.startsWith("/")) return "is absolute; image paths must be relative to the diagram";
