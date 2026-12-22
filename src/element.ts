@@ -8,7 +8,7 @@
 // inline source. `asset-base` overrides both. Images are trusted page content: a failed load
 // shows the placeholder and fires `scrawl-asset-error`; lint cannot see it.
 import { compile } from "./index.ts";
-import { browserAssets, mountPlayer, watchAssets, type Player } from "./player.ts";
+import { assetWatch, browserAssets, mountPlayer, watchAssets, type Player } from "./player.ts";
 import { hash } from "./render.ts";
 
 let elements = 0;
@@ -23,15 +23,18 @@ export class ScrawlDiagram extends Base {
   #n = 0;
   /** SVG id prefix: the `id-prefix` attribute, else unique per element. */
   #prefix() { return this.getAttribute("id-prefix") ?? `scrawl-e${this.#n ||= ++elements}-${hash(this.#source).toString(36)}`; }
-  // Images already probed for this element, so a redraw never reports the same failure twice.
-  #failed = new Set<string>();
-  #probed = new Set<string>();
+  // Image load state across redraws: a redraw retries a failed image but never reports the same
+  // failure twice.
+  #watch = assetWatch();
   #player?: Player;
+  #ready = false;
   connectedCallback() {
-    if (!this.#source) this.#source = this.textContent ?? "";
+    if (!this.#ready) { this.#ready = true; if (!this.#source) this.#source = this.textContent ?? ""; }
     void this.#load();
   }
-  attributeChangedCallback() { if (this.isConnected) void this.#load(); }
+  // An element upgraded after parsing gets attributeChangedCallback before connectedCallback.
+  // Drawing then would replace the inline source with an empty diagram, so wait until connected.
+  attributeChangedCallback() { if (this.#ready && this.isConnected) void this.#load(); }
   /** The current source. Setting it re-renders. */
   get source() { return this.#source; }
   set source(v: string) { this.#source = v; this.#draw(); }
@@ -50,7 +53,7 @@ export class ScrawlDiagram extends Base {
     if (this.hasAttribute("static")) {
       const c = compile(this.#source, { mode: "static", assets: browserAssets(this.#source, { assetBase }), idPrefix: this.#prefix() });
       this.innerHTML = c.svg;
-      watchAssets(this, this, this.#failed, this.#probed);
+      watchAssets(this, this, this.#watch);
       const svg = this.querySelector("svg");
       if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = "auto"; }
       diags = c.diags;
@@ -61,8 +64,7 @@ export class ScrawlDiagram extends Base {
         start: start === "stepping" || start === "final" ? start : "playing",
         assetBase,
         idPrefix: this.#prefix(),
-        failed: this.#failed,
-        probed: this.#probed,
+        assetWatch: this.#watch,
       });
       diags = this.#player.diags;
     }

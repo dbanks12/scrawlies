@@ -25,35 +25,52 @@ export interface PlayerOptions {
   /** Prefix for the SVG's internal ids. Default: unique per mounted player, so two players of
    *  the same diagram on one page never share ids. */
   idPrefix?: string;
-  /** @internal Image hrefs already probed or failed; <scrawl-diagram> keeps them across redraws. */
-  failed?: Set<string>;
-  probed?: Set<string>;
+  /** @internal Image load state; <scrawl-diagram> keeps it across redraws. */
+  assetWatch?: AssetWatch;
 }
 
 /** Resolve a diagram's images once, for every view of it. */
 export function browserAssets(source: string, opts: { assetBase?: string; resolveAsset?: ResolveAsset }): Map<string, AssetResult> {
-  const base = opts.assetBase ?? (typeof document !== "undefined" ? document.baseURI : undefined);
+  const page = typeof document !== "undefined" ? document.baseURI : undefined;
+  // a relative assetBase ("/docs/x.scrawl", "../d/") is relative to the page
+  const base = opts.assetBase !== undefined && page ? new URL(opts.assetBase, page).href : opts.assetBase ?? page;
   return resolveAssets(parse(source), opts.resolveAsset ?? (base ? urlAssetResolver(base) : undefined));
 }
 
+/** Image load state that outlives one view: hrefs that failed, and hrefs with a probe in flight. */
+export interface AssetWatch { failed: Set<string>; pending: Set<string> }
+export const assetWatch = (): AssetWatch => ({ failed: new Set(), pending: new Set() });
+
 /** Browsers load images themselves, so lint cannot see a missing one. This probes each linked
- *  image once. On a failure it shows the image's placeholder in `root` and dispatches a
- *  `scrawl-asset-error` event ({ src, href }) on `host`. Call it again after replacing the SVG. */
-export function watchAssets(host: HTMLElement, root: ParentNode, failed: Set<string> = new Set(), probed: Set<string> = new Set()): void {
+ *  image in `root`. On a failure it shows the image's placeholder and dispatches a
+ *  `scrawl-asset-error` event ({ src, href }) on `host`, once per failure. Call it again whenever
+ *  the SVG is replaced: a failed image is probed again, and if it loads now, its placeholder
+ *  hides and the image reloads. */
+export function watchAssets(host: HTMLElement, root: ParentNode, state: AssetWatch = assetWatch()): void {
   if (typeof Image === "undefined") return;
-  const reveal = (href: string) => {
-    for (const img of root.querySelectorAll("image[data-src]")) if (img.getAttribute("href") === href)
-      for (const ph of root.querySelectorAll(`[data-scrawl-placeholder="${img.id}"]`)) ph.removeAttribute("display");
-  };
+  const images = (href: string) => [...root.querySelectorAll("image[data-src]")].filter((img) => img.getAttribute("href") === href);
+  const placeholders = (href: string) => images(href).flatMap((img) => [...root.querySelectorAll(`[data-scrawl-placeholder="${img.id}"]`)]);
+  const seen = new Set<string>();
   for (const img of root.querySelectorAll("image[data-src]")) {
     const href = img.getAttribute("href")!, src = img.getAttribute("data-src")!;
-    if (failed.has(href)) { reveal(href); continue; }
-    if (probed.has(href)) continue;
-    probed.add(href);
+    if (seen.has(href)) continue;
+    seen.add(href);
+    if (state.failed.has(href)) for (const ph of placeholders(href)) ph.removeAttribute("display");
+    if (state.pending.has(href)) continue;
+    state.pending.add(href);
     const probe = new Image();
+    probe.onload = () => {
+      state.pending.delete(href);
+      if (!state.failed.delete(href)) return;
+      // recovered: hide the placeholders and make the SVG load the image again
+      for (const ph of placeholders(href)) ph.setAttribute("display", "none");
+      for (const im of images(href)) im.setAttribute("href", href);
+    };
     probe.onerror = () => {
-      failed.add(href);
-      reveal(href);
+      state.pending.delete(href);
+      for (const ph of placeholders(href)) ph.removeAttribute("display");
+      if (state.failed.has(href)) return; // still failing: already reported
+      state.failed.add(href);
       host.dispatchEvent(new CustomEvent("scrawl-asset-error", { bubbles: true, detail: { src, href } }));
     };
     probe.src = href;
@@ -81,7 +98,7 @@ let instances = 0;
 
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
   const assets = browserAssets(source, opts);
-  const failed = opts.failed ?? new Set<string>(), probed = opts.probed ?? new Set<string>();
+  const watch = opts.assetWatch ?? assetWatch();
   const idPrefix = opts.idPrefix ?? `scrawl-p${++instances}-${hash(source).toString(36)}`;
   const animated = compile(source, { mode: "animated", assets, idPrefix });
   const steps = animated.doc.steps;
@@ -90,7 +107,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
   if (!steps.length) {
     host.innerHTML = animated.svg;
     fit(host.querySelector("svg"));
-    watchAssets(host, host, failed, probed);
+    watchAssets(host, host, watch);
     const none = () => {};
     return { mode: "final", step: 0, steps: 0, diags: animated.diags, speed: 1, setSpeed: none, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
   }
@@ -109,7 +126,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     stage.innerHTML = which === "animated" ? animated.svg : finalSvg;
     svg = fit(stage.querySelector("svg"));
     if (which === "animated" && svg) { svg.pauseAnimations(); svg.setCurrentTime(t); }
-    watchAssets(host, stage, failed, probed);
+    watchAssets(host, stage, watch);
   };
   const setT = (x: number) => { t = x; svg?.setCurrentTime(t); };
   const time = () => (mode !== "final" ? t : total);
