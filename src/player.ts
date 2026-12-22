@@ -21,6 +21,9 @@ export interface PlayerOptions {
   assetBase?: string;
   /** Custom image resolver. Replaces assetBase. */
   resolveAsset?: ResolveAsset;
+  /** @internal Image hrefs already probed or failed; <scrawl-diagram> keeps them across redraws. */
+  failed?: Set<string>;
+  probed?: Set<string>;
 }
 
 /** Resolve a diagram's images once, for every view of it. */
@@ -72,7 +75,7 @@ const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text
 
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
   const assets = browserAssets(source, opts);
-  const failed = new Set<string>(), probed = new Set<string>();
+  const failed = opts.failed ?? new Set<string>(), probed = opts.probed ?? new Set<string>();
   const animated = compile(source, { mode: "animated", assets });
   const steps = animated.doc.steps;
   let big = false;   // fullscreen or the CSS "expanded" fallback: the diagram fits the viewport

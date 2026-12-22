@@ -17,6 +17,9 @@ export class ScrawlDiagram extends Base {
   static observedAttributes = ["src", "static", "controls", "start", "asset-base"];
   #source = "";
   #base?: string;
+  // Images already probed for this element, so a redraw never reports the same failure twice.
+  #failed = new Set<string>();
+  #probed = new Set<string>();
   #player?: Player;
   connectedCallback() {
     if (!this.#source) this.#source = this.textContent ?? "";
@@ -41,7 +44,7 @@ export class ScrawlDiagram extends Base {
     if (this.hasAttribute("static")) {
       const c = compile(this.#source, { mode: "static", assets: browserAssets(this.#source, { assetBase }) });
       this.innerHTML = c.svg;
-      watchAssets(this, this);
+      watchAssets(this, this, this.#failed, this.#probed);
       const svg = this.querySelector("svg");
       if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = "auto"; }
       diags = c.diags;
@@ -51,6 +54,8 @@ export class ScrawlDiagram extends Base {
         controls: this.hasAttribute("controls"),
         start: start === "stepping" || start === "final" ? start : "playing",
         assetBase,
+        failed: this.#failed,
+        probed: this.#probed,
       });
       diags = this.#player.diags;
     }
