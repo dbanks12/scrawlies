@@ -18,6 +18,8 @@ examples["compare/excalidraw-excerpt"] = JSON.stringify(portal, null, 2) + `\n..
 writeFileSync(`${out}examples.js`, `window.EXAMPLES = ${JSON.stringify(examples)};\n`);
 for (const f of ["index.html", "app.js"]) copyFileSync(`${root}site/${f}`, `${out}${f}`);
 copyFileSync(`${root}fonts/Virgil.woff2`, `${out}Virgil.woff2`);
+mkdirSync(`${out}examples/screens`, { recursive: true });
+for (const f of readdirSync(`${root}examples/screens`)) copyFileSync(`${root}examples/screens/${f}`, `${out}examples/screens/${f}`);
 copyFileSync(`${root}examples/out/oxide-withdraw-checks.gif`, `${out}examples/oxide-withdraw-checks.gif`);
 copyFileSync(`${root}examples/out/oxide-withdraw-checks.player.svg`, `${out}examples/oxide-withdraw-checks.player.svg`);
 copyFileSync(`${root}examples/compare/oxide-flows-of-funds.excalidraw.svg`, `${out}examples/compare/oxide-flows-of-funds.excalidraw.svg`);

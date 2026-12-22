@@ -32,8 +32,8 @@ function highlight(src) {
 
 // ---- render a diagram; animated ones get the four-mode player ----------------------
 // Modes: Play (loop), Pause (hold and scrub), Prev/Next (play one step per click), Final.
-function mount(el, src, { start = "playing" } = {}) {
-  const p = Scrawl.mountPlayer(el, src, { controls: true, start });
+function mount(el, src, { start = "playing", assetBase } = {}) {
+  const p = Scrawl.mountPlayer(el, src, { controls: true, start, ...(assetBase ? { assetBase } : {}) });
   return { diags: p.diags };
 }
 
@@ -47,7 +47,7 @@ for (const fig of $$("[data-example]")) {
   const name = fig.dataset.example;
   const src = EXAMPLES[name];
   fig.innerHTML = `<div class="src"><div class="src-head"><span>examples/${name}.scrawl</span><span>${src.trimEnd().split("\n").length} lines</span></div><pre><code>${highlight(src.trimEnd())}</code></pre></div><div class="dia"></div>`;
-  const c = mount($(".dia", fig), src, { start: fig.dataset.start || "playing" });
+  const c = mount($(".dia", fig), src, { start: fig.dataset.start || "playing", assetBase: fig.dataset.assetBase });
   const notInfo = c.diags.filter((d) => d.severity !== "info");
   $(".dia", fig).insertAdjacentHTML("beforeend", `<ul class="findings">${findingsHtml(notInfo)}</ul>`);
 }

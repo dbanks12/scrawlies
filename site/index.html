@@ -85,7 +85,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
   <div class="verdict">
     <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
     <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
-    <div><b>Where it lives</b>Public at <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a> under MIT, packaged as <code>@dbanks12/scrawl</code>. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, Mermaid and Excalidraw export, 68 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+    <div><b>Where it lives</b>Public at <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a> under MIT, packaged as <code>@dbanks12/scrawl</code>. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, Mermaid and Excalidraw export, 110 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
   </div>
   <nav class="toc">
     <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#outputs">Outputs</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
@@ -191,6 +191,11 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <p>An Oxide deposit, from <a href="https://oxide.aztec-labs.com/guide/how-it-works">How Oxide works</a>. Message spacing grows to fit each label. A self-message loops back to its own lifeline. This one starts in step mode, so click <b>Next</b> to play one message at a time.</p>
 <figure class="ex wide" data-example="oxide-deposit" data-start="stepping"></figure>
 
+<h3>Step-synced screens</h3>
+<p>App screens sit beside the diagram as <code>image</code> nodes, and they switch in lock step with the steps. Each screen is a stacked image, and the existing <code>show</code> and <code>hide</code> swap them. Images switch instantly at step boundaries, so two screens never blend. The same timeline drives this player, the GIF, the player SVG and the final view, which shows the last screen. Press <b>Next</b>: the screen and the sequence advance together.</p>
+<figure class="ex wide" data-example="oxide-deposit-screens" data-start="stepping" data-asset-base="examples/"></figure>
+<p class="caption">Images come only from the diagram's own folder. The CLI embeds them, refuses any path outside the asset root, strips photo metadata, and accepts only PNG and JPEG. In browsers, only same-origin images load.</p>
+
 <h3>Small auto-laid graph</h3>
 <p>Where Oxide's tokens sit, from the <a href="https://oxide.aztec-labs.com/guide/escrow">escrow guide</a>. The file has no coordinates.</p>
 <figure class="ex" data-example="oxide-escrow"></figure>
@@ -272,12 +277,13 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
     <li>Route edges around nodes with <code>route=avoid</code>, and derive legends from tagged styles.</li>
     <li>Play in four modes, plus fullscreen, on a page or inside one self-contained player SVG.</li>
     <li>Export to Mermaid (rendered natively by GitHub) and to an editable Excalidraw scene, and import moved boxes back.</li>
+    <li>Show PNG or JPEG app screens as <code>image</code> nodes that switch in lock step with the steps.</li>
   </ul></div>
   <div class="card"><h3>It cannot yet</h3><ul>
     <li>Minimise crossings between edges. <code>route=avoid</code> goes around nodes, but dense fan-ins share one channel.</li>
     <li>Match ELK or TALA. Auto-layout is a simple layered layout that suits flows and small graphs.</li>
     <li>Place a node relative to one in another zone.</li>
-    <li>Draw images (in progress: image nodes for step-synced app screens), icons, free-hand paths or rich text.</li>
+    <li>Draw icons, free-hand paths or rich text. Images are PNG or JPEG from the diagram's own folder only.</li>
     <li>Move or morph nodes between animation steps.</li>
     <li>Act as a full GUI editor. Drag-to-move works, but resize, draw and connect do not.</li>
     <li>Measure sans and mono text exactly. It uses Virgil's real widths and estimates for the others.</li>
