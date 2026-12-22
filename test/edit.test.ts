@@ -51,10 +51,15 @@ test("rename updates declarations, edges, ports, placements and steps, but not s
 
 test("a node's box maps back to its `at` through frameOf (what a drag uses)", async () => {
   const { frameOf } = await import("../src/web.ts");
-  const src = `zone w "Wrap"\n  box a at 5,4\nzone z "Anchored" at 30,2\n  box b at 1,2\nbox c at -3,9`;
+  const src = `zone w "Auto"\n  box a at 5,4\nzone z "Anchored" at 30,2\n  box b at 1,2\nbox c at -3,9`;
   const c = compile(src);
   for (const [id, x, y] of [["a", 5, 4], ["b", 1, 2], ["c", -3, 9]] as const) {
     const n = c.layout.nodes.get(id)!, f = frameOf(c.layout, id);
     assert.deepEqual([(n.box.x - f[0]) / 20, (n.box.y - f[1]) / 20], [x, y], id);
   }
+});
+
+test("rename refuses an id that already exists, and move refuses sequence participants", () => {
+  assert.throws(() => rename(`box a\nbox b`, "a", "b"), /already exists/);
+  assert.throws(() => setPlacement(`sequence s\n  box a\n  box b\n  a -> b`, "a", 1, 1), /sequence participant/);
 });

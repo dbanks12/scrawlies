@@ -11,6 +11,7 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
   render   FILE [-o out.svg] [--static] [--no-font]  SVG (animated with SMIL when the file has steps)
   png      FILE [-o out.png] [--scale 2] [--time S]   PNG of the end state, or of one moment
   gif      FILE [-o out.gif] [--fps 12] [--scale 1]   GIF of the animation (needs ffmpeg)
+                                                      png and gif refuse sources with errors (--allow-errors overrides)
   lint     FILE [--json] [--strict]                   overlaps, edges through nodes, crossings, label collisions, a11y
   fmt      FILE [--write | --check]                   canonical formatting
   move     FILE ID X,Y [--write]                      set one node's position (a one-line diff)
@@ -39,12 +40,12 @@ export async function main(argv: string[]): Promise<number> {
     }
     case "png": {
       const t = opt("--time");
-      write(opt("-o") ?? `${base}.png`, await renderPng(src, { scale: Number(opt("--scale") ?? 2), time: t === undefined ? undefined : Number(t) }));
+      write(opt("-o") ?? `${base}.png`, await renderPng(src, { scale: Number(opt("--scale") ?? 2), time: t === undefined ? undefined : Number(t), allowErrors: flag("--allow-errors") }));
       return 0;
     }
     case "gif": {
       const out = opt("-o") ?? `${base}.gif`;
-      const r = await renderGif(src, out, { fps: Number(opt("--fps") ?? 12), scale: Number(opt("--scale") ?? 1) });
+      const r = await renderGif(src, out, { fps: Number(opt("--fps") ?? 12), scale: Number(opt("--scale") ?? 1), allowErrors: flag("--allow-errors") });
       console.error(`wrote ${out} (${r.frames} frames, ${r.seconds.toFixed(1)}s)`);
       return 0;
     }

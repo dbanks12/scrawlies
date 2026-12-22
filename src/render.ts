@@ -6,13 +6,16 @@ import type { RoughGenerator } from "roughjs/bin/generator.js";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
 import { PAD } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
-import { colour, fontStack, HIGHLIGHT, INK, lineHeight, type Style } from "./style.ts";
+import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, type Style } from "./style.ts";
 
 export interface RenderOptions {
   mode?: "static" | "animated" | "frame";
   time?: number;            // seconds, for mode "frame"
   fontCss?: string;         // extra CSS, e.g. an @font-face rule with an embedded font
   background?: string;
+  /** Prefix for the SVG's internal ids (title, desc). compile() derives one from the source,
+   *  so several diagrams on one page never share ids. */
+  idPrefix?: string;
 }
 
 // roughjs ships CJS typings; reach the generator through a narrow cast
@@ -48,17 +51,17 @@ function sets(d: ReturnType<typeof gen.rectangle>, s: Style, dashed = true): str
   const o = d.options;
   return d.sets.map((set) => {
     const path = gen.opsToPath(set, 1);
-    if (set.type === "fillPath") return `<path d="${path}" fill="${o.fill}" stroke="none"/>`;
-    if (set.type === "fillSketch") return `<path d="${path}" fill="none" stroke="${o.fill}" stroke-width="${o.fillWeight}"/>`;
+    if (set.type === "fillPath") return `<path d="${path}" fill="${esc(String(o.fill))}" stroke="none"/>`;
+    if (set.type === "fillSketch") return `<path d="${path}" fill="none" stroke="${esc(String(o.fill))}" stroke-width="${+o.fillWeight}"/>`;
     if (o.stroke === "transparent") return "";
-    return `<path d="${path}" fill="none" stroke="${o.stroke}" stroke-width="${o.strokeWidth}"${dashed ? dashAttr(s) : ""} stroke-linejoin="round"/>`;
+    return `<path d="${path}" fill="none" stroke="${esc(o.stroke)}" stroke-width="${+o.strokeWidth}"${dashed ? dashAttr(s) : ""} stroke-linejoin="round"/>`;
   }).join("");
 }
 
 function text(lines: string[], cx: number, cy: number, s: Style, size = s.fontsize, colourOverride?: string, anchor: "middle" | "start" = "middle"): string {
   const lh = lineHeight(size), top = cy - (lines.length * lh) / 2;
   const tsp = lines.map((l, i) => `<tspan x="${f1(cx)}" y="${f1(top + lh * i + lh / 2 + size * 0.34)}">${esc(l)}</tspan>`).join("");
-  return `<text font-family="${esc(fontStack(s.font))}" font-size="${size}" fill="${colourOverride ?? s.color}" text-anchor="${anchor}">${tsp}</text>`;
+  return `<text font-family="${esc(fontStack(s.font))}" font-size="${+size}" fill="${esc(colourOverride ?? s.color)}" text-anchor="${anchor}">${tsp}</text>`;
 }
 
 function nodeLabel(n: LNode, cy?: number): string {
@@ -168,9 +171,9 @@ function drawLabel(e: LEdge, bg: string): string {
   return `<rect x="${f1(l.x)}" y="${f1(l.y)}" width="${f1(l.w)}" height="${f1(l.h)}" rx="4" fill="${bg}" opacity="0.92"/>` + text(l.lines, l.x + l.w / 2, l.y + l.h / 2, s, s.fontsize - 2);
 }
 
-function halo(lay: Layout, id: string): string {
+function halo(lay: Layout, id: string, hue: string = HIGHLIGHT): string {
   const n = lay.nodes.get(id);
-  const hs = { stroke: HIGHLIGHT, width: 7, rough: lay.doc.header.look === "hand" ? 1.2 : 0, dash: "solid", fill: "none", fillstyle: "solid" } as Style;
+  const hs = { stroke: hue, width: 7, rough: lay.doc.header.look === "hand" ? 1.2 : 0, dash: "solid", fill: "none", fillstyle: "solid" } as Style;
   if (n) {
     const b = n.box, g = 7;
     const o = roughOpts(lay, id + ":halo", hs, { fill: undefined });
@@ -179,7 +182,7 @@ function halo(lay: Layout, id: string): string {
   }
   const e = lay.edges.find((x) => x.id === id);
   if (!e || e.pts.length < 2) return "";
-  return `<path d="M${e.pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(" L")}" fill="none" stroke="${HIGHLIGHT}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`;
+  return `<path d="M${e.pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(" L")}" fill="none" stroke="${esc(hue)}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`;
 }
 
 /** Plain-language description of every node and connection, for <desc> and screen readers. */
@@ -196,42 +199,56 @@ export function describe(lay: Layout): string {
 
 export function render(lay: Layout, opts: RenderOptions = {}): string {
   const doc = lay.doc, mode = opts.mode ?? (doc.steps.length ? "animated" : "static");
-  const tl = mode === "static" ? undefined : timeline(doc, lay);
+  // The timeline also drives the static view: static = the state after the last step.
+  const tl = timeline(doc, lay);
+  const moving = !!tl && mode !== "static";
   const bg = opts.background ?? "#ffffff";
-  const W = lay.width, H = lay.height + (tl ? CAPTION_H : 0), X0 = lay.x0, Y0 = lay.y0;
-  const T = tl?.total ?? 0;
+  const W = lay.width, H = lay.height + (moving ? CAPTION_H : 0), X0 = lay.x0, Y0 = lay.y0;
+  const T = tl?.total ?? 0, DUR = `${+T.toFixed(3)}s`;
+  const pre = (opts.idPrefix ?? "scrawl").replace(/[^A-Za-z0-9_-]/g, "_");
   const anim = (track: number[] | undefined): { attr: string; inner: string } => {
     if (!tl || !track) return { attr: "", inner: "" };
     if (mode === "frame") { const v = valueAt(tl, track, opts.time ?? 0); return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" }; }
     const final = track[track.length - 1];
+    const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
+    if (mode === "static") return { attr, inner: "" };
     const sm = smil(tl, track);
-    return { attr: final >= 0.999 ? "" : ` opacity="${final}"`, inner: sm ? `<animate attributeName="opacity" dur="${f1(T)}s" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
+    return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
   };
   const group = (id: string, cls: string, body: string, track?: number[]) => {
     if (!body) return "";
     const a = anim(track);
+    if (mode === "static" && a.attr === ` opacity="0"`) return "";
     return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${body}</g>`;
   };
-  const op = (id: string) => tl?.opacity.get(id);
+  // Each element is drawn once per style variant (`set`); the variant's track gates which shows.
+  const element = (id: string, cls: string, shape: string, draw: (st?: Style) => string, base: Style): string[] => {
+    const op = tl?.opacity.get(id);
+    const vars = tl?.variants.get(id), at = tl?.variantAt.get(id);
+    if (!vars || !at || !op) return [group(id, cls, draw(), op)];
+    const out = [group(id, cls, draw(), op.map((o, k) => (at[k] === 0 ? o : 0)))];
+    vars.forEach((v, i) => out.push(group(id, cls, draw(restyle(doc, base, shape, v.classes, v.props)), op.map((o, k) => (at[k] === i + 1 ? o : 0)))));
+    return out;
+  };
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${X0} ${Y0} ${W} ${H}" role="img" aria-labelledby="scrawl-title scrawl-desc">`);
-  out.push(`<title id="scrawl-title">${esc(doc.header.title ?? "Diagram")}</title><desc id="scrawl-desc">${esc(describe(lay))}</desc>`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${X0} ${Y0} ${W} ${H}" role="img" aria-labelledby="${pre}-title ${pre}-desc">`);
+  out.push(`<title id="${pre}-title">${esc(doc.header.title ?? "Diagram")}</title><desc id="${pre}-desc">${esc(describe(lay))}</desc>`);
   if (opts.fontCss) out.push(`<style>${opts.fontCss}</style>`);
-  out.push(`<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${bg}"/>`);
+  out.push(`<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${esc(colour(bg, "fill"))}"/>`);
   if (doc.header.title) out.push(text([doc.header.title], X0 + 30, Y0 + 30 + lineHeight(26) / 2, { font: doc.header.font, color: INK } as Style, 26, INK, "start"));
   const nodesByDepth = [...lay.nodes.values()].sort((a, b) => a.depth - b.depth);
-  for (const n of nodesByDepth) if (["zone", "sequence"].includes(n.decl.shape)) out.push(group(n.id, "zone", drawContainer(lay, n), op(n.id)));
-  if (tl) for (const [id, track] of tl.flash) out.push(group(id, "halo", halo(lay, id), track));
-  for (const e of lay.edges) out.push(group(e.id, "edge", drawEdge(lay, e), op(e.id)));
-  for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(group(n.id, "node", drawNode(lay, n), op(n.id)));
-  for (const e of lay.edges) out.push(group(e.id, "label", drawLabel(e, bg), op(e.id)));
-  for (const n of nodesByDepth) if (n.decl.shape === "legend") out.push(group(n.id, "legend", drawContainer(lay, n), op(n.id)));
-  if (tl) out.push(drawTimelineExtras(tl, lay, mode, opts.time ?? 0, W));
+  for (const n of nodesByDepth) if (["zone", "sequence"].includes(n.decl.shape)) out.push(...element(n.id, "zone", n.decl.shape, (st) => drawContainer(lay, st ? { ...n, style: st } : n), n.style));
+  if (tl && moving) for (const f of tl.flashes) out.push(group(f.id, "halo", halo(lay, f.id, f.colour), f.track));
+  for (const e of lay.edges) out.push(...element(e.id, "edge", "edge", (st) => drawEdge(lay, st ? { ...e, style: st } : e), e.style));
+  for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(...element(n.id, "node", n.decl.shape, (st) => drawNode(lay, st ? { ...n, style: st } : n), n.style));
+  for (const e of lay.edges) out.push(...element(e.id, "label", "edge", (st) => drawLabel(st ? { ...e, style: st } : e, bg), e.style));
+  for (const n of nodesByDepth) if (n.decl.shape === "legend") out.push(group(n.id, "legend", drawContainer(lay, n), tl?.opacity.get(n.id)));
+  if (tl && moving) out.push(drawTimelineExtras(tl, lay, mode, opts.time ?? 0, W, DUR));
   out.push(`</svg>`);
-  return out.join("\n");
+  return out.filter(Boolean).join("\n");
 }
 
-function drawTimelineExtras(tl: Timeline, lay: Layout, mode: RenderOptions["mode"], t: number, W: number): string {
+function drawTimelineExtras(tl: Timeline, lay: Layout, mode: RenderOptions["mode"], t: number, W: number, DUR: string): string {
   const T = tl.total, out: string[] = [];
   const font = lay.doc.header.font;
   const X0 = lay.x0, bottom = lay.y0 + lay.height, y = bottom + 18;
@@ -243,11 +260,11 @@ function drawTimelineExtras(tl: Timeline, lay: Layout, mode: RenderOptions["mode
     const a = tl.starts[i], b = i + 1 < tl.starts.length ? tl.starts[i + 1] : T;
     if (mode === "frame") { if (t >= a && t < b) out.push(`<g>${body}</g>`); return; }
     const vals = i === 0 ? "1;0" : "0;1;0", kts = i === 0 ? `0;${(b / T).toFixed(4)}` : `0;${(a / T).toFixed(4)};${(b / T).toFixed(4)}`;
-    out.push(`<g opacity="0"><animate attributeName="opacity" dur="${f1(T)}s" repeatCount="indefinite" calcMode="discrete" values="${vals}" keyTimes="${kts}"/>${body}</g>`);
+    out.push(`<g opacity="0"><animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="discrete" values="${vals}" keyTimes="${kts}"/>${body}</g>`);
   });
   // tokens travelling along edges
   for (const tok of tl.tokens) {
-    const fill = colour(tok.colour, "stroke");
+    const fill = esc(colour(tok.colour, "stroke"));
     if (mode === "frame") {
       const p = tokenAt(tok, t);
       if (p) out.push(`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"/>`);
@@ -255,8 +272,8 @@ function drawTimelineExtras(tl: Timeline, lay: Layout, mode: RenderOptions["mode
     }
     const a = tok.start / T, b = tok.end / T, e = 0.004;
     const path = "M" + tok.pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(" L");
-    out.push(`<g opacity="0"><animate attributeName="opacity" dur="${f1(T)}s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;${(a - e).toFixed(4)};${(b + e).toFixed(4)}"/>`
-      + `<circle r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"><animateMotion dur="${f1(T)}s" repeatCount="indefinite" path="${path}" calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;${a.toFixed(4)};${b.toFixed(4)};1" keySplines="0 0 1 1;${EASE_SPLINE};0 0 1 1"/></circle></g>`);
+    out.push(`<g opacity="0"><animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;${(a - e).toFixed(4)};${(b + e).toFixed(4)}"/>`
+      + `<circle r="8" fill="${fill}" stroke="#fff" stroke-width="2.5"><animateMotion dur="${DUR}" repeatCount="indefinite" path="${path}" calcMode="spline" keyPoints="0;0;1;1" keyTimes="0;${a.toFixed(4)};${b.toFixed(4)};1" keySplines="0 0 1 1;${EASE_SPLINE};0 0 1 1"/></circle></g>`);
   }
   return out.join("\n");
 }

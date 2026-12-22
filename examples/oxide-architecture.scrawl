@@ -6,7 +6,7 @@ style funds .green width=2
 style proof dash=dashed
 
 # --- Ethereum (L1) -----------------------------------------------------
-zone l1 "Ethereum (L1)" .gray
+zone l1 "Ethereum (L1)" .gray at 1,0
   box depositor "Depositor" .card
   cylinder portal "OxidePortal" sub="escrow for every L2 note" .card .yellow
   box registry "TeeRegistry" sub="registered enclaves" .card .gray
@@ -17,12 +17,12 @@ zone l1 "Ethereum (L1)" .gray
   box subsidy "ProverSubsidy" sub="owner-funded" .card .gray
 
 # --- Aztec (L2) --------------------------------------------------------
-zone l2 "Aztec (L2): OxideToken" .blue
+zone l2 "Aztec (L2): OxideToken" .blue at 61,0
   round alice "Alice's notes" .card .blue
   round bob "Bob's notes" .card .blue
 
 # --- AWS Nitro -----------------------------------------------------------
-zone nitro "AWS Nitro" .orange
+zone nitro "AWS Nitro" .orange at 61,18
   box enclave "Enclave" sub="stateless: amounts balance,\nsigns validity conditions" .card .orange
 
 # --- funds ---------------------------------------------------------------
@@ -37,7 +37,7 @@ subsidy -> prover "subsidy" .funds
 
 # --- signatures and proofs ----------------------------------------------------
 enclave.top --> l2.bottom "signs new notes" .proof labelat=0.75
-enclave.left --> rollup.right "co-signs the withdrawal" .proof
+enclave.left --> rollup.right "co-signs the withdrawal" .proof labelat=0.25
 rollup --> portal "outbox + proven archive" .proof
 registry --> portal "enclave keys" .proof
 
@@ -46,17 +46,18 @@ legend key "Key" at 62,30
   --> "signature or proof" .proof
 
 place
-  depositor at 2,3
-  portal at 24,3
-  registry at 2,12
-  rollup at 44,13
-  prover at 2,24
-  executor at 24,24
-  recipient at 47,24
-  subsidy at 2,32
-  alice at 62,3
-  bob at 80,3
-  enclave at 62,21
+  # zone-relative: each zone's content corner is (0,0)
+  depositor at 0,0
+  portal at 22,0
+  registry at 0,9
+  rollup at 42,10
+  executor at 22,21
+  recipient at 45,21
+  prover at 0,21
+  subsidy at 0,29
+  alice at 0,0
+  bob at 18,0
+  enclave at 0,0
 
 # --- animation: one deposit, transfer and withdrawal -----------------------------
 step "Deposit" 2.2s

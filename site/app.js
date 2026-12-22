@@ -1,7 +1,6 @@
 // Holocron page logic. Every diagram on the page is compiled in the browser from its
 // .scrawl source by dist/scrawl.web.js (the same compiler the CLI uses).
 /* global Scrawl, EXAMPLES */
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -31,42 +30,11 @@ function highlight(src) {
   }).join("\n");
 }
 
-// ---- render a diagram with an optional player -----------------------------------
-function totalOf(c) { return c.doc.steps.reduce((s, x) => s + x.dur, 0); }
-function mount(el, src, { animate = true } = {}) {
-  const hasSteps = /^step\b/m.test(src);
-  const mode = hasSteps && animate && !reduceMotion ? "animated" : "static";
-  const c = Scrawl.compile(src, { mode });
-  el.innerHTML = c.svg;
-  const svg = el.querySelector("svg");
-  svg.removeAttribute("width"); svg.removeAttribute("height");
-  if (mode === "animated") attachPlayer(el, svg, totalOf(c));
-  else if (hasSteps && reduceMotion) el.insertAdjacentHTML("beforeend", `<p class="hint">Animation is off because your system asks for reduced motion. This is the end state.</p>`);
-  return c;
-}
-function attachPlayer(el, svg, total) {
-  const bar = document.createElement("div");
-  bar.className = "player";
-  bar.innerHTML = `<button type="button" >Pause</button><input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time"><span class="time">0.0s</span>`;
-  el.appendChild(bar);
-  const [btn, range, time] = [bar.children[0], bar.children[1], bar.children[2]];
-  let playing = true;
-  const tick = () => {
-    const t = svg.getCurrentTime() % total;
-    range.value = t; time.textContent = `${t.toFixed(1)}s`;
-    if (playing) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-  btn.onclick = () => {
-    playing = !playing;
-    if (playing) { svg.unpauseAnimations(); btn.textContent = "Pause"; requestAnimationFrame(tick); }
-    else { svg.pauseAnimations(); btn.textContent = "Play"; }
-  };
-  range.oninput = () => {
-    svg.setCurrentTime(Number(range.value));
-    time.textContent = `${Number(range.value).toFixed(1)}s`;
-    if (playing) btn.click();
-  };
+// ---- render a diagram; animated ones get the four-mode player ----------------------
+// Modes: Play (loop), Pause (hold and scrub), Prev/Next (play one step per click), Final.
+function mount(el, src, { start = "playing" } = {}) {
+  const p = Scrawl.mountPlayer(el, src, { controls: true, start });
+  return { diags: p.diags };
 }
 
 function findingsHtml(diags) {
@@ -79,11 +47,11 @@ for (const fig of $$("[data-example]")) {
   const name = fig.dataset.example;
   const src = EXAMPLES[name];
   fig.innerHTML = `<div class="src"><div class="src-head"><span>examples/${name}.scrawl</span><span>${src.trimEnd().split("\n").length} lines</span></div><pre><code>${highlight(src.trimEnd())}</code></pre></div><div class="dia"></div>`;
-  const c = mount($(".dia", fig), src, { animate: fig.dataset.animate !== "false" });
+  const c = mount($(".dia", fig), src, { start: fig.dataset.start || "playing" });
   const notInfo = c.diags.filter((d) => d.severity !== "info");
   $(".dia", fig).insertAdjacentHTML("beforeend", `<ul class="findings">${findingsHtml(notInfo)}</ul>`);
 }
-for (const el of $$("[data-diagram]")) mount(el, EXAMPLES[el.dataset.diagram], { animate: el.dataset.animate !== "false" });
+for (const el of $$("[data-diagram]")) mount(el, EXAMPLES[el.dataset.diagram], { start: el.dataset.start || "playing" });
 for (const el of $$("[data-source]")) {
   const key = el.dataset.source, text = EXAMPLES[key].trimEnd();
   el.innerHTML = `<pre><code>${key.startsWith("compare/") ? esc(text) : highlight(text)}</code></pre>`;

@@ -50,7 +50,7 @@ export function layout(doc: Doc): Layout {
   const local = new Map<string, Rect>();          // box in parent's frame
   const frameOff = new Map<string, P>();          // child-frame origin in parent's frame
   const seqEdges = new Map<string, P[]>();         // sequence messages in the sequence's frame
-  const wrapping = new Set<string>();              // zones that wrap children pinned in the parent's frame
+  const boxShift = new Map<string, P>();           // zones: box corner offset from their `at` (negative children)
   const depth = (n: NodeDecl): number => (n.parent ? depth(doc.nodes.get(n.parent)!) + 1 : 0);
   for (const n of doc.nodes.values()) {
     const style = resolveStyle(doc, n.shape, n.classes, n.props);
@@ -73,21 +73,16 @@ export function layout(doc: Doc): Layout {
     const ln = nodes.get(id)!, n = ln.decl;
     if (n.shape === "zone") {
       const bb = placeChildren(n.children, id);
-      const th = zoneTitleH(n);
+      // content corner sits on the grid: PAD on the sides, title + PAD (rounded up to the grid) on top
+      const top = snap(PAD + zoneTitleH(n), grid);
       const minX = Math.min(0, bb.x), minY = Math.min(0, bb.y);
-      let w = Math.max(bb.x + bb.w, 0) - minX + 2 * PAD, h = Math.max(bb.y + bb.h, 0) - minY + 2 * PAD + th;
+      let w = Math.max(bb.x + bb.w, 0) - minX + 2 * PAD, h = Math.max(bb.y + bb.h, 0) - minY + PAD + top;
       if (n.label) w = Math.max(w, textWidth(n.label, ln.style.font, ln.style.fontsize) + 2 * PAD);
       if (n.size) { w = Math.max(w, n.size.w * grid); h = Math.max(h, n.size.h * grid); }
-      if (!n.place && n.children.some((c) => doc.nodes.get(c)!.place?.kind === "at")) {
-        // children are pinned in the parent's frame; the zone wraps them
-        const r = { x: bb.x - PAD, y: bb.y - PAD - th, w: bb.w + 2 * PAD, h: bb.h + 2 * PAD + th };
-        if (n.label) r.w = Math.max(r.w, textWidth(n.label, ln.style.font, ln.style.fontsize) + 2 * PAD);
-        if (n.size) { r.w = Math.max(r.w, n.size.w * grid); r.h = Math.max(r.h, n.size.h * grid); }
-        wrapping.add(id);
-        local.set(id, r); frameOff.set(id, [0, 0]);
-        return { w: r.w, h: r.h };
-      }
-      frameOff.set(id, [PAD - minX, PAD + th - minY]); // relative to the zone's own corner, fixed below
+      // One frame rule: children are relative to the zone's content corner. Children at negative
+      // coordinates grow the box outward; they never move the corner, so pinned siblings stay put.
+      frameOff.set(id, [PAD - minX, top - minY]);
+      boxShift.set(id, [minX, minY]);
       return { w, h };
     }
     if (n.shape === "legend") {
@@ -103,6 +98,11 @@ export function layout(doc: Doc): Layout {
 
   function layoutSequence(n: NodeDecl): { w: number; h: number } {
     const parts = n.children;
+    if (!parts.length) {
+      diags.push({ severity: "warning", code: "empty-sequence", line: n.line, message: `sequence "${n.id}" has no participants`, ids: [n.id] });
+      frameOff.set(n.id, [PAD, PAD + zoneTitleH(n)]);
+      return { w: Math.max(120, n.label ? textWidth(n.label, "hand", 18) + 2 * PAD : 0), h: 60 + zoneTitleH(n) };
+    }
     const sizes = parts.map((c) => { const ln = nodes.get(c)!; const s = leafSize(ln.decl, ln.style, grid); ln.lines = s.lines; return s; });
     const idx = new Map(parts.map((p, i) => [p, i]));
     const msgs = doc.edges.filter((e) => e.seq === n.id && idx.has(e.from) && idx.has(e.to));
@@ -138,8 +138,8 @@ export function layout(doc: Doc): Layout {
     const pos = new Map<string, Rect>();
     for (const c of children) {
       const n = doc.nodes.get(c)!, sz = size.get(c)!;
-      if (wrapping.has(c)) pos.set(c, local.get(c)!);
-      else if (n.place?.kind === "at") pos.set(c, { x: n.place.x * grid, y: n.place.y * grid, ...sz });
+      const bs = boxShift.get(c) ?? [0, 0];
+      if (n.place?.kind === "at") pos.set(c, { x: n.place.x * grid + bs[0], y: n.place.y * grid + bs[1], ...sz });
     }
     const gapPx = doc.header.gap * grid;
     const resolveRel = () => {
@@ -209,58 +209,54 @@ export function layout(doc: Doc): Layout {
       for (const u of pred.get(v)!) if (!back.has(`${u}|${v}`)) r = Math.max(r, (rank.get(u) ?? 0) + 1);
       rank.set(v, r);
     }
-    const placedAny = children.some((c) => pos.has(c));
-    if (!placedAny) {
-      // layered layout of everything in this container
-      const layers: string[][] = [];
-      for (const c of auto) (layers[rank.get(c)!] ??= []).push(c);
-      for (let i = 0; i < layers.length; i++) layers[i] ??= [];
-      const idx = () => new Map(layers.flatMap((l) => l.map((v, i) => [v, i] as [string, number])));
-      for (let sweep = 0; sweep < 4; sweep++) {
-        const down = sweep % 2 === 0;
-        for (let li = down ? 1 : layers.length - 2; down ? li < layers.length : li >= 0; li += down ? 1 : -1) {
-          const at = idx();
-          const bary = (v: string) => {
-            const ns = (down ? pred : succ).get(v)!.filter((u) => at.has(u) && rank.get(u) === li + (down ? -1 : 1));
-            return ns.length ? ns.reduce((s, u) => s + at.get(u)!, 0) / ns.length : at.get(v)!;
-          };
-          const b = new Map(layers[li].map((v) => [v, bary(v)]));
-          layers[li] = [...layers[li]].sort((p, q) => b.get(p)! - b.get(q)! || at.get(p)! - at.get(q)!);
-        }
+    // One algorithm: a layered layout of ALL children (placed ones included, so pinning a node
+    // never changes anyone's rank). Auto nodes take their layered spot; placed nodes keep theirs.
+    // If an auto node's spot is taken, it slides along the cross axis until it is free.
+    const layers: string[][] = [];
+    for (const c of children) (layers[rank.get(c)!] ??= []).push(c);
+    for (let i = 0; i < layers.length; i++) layers[i] ??= [];
+    const idx = () => new Map(layers.flatMap((l) => l.map((v, i) => [v, i] as [string, number])));
+    for (let sweep = 0; sweep < 4; sweep++) {
+      const down = sweep % 2 === 0;
+      for (let li = down ? 1 : layers.length - 2; down ? li < layers.length : li >= 0; li += down ? 1 : -1) {
+        const at = idx();
+        const bary = (v: string) => {
+          const ns = (down ? pred : succ).get(v)!.filter((u) => at.has(u) && rank.get(u) === li + (down ? -1 : 1));
+          return ns.length ? ns.reduce((s, u) => s + at.get(u)!, 0) / ns.length : at.get(v)!;
+        };
+        const b = new Map(layers[li].map((v) => [v, bary(v)]));
+        layers[li] = [...layers[li]].sort((p, q) => b.get(p)! - b.get(q)! || at.get(p)! - at.get(q)!);
       }
-      let m = 0;
-      const crossTotal = layers.map((l) => l.reduce((s, v) => s + cross(size.get(v)!), 0) + Math.max(0, l.length - 1) * gapPx * 0.6);
-      const maxCross = Math.max(...crossTotal, 0);
-      layers.forEach((l, li) => {
-        const mw = Math.max(0, ...l.map((v) => main(size.get(v)!)));
-        let c = (maxCross - crossTotal[li]) / 2;
-        for (const v of l) {
-          const sz = size.get(v)!;
-          pos.set(v, mk(m + (mw - main(sz)) / 2, c, sz));
-          c += cross(sz) + gapPx * 0.6;
-        }
-        let lw = 0;
-        const next = layers[li + 1] ?? [];
-        for (const a of l) for (const b of next) lw = Math.max(lw, between.get(`${a}|${b}`) ?? 0, between.get(`${b}|${a}`) ?? 0);
-        m += mw + Math.max(gapPx, H ? lw + 70 : 0);
-      });
-      return;
     }
-    // greedy: put each auto node beside its placed neighbours, then slide it off any overlap
-    const sorted = [...auto].sort((a, b) => rank.get(a)! - rank.get(b)! || children.indexOf(a) - children.indexOf(b));
-    for (const v of sorted) {
-      const sz = size.get(v)!;
-      const ps = pred.get(v)!.filter((u) => pos.has(u)).map((u) => pos.get(u)!);
-      const ss = succ.get(v)!.filter((u) => pos.has(u)).map((u) => pos.get(u)!);
-      let m: number, c: number;
-      if (ps.length) { m = Math.max(...ps.map((r) => mOf(r) + main(r))) + gapPx; c = ps.reduce((s, r) => s + cOf(r) + cross(r) / 2, 0) / ps.length - cross(sz) / 2; }
-      else if (ss.length) { m = Math.min(...ss.map(mOf)) - gapPx - main(sz); c = ss.reduce((s, r) => s + cOf(r) + cross(r) / 2, 0) / ss.length - cross(sz) / 2; }
-      else { const all = [...pos.values()]; m = Math.min(...all.map(mOf)); c = Math.max(...all.map((r) => cOf(r) + cross(r))) + gapPx * 0.6; }
-      let r = mk(m, c, sz);
+    // Coordinates: each node lines up with the mean of its predecessors on the cross axis, then
+    // slides past its left neighbour in the layer if they would overlap. Chains come out straight.
+    const layered = new Map<string, Rect>();
+    let m = 0;
+    layers.forEach((l, li) => {
+      const mw = Math.max(0, ...l.map((v) => main(size.get(v)!)));
+      let prevEnd = -Infinity, next0 = 0;
+      for (const v of l) {
+        const sz = size.get(v)!;
+        const ps = pred.get(v)!.filter((u) => layered.has(u) && !back.has(`${u}|${v}`)).map((u) => layered.get(u)!);
+        const want = ps.length ? ps.reduce((s, r) => s + cOf(r) + cross(r) / 2, 0) / ps.length - cross(sz) / 2 : Math.max(next0, prevEnd + gapPx * 0.6);
+        const c = Math.max(want, prevEnd + gapPx * 0.6);
+        layered.set(v, mk(m + (mw - main(sz)) / 2, c, sz));
+        prevEnd = c + cross(sz);
+        next0 = prevEnd + gapPx * 0.6;
+      }
+      let lw = 0;
+      const next = layers[li + 1] ?? [];
+      for (const a of l) for (const b of next) lw = Math.max(lw, between.get(`${a}|${b}`) ?? 0, between.get(`${b}|${a}`) ?? 0);
+      m += mw + Math.max(gapPx, H ? lw + 70 : 0);
+    });
+    const autoSet = new Set(auto);
+    for (const v of children) {
+      if (!autoSet.has(v)) continue;
+      let r = layered.get(v)!;
       for (let guard = 0; guard < 200; guard++) {
         const hit = [...pos.values()].find((o) => r.x < o.x + o.w + 10 && o.x < r.x + r.w + 10 && r.y < o.y + o.h + 10 && o.y < r.y + r.h + 10);
         if (!hit) break;
-        r = mk(mOf(r), cOf(hit) + cross(hit) + gapPx * 0.6, sz);
+        r = mk(mOf(r), cOf(hit) + cross(hit) + gapPx * 0.6, size.get(v)!);
       }
       pos.set(v, r);
     }
@@ -275,7 +271,7 @@ export function layout(doc: Doc): Layout {
     ln.box = { x: r.x + parentFrame[0], y: r.y + parentFrame[1], w: r.w, h: r.h };
     const n = ln.decl;
     if (n.shape === "zone") {
-      ln.frame = wrapping.has(id) ? parentFrame : [ln.box.x + frameOff.get(id)![0], ln.box.y + frameOff.get(id)![1]];
+      ln.frame = [ln.box.x + frameOff.get(id)![0], ln.box.y + frameOff.get(id)![1]];
     } else if (n.shape === "sequence") ln.frame = [ln.box.x + frameOff.get(id)![0], ln.box.y + frameOff.get(id)![1]];
     else ln.frame = parentFrame;
     for (const c of n.children) abs(c, ln.frame);

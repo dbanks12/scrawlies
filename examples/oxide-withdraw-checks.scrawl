@@ -2,6 +2,7 @@ title "Oxide: what the portal checks before it pays a withdrawal"
 desc "OxidePortal.withdraw pays the executor only if four checks pass. If any check fails, the call reverts and the withdrawal stays pending."
 flow down
 gap 3
+reveal ghost
 
 pill call "withdraw() on L1" .blue
 diamond outbox "L2-to-L1 message\nin the outbox?" .yellow
@@ -44,9 +45,10 @@ step "Replay" 1.4s
   say "Nobody may have used this withdrawalId before"
 step "Revert" 1.6s
   show revert outbox->revert cosig->revert proven->revert fresh->revert
-  flash revert
+  flash revert color=red
   say "Any failed check reverts the whole call"
 step "Pay" 1.8s
   show pay execute fresh->pay pay->execute
-  token fresh->pay pay->execute
+  token fresh->pay pay->execute .green
+  set revert opacity=0.35
   say "All checks pass: the portal pays the executor, which pays the recipient"

@@ -48,16 +48,24 @@ Placement is optional. A node with no placement goes to auto-layout.
 | `right-of ID [GAP]`, `left-of`, `below`, `above` | Next to a sibling, centred on it, `GAP` grid units away. |
 | `size WxH` | Fixed size in grid units. Without it, the size fits the label. |
 
-The frame rules are these:
+Every container has its own frame. A child's `at 0,0` is the container's content corner: inside the side padding, below the title, on the grid. Moving the zone moves its children with it.
 
-- A zone with its own placement has its own frame. Children's `at` values are relative to the zone's content corner. Move the zone, and its children move with it.
-- A zone without placement whose children use `at` wraps those children. Their coordinates stay in the parent's frame.
+- A child at a negative position grows the zone's box outward. It never moves the content corner, so its pinned siblings stay put.
+- A zone without placement is auto-placed as one block in its parent. Its children are still relative to its content corner.
+- Root-level `at` values and `via` waypoints use the root frame.
 
-Auto-layout places unplaced nodes in the order below.
+Auto-layout uses one algorithm for every container:
 
-1. If a container has no placed children, a layered layout ranks nodes along `flow`. It orders each rank by the barycentre of its neighbours.
-2. If some children are placed, each unplaced node goes beside its placed neighbours. If the spot overlaps a node, it slides along the cross axis.
-3. Placed nodes never move. Element coordinates never depend on other elements. The SVG `viewBox` grows to fit the content.
+1. A layered layout ranks all children along `flow`, placed ones included, and orders each rank by the barycentre of its neighbours.
+2. Each node lines up with the mean of its predecessors on the cross axis, and slides past its neighbour when they would overlap. Chains come out straight.
+3. An unplaced node takes its layered spot. Placed and relative nodes keep theirs. When an unplaced node's spot is taken, it slides along the cross axis until it is free.
+
+The algorithm gives these guarantees, and the tests check them:
+
+- Placed nodes never move when anything else changes.
+- Pinning a node where it already is moves nothing.
+- Element coordinates never depend on elements outside their container chain. The SVG `viewBox` grows to fit, also into negative space.
+- Relative nodes move with their anchor. Auto nodes depend on their neighbours by design.
 
 ### The `place` block
 
@@ -86,7 +94,7 @@ The place block wins over inline placement. The linter warns when a node has bot
 | `<->`, `<-->` | two-headed |
 | `--`, `..` | line, no head |
 
-- **IDs:** `from->to`. A repeat gets `#2`, `#3`. `NAME:` gives an explicit ID.
+- **IDs:** `from->to`. A repeat gets `#2`, `#3`, but those IDs depend on line order. Lint therefore asks for `NAME:` on every edge of a parallel pair, for example `retry: a -> b`. Steps should refer to parallel edges by name.
 - **Sides:** `.top`, `.bottom`, `.left`, `.right`. Without a side, the edge uses the facing sides. Edges that share a side spread out along it, in the order of their far ends.
 - **Routing:**
   - `route=straight|elbow|curve` picks the shape. `bend=0.25` sets a curve's bulge.
@@ -127,33 +135,58 @@ legend key "Key" at 73,10
 
 ## Animation
 
-Steps run in order. Each step is one state of the diagram.
+Steps run in order. Each step is one state of the diagram. A step needs at least 0.2 s.
 
 ```
+reveal ghost                  # header: not-yet-shown elements are faint, not hidden
+
 step "Deposit" 2.4s
-  show wallet portal          # hidden until this step, visible after it
+  show wallet portal          # hidden (or ghosted) until this step, visible after it
   hide note1                  # hidden from this step on
   focus wallet portal         # dim everything else during this step
-  flash wallet->portal        # yellow highlight during this step
+  flash wallet->portal color=#ff2d7a   # coloured highlight during this step only
+  set vault stroke=red width=3         # restyle from this step on (persists)
   token wallet->portal portal->acct .green   # a dot travels these edges
   say "The cardholder deposits"              # caption for this step
 ```
 
-The rules for steps are these:
+### State rules
 
-- An element that any `show` names is hidden until its first `show`.
-- An edge is visible only when both of its ends are visible.
-- A node is visible only when its zone is visible.
-- `focus` keeps the named elements, their ancestors, and the step's token and flash edges at full opacity.
-- One timeline feeds both outputs: SMIL `<animate>` and `<animateMotion>` in the SVG, and per-frame attributes for GIF frames.
-- The static render shows the end state, with no animation.
+- **Visibility:** each element is *shown*, *ghost* or *hidden*.
+  - An element that any `show` names starts hidden. Under `reveal ghost` it starts as a ghost at 13% opacity.
+  - `hide` makes an element hidden, never ghosted.
+  - An edge takes the weaker state of itself and its two ends. A node takes the weaker state of itself and its zone.
+- **Focus:** `focus` dims the other shown elements to 18% during the step. The named elements stay at full opacity, along with their ancestors and children, and the edges the step flashes, restyles or moves tokens along. Ghosts stay ghosts.
+- **Highlight:** `flash` lasts one step. Its colour comes from `color=`, the first class, or yellow by default.
+- **Restyle:** `set` changes only paint: `fill`, `stroke`, `color`, `opacity`, `width`, `dash` and `fillstyle`, or a `.class` of those. The change persists until a later `set` on the same element. A prop that would change the layout is an error.
+- **Tokens:** a token takes its colour from `color=`, the first class (palette or user style), or the first edge. Each token stays inside its step.
+- **Fades:** a fade lasts 0.3 s, or a third of the shortest step if that is shorter.
+
+### Outputs
+
+- One timeline feeds every output: SMIL `<animate>` and `<animateMotion>` in the animated SVG, and per-frame attributes for GIF frames.
+- Every effect is an opacity track. `set` draws each element once per style it takes and switches between the copies, so the SVG and the GIF cannot disagree.
+- **The final view** is the state after the last step, with no flash, token or caption. The static SVG, PNG export, `--static` and reduced-motion users get this view.
+
+### Player
+
+`<scrawl-diagram controls>` and `mountPlayer(el, source)` from `@dbanks12/scrawl/player` give four modes:
+
+| Mode | Control | Behaviour |
+|---|---|---|
+| Playing | Play, Space | The animation loops. |
+| Paused | Pause, slider, Home | Holds one moment. The slider scrubs. |
+| Stepping | Prev / Next, arrow keys | Plays exactly one step's animation, then holds at its end. |
+| Final | Final, End | Shows the final view. |
+
+`start="stepping"` or `start="final"` sets the initial mode. The player starts in Final when the user prefers reduced motion.
 
 ## Tools
 
 | Command | Use |
 |---|---|
 | `scrawl render f.scrawl [--static]` | SVG with the Virgil font embedded. It is animated when the file has steps. |
-| `scrawl png f.scrawl [--time S]` | PNG of the end state or of one moment. Agents look at this file. |
+| `scrawl png f.scrawl [--time S]` | PNG of the final view or of one moment. Agents look at this file. It refuses sources with errors unless you pass `--allow-errors`. |
 | `scrawl gif f.scrawl [--fps 12]` | GIF through resvg and ffmpeg. |
 | `scrawl lint f.scrawl [--json] [--strict]` | Prints `file:line: severity code: message` with the element ids. |
 | `scrawl fmt f.scrawl [--write\|--check]` | Canonical formatting. |
@@ -163,6 +196,6 @@ The rules for steps are these:
 
 The linter reports these codes:
 
-- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `rel-scope` and `rel-cycle`.
-- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node`, `label-collision`, `text-overflow`, `contrast` and `double-placement`.
+- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope` and `rel-cycle`.
+- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `text-overflow`, `contrast`, `double-placement`, `sequence-place` and `empty-sequence`.
 - **Info:** `crossing`, `a11y-title` and `a11y-desc`.

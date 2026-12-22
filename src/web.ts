@@ -3,6 +3,7 @@ import { compile, format, setPlacement, rename, lint, parse, layout, render } fr
 import { describe } from "./render.ts";
 import type { Layout } from "./layout.ts";
 import { ScrawlDiagram, defineScrawlElement } from "./element.ts";
+import { mountPlayer } from "./player.ts";
 
 /** Frame origin (px) that a node's `at X,Y` is measured from. A GUI drag uses it to write grid units. */
 export function frameOf(lay: Layout, id: string): [number, number] {
@@ -12,4 +13,4 @@ export function frameOf(lay: Layout, id: string): [number, number] {
 
 defineScrawlElement();
 
-export { compile, format, setPlacement, rename, lint, parse, layout, render, describe, ScrawlDiagram, defineScrawlElement };
+export { compile, format, setPlacement, rename, lint, parse, layout, render, describe, ScrawlDiagram, defineScrawlElement, mountPlayer };

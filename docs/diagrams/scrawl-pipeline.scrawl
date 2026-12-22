@@ -18,7 +18,7 @@ zone outs "outputs" .green
 
 src -> parse
 parse -> layout "Doc"
-layout -> render "Layout"
+layout -> render "Layout" route=curve bend=0.3
 layout -> lint
 anim -> render "tracks"
 layout -> anim

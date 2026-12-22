@@ -5,13 +5,13 @@ style flow dash=dotted fill=none stroke=gray
 style refund .red
 style happy .green width=2
 
-zone l1 "L1" .gray
+zone l1 "L1" .gray at 4,1
   actor depositor "Depositor"
   box portal "Oxide Portal" .yellow
   round unprocessed "Unprocessed deposit refund" sub="Rollup froze before the L1-to-L2 message\nwas included in a proven block" .flow w=22
-zone l2 "L2" .blue
+zone l2 "L2" .blue at 40,2
   box msg "L2 message" .blue
-  zone claimed "Happy scenario: message claimed" .flow
+  zone claimed "Happy scenario: message claimed" .flow at 15,-1
     box note1 "Token Note 1" .blue
     box note2 "Token Note 2" .blue
     box note3 "Token Note 3" .blue
@@ -27,20 +27,21 @@ note1 -> note3 .happy
 portal.top -> portal.left "unprocessed deposit refund" .refund out=40
 msg.bottom -> portal.right "frozen deposit refund" .refund route=elbow
 note3.bottom -> portal.bottom "frozen notes refund" .refund route=elbow via 77,23
-note2.right -> portal.bottom "withdraw (happy path)" .happy route=elbow via 86,33
-note2.right -> portal.bottom "frozen withdrawal refund" .refund route=elbow via 89,44
+withdraw: note2.right -> portal.bottom "withdraw (happy path)" .happy route=elbow via 86,33
+frozenwd-refund: note2.right -> portal.bottom "frozen withdrawal refund" .refund route=elbow via 89,44
 
 place
-  depositor at 19,15
-  portal at 29,15
-  unprocessed at 6,4
-  msg at 44,10
-  note1 at 57,10
-  note2 at 73,7.5
-  note3 at 73,11.5
-  frozendep at 42,17
-  frozennotes at 42,25
-  frozenwd at 46,37
+  # zone-relative: each zone's content corner is (0,0)
+  depositor at 14,11
+  portal at 24,11
+  unprocessed at 1,0
+  msg at 3,5
+  note1 at 0,3
+  note2 at 16,0.5
+  note3 at 16,4.5
+  frozendep at 1,12
+  frozennotes at 1,20
+  frozenwd at 5,32
 
 step "Deposit" 1.8s
   focus depositor portal msg
@@ -52,7 +53,7 @@ step "Claim and transfer" 2s
   say "The user claims the message as a note, then transfers"
 step "Withdraw" 2s
   focus note2 portal
-  token note2->portal
+  token withdraw
   say "Happy path: the user withdraws through the L2-to-L1 message"
 step "Unprocessed deposit" 2s
   focus portal unprocessed
@@ -68,5 +69,5 @@ step "Frozen notes" 2s
   say "Refund: notes on L2 that were never withdrawn"
 step "Frozen withdrawal" 2s
   focus note2 portal frozenwd
-  token note2->portal#2
+  token frozenwd-refund
   say "Refund: a withdrawal stuck in the Outbox of the frozen epoch"

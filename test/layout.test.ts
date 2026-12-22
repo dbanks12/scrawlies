@@ -44,10 +44,30 @@ test("auto nodes slide off pinned nodes instead of overlapping them", () => {
   assert.ok(!overlap);
 });
 
-test("a zone wraps children pinned in its parent's frame", () => {
-  const l = lay(`zone z "Z"\n  box a at 5,5\n  box b at 15,5`);
+test("a zone contains its children, positioned from its content corner", () => {
+  const l = lay(`zone z "Z" at 10,10\n  box a at 0,0\n  box b at 15,5`);
   const z = l.nodes.get("z")!.box, a = l.nodes.get("a")!.box, b = l.nodes.get("b")!.box;
   assert.ok(z.x < a.x && z.y < a.y && z.x + z.w > b.x + b.w);
+  assert.deepEqual(l.nodes.get("z")!.frame, [220, 260]);
+  assert.deepEqual([a.x, a.y], [220, 260]);
+});
+
+test("a child at a negative position grows the zone outward and never moves its siblings", () => {
+  const before = box(`zone z at 0,0\n  box a at 0,0`, "a");
+  assert.deepEqual(box(`zone z at 0,0\n  box a at 0,0\n  box b at -10,0`, "a"), before);
+  assert.deepEqual(box(`zone z at 0,0\n  box a at 0,0\n  box c left-of a`, "a"), before);
+});
+
+test("pinning an auto node where it already is moves nothing", () => {
+  const src = `zone z "Z"\n  box a\n  box b\n  box c\na -> b\nb -> c`;
+  const l = lay(src), a = l.nodes.get("a")!, f = l.nodes.get("z")!.frame;
+  const pinned = src.replace("  box a\n", `  box a at ${(a.box.x - f[0]) / 20},${(a.box.y - f[1]) / 20}\n`);
+  for (const id of ["a", "b", "c", "z"]) assert.deepEqual(box(pinned, id), box(src, id), id);
+});
+
+test("an empty sequence warns instead of crashing", () => {
+  const l = lay(`sequence s "S"`);
+  assert.equal(l.diags[0].code, "empty-sequence");
 });
 
 test("moving an anchored zone moves its children with it", () => {

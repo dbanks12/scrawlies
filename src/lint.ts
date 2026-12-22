@@ -2,7 +2,7 @@
 // so an agent can fix the exact statement.
 import type { Diag, Doc, Rect } from "./types.ts";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
-import { contrast, textWidth } from "./style.ts";
+import { contrast, isColour, lineHeight, PALETTE, textWidth } from "./style.ts";
 
 const CONTAINERS = new Set(["zone", "sequence", "legend"]);
 
@@ -59,11 +59,28 @@ export function lint(doc: Doc, lay: Layout): Diag[] {
     for (const z2 of zones) if (z.id < z2.id && !isAncestor(doc, z.id, z2.id) && !isAncestor(doc, z2.id, z.id) && overlap(z.box, z2.box, 1))
       w("zone-overlap", z2.decl.placeLine ?? z2.decl.line, `${nm(z2)} overlaps ${nm(z)}`, [z.id, z2.id]);
   }
-  // edges through nodes
+  // unsafe or unknown colour values (they are replaced with ink in the output)
+  const checkColours = (props: Record<string, string>, line: number, id: string) => {
+    for (const k of ["fill", "stroke", "color"]) {
+      const v = props[k];
+      if (v !== undefined && v !== "none" && !PALETTE[v] && !isColour(v)) w("bad-colour", line, `${k}="${v}" on ${id} is not a colour (use a palette name, #hex, a CSS name, rgb() or hsl())`, [id], "error");
+    }
+  };
+  for (const n of doc.nodes.values()) checkColours(n.props, n.line, n.id);
+  for (const e of doc.edges) checkColours(e.props, e.line, e.id);
+  for (const [name, st] of Object.entries(doc.styles)) checkColours(st.props, st.line, `style ${name}`);
+  for (const s of doc.steps) for (const a of s.actions) if (a.verb !== "say") checkColours(a.props, a.line, a.verb);
+  // parallel edges need names: `#2` ids shift when a line is inserted above them
+  const pairs = new Map<string, typeof doc.edges>();
+  for (const e of doc.edges) { const k = `${e.from}->${e.to}`; (pairs.get(k) ?? pairs.set(k, []).get(k)!).push(e); }
+  for (const [k, list] of pairs) if (list.length > 1) for (const e of list) if (e.id === k || e.id.startsWith(`${k}#`))
+    w("parallel-edge", e.line, `${list.length} edges run ${k}; name each one (e.g. \`retry: ${k.replace("->", " -> ")}\`) so steps and diffs do not depend on line order`, [e.id]);
+  // edges through nodes and legends
   const segs = (e: LEdge) => e.pts.slice(1).map((p, i) => [e.pts[i], p] as [P, P]);
+  const obstacles = [...leaves, ...zones.filter((z) => z.decl.shape === "legend")];
   for (const e of lay.edges) {
     if (e.decl.seq) continue;
-    for (const n of leaves) {
+    for (const n of obstacles) {
       if (n.id === e.decl.from || n.id === e.decl.to || isAncestor(doc, n.id, e.decl.from) || isAncestor(doc, n.id, e.decl.to)) continue;
       if (segs(e).some(([p, q]) => segHitsRect(p, q, shrink(n.box, 3)))) w("edge-through-node", e.decl.line, `edge ${e.id} passes through ${nm(n)}; add \`via X,Y\`, a side such as ${e.decl.from}.bottom, or move a node`, [e.id, n.id]);
     }
@@ -83,7 +100,11 @@ export function lint(doc: Doc, lay: Layout): Diag[] {
   const labelled = lay.edges.filter((e) => e.label);
   for (let i = 0; i < labelled.length; i++) {
     const a = labelled[i];
-    for (const n of leaves) if (overlap(a.label!, n.box, 2)) w("label-collision", a.decl.line, `label of ${a.id} ("${a.decl.label}") overlaps ${nm(n)}; try labelat=0.3 or move a node`, [a.id, n.id]);
+    for (const z of zones) if (z.decl.label && z.decl.shape !== "legend") {
+      const band = { x: z.box.x, y: z.box.y, w: textWidth(z.decl.label, z.style.font, z.style.fontsize) + 28, h: lineHeight(18) + 12 };
+      if (overlap(a.label!, band, 2)) w("label-collision", a.decl.line, `label of ${a.id} covers the title of ${nm(z)}; try labelat=0.3`, [a.id, z.id]);
+    }
+    for (const n of obstacles) if (overlap(a.label!, n.box, 2)) w("label-collision", a.decl.line, `label of ${a.id} ("${a.decl.label}") overlaps ${nm(n)}; try labelat=0.3 or move a node`, [a.id, n.id]);
     for (let j = i + 1; j < labelled.length; j++) { const b = labelled[j]; if (overlap(a.label!, b.label!, 2)) w("label-collision", b.decl.line, `label of ${b.id} overlaps label of ${a.id}`, [a.id, b.id]); }
   }
   // text overflow in fixed-size nodes, and low-contrast text

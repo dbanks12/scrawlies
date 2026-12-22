@@ -31,7 +31,7 @@ nav.toc a { text-decoration: none; border-bottom: 1px dashed var(--blue); }
 .verdict b { display: block; font-family: Virgil, cursive; font-weight: 400; font-size: 19px; margin-bottom: 4px; }
 .frame { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 18px 0; }
 .frame svg, .dia svg, .pg-out svg { width: 100%; height: auto; display: block; }
-.player { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0; font-size: 13px; color: var(--muted); }
+.unused-player { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0; font-size: 13px; color: var(--muted); }
 .player button { border: 1.5px solid var(--ink); background: #fff; border-radius: 5px; min-width: 64px; height: 28px; cursor: pointer; font-size: 13px; }
 .player input { flex: 1; accent-color: var(--blue); }
 .player .time { font-family: var(--mono); width: 48px; text-align: right; }
@@ -93,7 +93,14 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 </header>
 
 <div class="frame" data-diagram="oxide-architecture"></div>
-<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. Drag the slider to scrub. The same file renders a static diagram with <code>--static</code> and a GIF with <code>scrawl gif</code>.</p>
+<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes:</p>
+<ul class="caption">
+  <li><b>Play</b> loops the animation.</li>
+  <li><b>Pause</b> holds the current moment. Drag the slider to scrub.</li>
+  <li><b>Prev</b> and <b>Next</b> play one step's animation per click, then hold. The arrow keys do the same.</li>
+  <li><b>Final</b> shows the end state, which is also what <code>--static</code>, PNG export and reduced-motion users see.</li>
+</ul>
+<p class="caption">The same file makes a GIF with <code>scrawl gif</code>.</p>
 
 <h2 id="research">Practitioner findings</h2>
 <p>I searched Hacker News threads, GitHub issues and discussions, release notes and engineering blogs, with weight on 2024–2026. Most of the evidence is anecdotal. Treat the points below as recurring reports, not as measured consensus.</p>
@@ -176,18 +183,18 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <div class="frame" style="max-width:560px"><img src="examples/oxide-withdraw-checks.gif" alt="GIF of the withdrawal checks: outbox, enclave co-signature, proven checkpoint, replay, then pay" style="width:100%"></div>
 
 <h3>Animated sequence diagram</h3>
-<p>An Oxide deposit, from <a href="https://oxide.aztec-labs.com/guide/how-it-works">How Oxide works</a>. Message spacing grows to fit each label. A self-message loops back to its own lifeline. Tokens travel along each message in turn.</p>
-<figure class="ex wide" data-example="oxide-deposit"></figure>
+<p>An Oxide deposit, from <a href="https://oxide.aztec-labs.com/guide/how-it-works">How Oxide works</a>. Message spacing grows to fit each label. A self-message loops back to its own lifeline. This one starts in step mode, so click <b>Next</b> to play one message at a time.</p>
+<figure class="ex wide" data-example="oxide-deposit" data-start="stepping"></figure>
 
 <h3>Small auto-laid graph</h3>
 <p>Where Oxide's tokens sit, from the <a href="https://oxide.aztec-labs.com/guide/escrow">escrow guide</a>. The file has no coordinates.</p>
 <figure class="ex" data-example="oxide-escrow"></figure>
 
 <h2 id="compare">Same diagram, three sources</h2>
-<p>Oxide's design docs include <code>flows_of_funds.svg</code>, drawn in Excalidraw: the portal, the L2 message, the token notes, two happy paths and four refund flows. <code>examples/oxide-flows-of-funds.scrawl</code> re-expresses it, and its <code>place</code> block keeps the original positions, divided by 20. The Scrawl version also animates each flow in turn.</p>
+<p>Oxide's design docs include <code>flows_of_funds.svg</code>, drawn in Excalidraw: the portal, the L2 message, the token notes, two happy paths and four refund flows. <code>examples/oxide-flows-of-funds.scrawl</code> re-expresses it, and its <code>place</code> block keeps the original positions, divided by 20. The Scrawl version starts on its final view. Press <b>Play</b> or <b>Next</b> to walk through each flow.</p>
 <div class="compare">
   <figure style="margin:0"><img src="examples/compare/oxide-flows-of-funds.excalidraw.svg" alt="Oxide's Excalidraw flows-of-funds diagram" style="background:#121212"><figcaption class="caption">Oxide's Excalidraw export (dark theme), 54 KB SVG with a 1,792-line scene embedded</figcaption></figure>
-  <figure style="margin:0"><div class="dia" data-diagram="oxide-flows-of-funds"></div><figcaption class="caption">Scrawl, 25 KB SVG without the font and 107 KB with Virgil embedded</figcaption></figure>
+  <figure style="margin:0"><div class="dia" data-diagram="oxide-flows-of-funds" data-start="final"></div><figcaption class="caption">Scrawl, 25 KB SVG without the font and 107 KB with Virgil embedded</figcaption></figure>
 </div>
 <div class="table-wrap"><table>
 <tr><th>Source</th><th>Lines</th><th>Diff for moving the portal</th><th>Can pin positions</th><th>Animates</th></tr>

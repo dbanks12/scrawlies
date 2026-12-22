@@ -23,7 +23,7 @@ Use Scrawl when a diagram must live in a repository. Reviewers read and diff the
 
 ## Edit an existing diagram
 
-- To move a node, run `scrawl move FILE ID X,Y --write`. It changes one line.
+- To move a node, run `scrawl move FILE ID X,Y --write`. It changes one line. Positions inside a zone are relative to the zone's content corner.
 - To rename a node, run `scrawl rename FILE OLD NEW --write`. Do not edit IDs by hand.
 - Run `scrawl fmt FILE --write` before you commit.
 - Keep IDs stable. A diff then shows only what changed.
@@ -42,11 +42,15 @@ step "Deposit" 2s
 - `show` reveals a node or edge.
 - `hide` removes one from the step on.
 - `focus` dims everything else.
-- `flash` highlights an element.
+- `flash` highlights an element for one step. `color=` sets its colour.
+- `set` restyles an element's paint (`stroke`, `fill`, `color`, `opacity`, `width`, `dash`) from its step on.
+- Add `reveal ghost` to the header to keep not-yet-shown elements faint instead of hidden.
 - `token` moves a dot along edges.
 - `say` sets the caption.
 
-Run `scrawl render FILE` for an animated SVG, and `scrawl gif FILE` for a GIF. The static render (`--static`) shows the end state.
+Run `scrawl render FILE` for an animated SVG, and `scrawl gif FILE` for a GIF. The static render (`--static`) and `scrawl png` show the final view: the state after the last step.
+
+Name parallel edges (`retry: a -> b`) before you refer to them in steps. Lint warns about unnamed ones.
 
 ## Use it from code
 

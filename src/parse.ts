@@ -137,7 +137,7 @@ type Ctx = { indent: number; kind: "root" | "zone" | "sequence" | "legend" | "pl
 
 export function parse(src: string): Doc {
   const diags: Diag[] = [];
-  const header: Header = { look: "hand", flow: "right", grid: 20, seed: 1, font: "hand", gap: 4 };
+  const header: Header = { look: "hand", flow: "right", grid: 20, seed: 1, font: "hand", gap: 4, reveal: "hide" };
   const doc: Doc = { header, styles: {}, nodes: new Map(), roots: [], edges: [], steps: [], diags };
   const edgeCount = new Map<string, number>();
   const placeBlock = new Map<string, { place: Placement; line: number; size?: { w: number; h: number } }>();
@@ -168,24 +168,25 @@ export function parse(src: string): Doc {
         if (!toks[1]?.quoted) { err("syntax", 'expected `say "text"`'); return; }
         step.actions.push({ verb: "say", text: toks[1].v, line }); return;
       }
-      if (head === "show" || head === "hide" || head === "focus" || head === "flash") {
-        const ids = joinRefs(toks.slice(1).map((t) => t.v));
-        if (!ids.length) err("syntax", `expected ids after ${head}`);
-        step.actions.push({ verb: head, ids, line }); return;
-      }
-      if (head === "token") {
+      if (["show", "hide", "focus", "flash", "set", "token"].includes(head)) {
+        // words are element refs (an arrow inside a word is an edge ref, never a prop); key=value are props
         const words: string[] = [], classes: string[] = [], props: Props = {};
         for (const t of toks.slice(1)) {
           if (t.key !== undefined) props[t.key] = t.v;
-          else if (t.v.startsWith(".")) classes.push(t.v.slice(1));
-          else if (t.v.includes("=") && !OP_RE.test(t.v.split("=")[0] ?? "")) { const e = t.v.indexOf("="); props[t.v.slice(0, e)] = t.v.slice(e + 1); }
+          else if (t.quoted) err("syntax", `unexpected string in ${head}`);
+          else if (t.v.startsWith(".") && t.v.length > 1) classes.push(t.v.slice(1));
+          else if (!OP_RE.test(t.v) && t.v.includes("=")) { const e = t.v.indexOf("="); props[t.v.slice(0, e)] = t.v.slice(e + 1); }
           else words.push(t.v);
         }
-        const edges = joinRefs(words);
-        if (!edges.length) err("syntax", "expected edge ids after token, e.g. `token a->b b->c`");
-        step.actions.push({ verb: "token", edges, classes, props, line }); return;
+        const refs = joinRefs(words);
+        if (!refs.length) err("syntax", head === "token" ? "expected edge ids after token, e.g. `token a->b b->c`" : `expected ids after ${head}`);
+        if (head === "set" && !classes.length && !Object.keys(props).length) err("syntax", "set needs a .class or a paint prop, e.g. `set a stroke=red`");
+        if (head === "set") for (const k of Object.keys(props)) if (!PAINT_PROPS.has(k)) err("syntax", `set can change only ${[...PAINT_PROPS].join(", ")}; "${k}" would change the layout`);
+        if (head === "token") step.actions.push({ verb: "token", edges: refs, classes, props, line });
+        else step.actions.push({ verb: head as "show", ids: refs, classes, props, line });
+        return;
       }
-      err("syntax", `unknown step action "${head}" (use show, hide, focus, flash, token, say)`); return;
+      err("syntax", `unknown step action "${head}" (use show, hide, focus, flash, set, token, say)`); return;
     }
 
     // ---- legend entries ----------------------------------------------------------
@@ -208,6 +209,7 @@ export function parse(src: string): Doc {
           if (!toks[1]?.quoted) err("syntax", `expected ${head} "text"`); else header[head] = toks[1].v;
           return;
         case "look": if (toks[1]?.v === "hand" || toks[1]?.v === "clean") header.look = toks[1].v; else err("syntax", "look is hand or clean"); return;
+        case "reveal": if (toks[1]?.v === "hide" || toks[1]?.v === "ghost") header.reveal = toks[1].v; else err("syntax", "reveal is hide or ghost"); return;
         case "flow": if (toks[1]?.v === "right" || toks[1]?.v === "down") header.flow = toks[1].v; else err("syntax", "flow is right or down"); return;
         case "font": if (["hand", "sans", "mono"].includes(toks[1]?.v)) header.font = toks[1].v as Header["font"]; else err("syntax", "font is hand, sans or mono"); return;
         case "grid": case "seed": case "gap": {
@@ -225,8 +227,9 @@ export function parse(src: string): Doc {
         case "step": {
           const name = toks[1]?.quoted ? toks[1].v : `step ${doc.steps.length + 1}`;
           const durTok = toks.find((t, i) => i > 0 && !t.quoted);
-          const dur = durTok ? parseDuration(durTok.v) : 1.6;
+          let dur = durTok ? parseDuration(durTok.v) : 1.6;
           if (dur === undefined) err("syntax", `bad duration "${durTok!.v}" (use 2s or 1500ms)`);
+          else if (dur < 0.2) { err("syntax", `step "${name}" is ${dur}s; steps need at least 0.2s`); dur = 0.2; }
           doc.steps.push({ name, dur: dur ?? 1.6, line, actions: [] });
           stack.push({ indent: ln.indent, kind: "step" }); return;
         }
@@ -281,6 +284,10 @@ export function parse(src: string): Doc {
     if (p.place) { n.place = p.place; n.placeLine = p.line; }
     if (p.size) n.size = p.size;
   }
+  for (const n of doc.nodes.values()) {
+    const par = n.parent ? doc.nodes.get(n.parent) : undefined;
+    if (par?.shape === "sequence" && (n.place || n.size)) diags.push({ severity: "warning", code: "sequence-place", line: n.placeLine ?? n.line, message: `"${n.id}" is a sequence participant; sequences place participants themselves, so this position is ignored`, ids: [n.id] });
+  }
   checkRefs(doc);
   return doc;
 }
@@ -321,4 +328,5 @@ function checkRefs(doc: Doc) {
   }
 }
 
+export const PAINT_PROPS = new Set(["fill", "stroke", "color", "opacity", "width", "dash", "fillstyle"]);
 export const PALETTE_NAMES = new Set(["blue", "green", "orange", "purple", "red", "yellow", "gray", "teal", "pink", "black", "white"]);

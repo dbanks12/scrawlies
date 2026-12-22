@@ -84,6 +84,19 @@ a -> b</scrawl-diagram>
 
 `dist/scrawl.iife.js` exposes the same API as a global `Scrawl`.
 
+Add `controls` for the four-mode player:
+
+- **Play** loops the animation.
+- **Pause** holds one moment. The slider scrubs.
+- **Prev** and **Next** play one step's animation per click, then hold.
+- **Final** shows the end state.
+
+`start="stepping"` or `start="final"` picks the first mode. From code, call `mountPlayer(el, source, { start })` from `@dbanks12/scrawl/player`.
+
+```html
+<scrawl-diagram src="withdraw.scrawl" controls start="stepping"></scrawl-diagram>
+```
+
 ### Agents
 
 `docs/AGENT-GUIDE.md` describes the loop: write, `scrawl lint`, `scrawl png`, look, then fix the named line.
@@ -95,14 +108,14 @@ a -> b</scrawl-diagram>
 - **A separate layout layer.** An optional `place` block holds positions keyed by ID. `scrawl move` and GUI drags change one line there.
 - **Excalidraw look.** roughjs strokes, the Virgil font, the open-color palette, zones, notes, legends and sequence lifelines. `look clean` and `font sans` give a plain style.
 - **Determinism.** Each element's stroke seed is `hash(id)`. The same source gives the same bytes.
-- **Animation.** `step` blocks show, hide, focus, flash, move tokens along edges, and caption. One timeline drives the SMIL SVG and the GIF frames.
+- **Animation.** `step` blocks show, hide, focus, flash (in any colour), restyle (`set`), move tokens along edges, and caption. `reveal ghost` keeps future elements faint. One timeline drives the SMIL SVG and the GIF frames. Every animated diagram also has a final view, which static SVG and PNG export show.
 - **Lint.** It reports overlaps, edges through nodes, crossings, label collisions, text overflow, low contrast, and a missing title or description.
 
 ## Develop
 
 ```sh
 npm install
-npm test              # 43 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 54 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/

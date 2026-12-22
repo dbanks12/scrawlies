@@ -73,3 +73,19 @@ test("legend entries", () => {
   const d = parse(`legend k "Key"\n  -> "funds" .green\n  swatch "contract" .blue`);
   assert.deepEqual(d.nodes.get("k")!.items!.map((i) => [i.kind, i.label]), [["edge", "funds"], ["swatch", "contract"]]);
 });
+
+test("token refs with any arrow operator parse as edges", () => {
+  const d = parse(`box a\nbox b\na ==> b\nstep\n  token a==>b\n  flash a ==> b`);
+  assert.deepEqual(d.steps[0].actions.map((a) => (a.verb === "token" ? a.edges : a.verb === "flash" ? a.ids : [])), [["a->b"], ["a->b"]]);
+  assert.equal(d.diags.filter((x) => x.severity === "error").length, 0);
+});
+
+test("set accepts only paint props", () => {
+  const e = parse(`box a\nstep\n  set a w=20`).diags.filter((x) => x.severity === "error");
+  assert.match(e[0].message, /would change the layout/);
+});
+
+test("placing a sequence participant warns", () => {
+  const d = parse(`sequence s\n  box a at 3,3\n  box b\n  a -> b`);
+  assert.equal(d.diags[0].code, "sequence-place");
+});

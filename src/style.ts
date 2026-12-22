@@ -33,11 +33,16 @@ const FONT_STACK = {
 };
 export const fontStack = (f: Style["font"]) => FONT_STACK[f];
 
-/** Resolve a colour word: palette name (stroke or fill tone), hex, or CSS name. */
+const COLOUR_RE = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,30}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\))$/;
+/** True for a value that is safe to put in an SVG paint attribute. */
+export const isColour = (v: string) => COLOUR_RE.test(v);
+
+/** Resolve a colour word: palette name (stroke or fill tone), hex, CSS name, rgb()/hsl().
+ *  Anything else (which could break out of an attribute) becomes ink; lint reports it. */
 export function colour(v: string, role: "stroke" | "fill" | "zone"): string {
   const p = PALETTE[v];
   if (p) return role === "stroke" ? p[0] : role === "fill" ? p[1] : p[2];
-  return v;
+  return isColour(v) ? v : INK;
 }
 
 function applyProps(s: Style, props: Props, role: "node" | "zone" | "edge") {
@@ -78,6 +83,16 @@ function applyClass(doc: Doc, s: Style, cls: string, role: "node" | "zone" | "ed
     for (const c of def.classes) applyClass(doc, s, c, role, seen);
     applyProps(s, def.props, role);
   }
+}
+
+/** A copy of `base` with extra classes and props applied (used by animation `set`). */
+export function restyle(doc: Doc, base: Style, shape: string, classes: string[], props: Props): Style {
+  const role = shape === "edge" ? "edge" : shape === "zone" || shape === "sequence" || shape === "legend" ? "zone" : "node";
+  const s = { ...base };
+  const seen = new Set<string>();
+  for (const c of classes) applyClass(doc, s, c, role, seen);
+  applyProps(s, props, role);
+  return s;
 }
 
 export function resolveStyle(doc: Doc, shape: string, classes: string[], props: Props, op?: string): Style {

@@ -42,7 +42,7 @@ export interface EdgeDecl {
 }
 
 export type Action =
-  | { verb: "show" | "hide" | "focus" | "flash"; ids: string[]; line: number }
+  | { verb: "show" | "hide" | "focus" | "flash" | "set"; ids: string[]; classes: string[]; props: Props; line: number }
   | { verb: "token"; edges: string[]; classes: string[]; props: Props; line: number }
   | { verb: "say"; text: string; line: number };
 
@@ -56,6 +56,7 @@ export interface Header {
   seed: number;
   font: "hand" | "sans" | "mono";
   gap: number;              // default spacing in units
+  reveal: "hide" | "ghost"; // how elements look before their `show` step
 }
 
 export interface StyleDef { props: Props; classes: string[]; line: number }

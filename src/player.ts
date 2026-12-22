@@ -1,0 +1,140 @@
+// Browser player with four modes:
+//   playing  – the SMIL animation loops
+//   paused   – held on one moment; the slider scrubs
+//   stepping – Prev/Next play exactly one step's animation, then hold at its end state
+//   final    – the static end state (what `--static` and PNG export show)
+// It drives the SVG's own SMIL clock (pauseAnimations / setCurrentTime), so what you see in
+// every mode is the same timeline the GIF exporter samples.
+import { compile } from "./index.ts";
+import type { Diag } from "./types.ts";
+
+export type PlayerMode = "playing" | "paused" | "stepping" | "final";
+export interface PlayerOptions {
+  /** Show the control bar. Default true when the diagram has steps. */
+  controls?: boolean;
+  /** Initial mode. Default "playing", or "final" when the user prefers reduced motion. */
+  start?: "playing" | "stepping" | "final";
+}
+export interface Player {
+  readonly mode: PlayerMode;
+  readonly step: number;          // 0 before step 1, else 1..steps
+  readonly steps: number;
+  readonly diags: Diag[];
+  play(): void; pause(): void; next(): void; prev(): void; final(): void; seek(seconds: number): void;
+  destroy(): void;
+}
+
+const BAR = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 2px 0;font:13px system-ui,sans-serif;color:#495057";
+const BTN = "font:inherit;border:1.5px solid #1e1e1e;background:#fff;border-radius:5px;padding:3px 10px;cursor:pointer";
+
+export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
+  const animated = compile(source, { mode: "animated" });
+  const steps = animated.doc.steps;
+  const fit = (svg: SVGSVGElement | null) => { if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block"; } return svg; };
+  if (!steps.length) {
+    host.innerHTML = animated.svg;
+    fit(host.querySelector("svg"));
+    const none = () => {};
+    return { mode: "final", step: 0, steps: 0, diags: animated.diags, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
+  }
+  const finalSvg = compile(source, { mode: "static" }).svg;
+  const starts: number[] = [];
+  let acc = 0;
+  for (const s of steps) { starts.push(acc); acc += s.dur; }
+  const total = acc;
+  const stepAt = (t: number) => { let k = 0; while (k < starts.length && t >= starts[k]) k++; return k; };
+
+  host.innerHTML = `<div data-scrawl-stage></div>`;
+  const stage = host.firstElementChild as HTMLElement;
+  let svg: SVGSVGElement | null = null;
+  let mode: PlayerMode = "paused", cur = 0, stopAt = -1, raf = 0;
+  const load = (which: "animated" | "final") => {
+    stage.innerHTML = which === "animated" ? animated.svg : finalSvg;
+    svg = fit(stage.querySelector("svg"));
+  };
+  const time = () => (svg && mode !== "final" ? svg.getCurrentTime() % total : total);
+
+  // ---- controls ------------------------------------------------------------------
+  const showControls = opts.controls ?? true;
+  let bar: HTMLElement | undefined, btnPlay: HTMLButtonElement, range: HTMLInputElement, label: HTMLElement;
+  if (showControls) {
+    bar = document.createElement("div");
+    bar.setAttribute("style", BAR);
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "Diagram animation");
+    bar.innerHTML = `<button type="button" data-a="prev" style="${BTN}" aria-label="Previous step">Prev</button>`
+      + `<button type="button" data-a="play" style="${BTN}">Play</button>`
+      + `<button type="button" data-a="next" style="${BTN}" aria-label="Next step">Next</button>`
+      + `<button type="button" data-a="final" style="${BTN}">Final</button>`
+      + `<input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time" style="flex:1;min-width:80px">`
+      + `<span data-label aria-live="polite" style="min-width:12ch"></span>`;
+    host.appendChild(bar);
+    btnPlay = bar.querySelector('[data-a="play"]')!;
+    range = bar.querySelector("input")!;
+    label = bar.querySelector("[data-label]")!;
+    bar.addEventListener("click", (e) => {
+      const a = (e.target as HTMLElement).closest("button")?.dataset.a;
+      if (a === "prev") api.prev(); else if (a === "next") api.next(); else if (a === "final") api.final();
+      else if (a === "play") (mode === "playing" ? api.pause() : api.play());
+    });
+    range.addEventListener("input", () => api.seek(Number(range.value)));
+  }
+  const sync = () => {
+    if (!bar) return;
+    const t = time();
+    btnPlay.textContent = mode === "playing" ? "Pause" : "Play";
+    range.value = String(t);
+    const k = mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(t);
+    label.textContent = mode === "final" ? "final view" : k === 0 ? `0/${steps.length}` : `${k}/${steps.length} · ${steps[k - 1].name}`;
+  };
+  const tick = () => {
+    raf = 0;
+    if (!svg) return;
+    if (mode === "stepping" && stopAt >= 0 && svg.getCurrentTime() >= stopAt) { svg.pauseAnimations(); svg.setCurrentTime(stopAt); stopAt = -1; }
+    sync();
+    if (mode === "playing" || stopAt >= 0) raf = requestAnimationFrame(tick);
+  };
+  const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const ensureAnimated = () => { if (mode === "final" || !svg) load("animated"); };
+  const playStep = (k: number) => {
+    ensureAnimated();
+    cur = Math.max(1, Math.min(steps.length, k));
+    mode = "stepping";
+    svg!.setCurrentTime(starts[cur - 1]);
+    stopAt = starts[cur - 1] + steps[cur - 1].dur - 0.02;
+    svg!.unpauseAnimations();
+    run();
+  };
+
+  const api: Player = {
+    get mode() { return mode; },
+    get step() { return mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(time()); },
+    steps: steps.length,
+    diags: animated.diags,
+    play() { ensureAnimated(); stopAt = -1; mode = "playing"; svg!.unpauseAnimations(); run(); },
+    pause() { if (!svg || mode === "final") return; svg.pauseAnimations(); stopAt = -1; mode = "paused"; sync(); },
+    next() { playStep((mode === "final" ? 0 : api.step) + 1); },
+    prev() { playStep((mode === "final" ? steps.length + 1 : api.step) - 1); },
+    final() { stopAt = -1; mode = "final"; load("final"); sync(); },
+    seek(t: number) { ensureAnimated(); stopAt = -1; mode = "paused"; svg!.pauseAnimations(); svg!.setCurrentTime(Math.max(0, Math.min(total, t))); sync(); },
+    destroy() { if (raf) cancelAnimationFrame(raf); host.removeEventListener("keydown", onKey); host.innerHTML = ""; },
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === "ArrowRight") api.next(); else if (e.key === "ArrowLeft") api.prev();
+    else if (e.key === " ") (mode === "playing" ? api.pause() : api.play());
+    else if (e.key === "End") api.final(); else if (e.key === "Home") api.seek(0);
+    else return;
+    e.preventDefault();
+  };
+  if (!host.hasAttribute("tabindex")) host.tabIndex = 0;
+  host.addEventListener("keydown", onKey);
+
+  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start = reduce ? "final" : opts.start ?? "playing";
+  if (start === "final") api.final();
+  else if (start === "stepping") { load("animated"); svg!.pauseAnimations(); svg!.setCurrentTime(0); mode = "stepping"; cur = 0; sync(); }
+  else api.play();
+  return api;
+}

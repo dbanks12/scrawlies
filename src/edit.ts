@@ -1,6 +1,6 @@
 // Source-to-source edits that keep diffs small: canonical formatting, moving one node
 // (what a GUI drag calls), and renaming an id everywhere.
-import { CONTAINERS, ID_RE, OPS, SHAPES, tokenize, type Token } from "./parse.ts";
+import { CONTAINERS, ID_RE, OPS, SHAPES, parse, tokenize, type Token } from "./parse.ts";
 import type { Diag } from "./types.ts";
 
 const OP_SPLIT = /(<-->|<->|-->|==>|\.\.>|->|--|\.\.)/;
@@ -52,6 +52,10 @@ function tokEnd(raw: string, t: Token): number {
 
 /** Set a node's position (grid units, in its parent's frame). Edits one line. */
 export function setPlacement(src: string, id: string, x: number, y: number): string {
+  const doc = parse(src);
+  const node = doc.nodes.get(id);
+  if (!node) throw new Error(`no node "${id}"`);
+  if (node.parent && doc.nodes.get(node.parent)!.shape === "sequence") throw new Error(`"${id}" is a sequence participant; sequences place participants themselves`);
   const lines = src.split("\n");
   const diags: Diag[] = [];
   const at = `at ${fmtNum(x)},${fmtNum(y)}`;
@@ -114,6 +118,9 @@ export function setPlacement(src: string, id: string, x: number, y: number): str
 /** Rename an id in declarations, edges, placements and animation steps. Strings and comments are untouched. */
 export function rename(src: string, from: string, to: string): string {
   if (!ID_RE.test(to)) throw new Error(`bad id "${to}"`);
+  const doc = parse(src);
+  if (!doc.nodes.has(from)) throw new Error(`no node "${from}"`);
+  if (doc.nodes.has(to) || doc.edges.some((e) => e.id === to)) throw new Error(`"${to}" already exists`);
   const re = new RegExp(`(?<![\\w.=]|\\w-)${from.replace(/[-]/g, "\\-")}(?![\\w]|-[\\w])`, "g");
   return src.split("\n").map((line) => {
     let out = "", i = 0;
