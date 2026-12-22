@@ -4,15 +4,19 @@
 //   <scrawl-diagram src="flows.scrawl" static></scrawl-diagram>
 // Attributes: `static` (final view only), `controls` (Play/Pause, Prev/Next, Final, scrub),
 // `start` = playing | stepping | final. Without `controls`, an animated diagram just plays.
+// Image srcs resolve against the fetched .scrawl URL (after redirects), or against the page for
+// inline source. `asset-base` overrides both. Images are trusted page content: a failed load
+// shows the placeholder and fires `scrawl-asset-error`; lint cannot see it.
 import { compile } from "./index.ts";
-import { mountPlayer, type Player } from "./player.ts";
+import { browserAssets, mountPlayer, watchAssets, type Player } from "./player.ts";
 
 // Outside a browser (Node, SSR) there is no HTMLElement; a stub keeps imports safe.
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 export class ScrawlDiagram extends Base {
-  static observedAttributes = ["src", "static", "controls", "start"];
+  static observedAttributes = ["src", "static", "controls", "start", "asset-base"];
   #source = "";
+  #base?: string;
   #player?: Player;
   connectedCallback() {
     if (!this.#source) this.#source = this.textContent ?? "";
@@ -26,16 +30,18 @@ export class ScrawlDiagram extends Base {
   get player() { return this.#player; }
   async #load() {
     const src = this.getAttribute("src");
-    if (src) this.#source = await (await fetch(src)).text();
+    if (src) { const res = await fetch(src); this.#base = res.url || new URL(src, document.baseURI).href; this.#source = await res.text(); }
     this.#draw();
   }
   #draw() {
     this.#player?.destroy();
     this.#player = undefined;
     let diags;
+    const assetBase = this.getAttribute("asset-base") ?? this.#base;
     if (this.hasAttribute("static")) {
-      const c = compile(this.#source, { mode: "static" });
+      const c = compile(this.#source, { mode: "static", assets: browserAssets(this.#source, { assetBase }) });
       this.innerHTML = c.svg;
+      watchAssets(this, this);
       const svg = this.querySelector("svg");
       if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = "auto"; }
       diags = c.diags;
@@ -44,6 +50,7 @@ export class ScrawlDiagram extends Base {
       this.#player = mountPlayer(this, this.#source, {
         controls: this.hasAttribute("controls"),
         start: start === "stepping" || start === "final" ? start : "playing",
+        assetBase,
       });
       diags = this.#player.diags;
     }

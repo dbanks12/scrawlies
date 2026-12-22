@@ -30,6 +30,12 @@ export interface RenderOptions {
   assets?: Map<string, AssetResult>;
 }
 
+/** Browser resolver: each src is a URL relative to `base` (the diagram's own URL). The page
+ *  trusts these assets; a failed load shows the placeholder (see watchAssets in player.ts). */
+export function urlAssetResolver(base: string): ResolveAsset {
+  return (src) => ({ href: new URL(src, base).href });
+}
+
 /** Resolve each distinct image src once. Without a resolver, the href is the src. */
 export function resolveAssets(doc: Doc, resolve?: ResolveAsset): Map<string, AssetResult> {
   const out = new Map<string, AssetResult>();

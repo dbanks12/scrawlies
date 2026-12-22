@@ -5,10 +5,11 @@
 //   final    – the static end state (what `--static` and PNG export show)
 // The player keeps the SVG's SMIL clock paused and sets its time every frame from its own clock
 // (elapsed × speed), so playback speed works and Prev/Next stop exactly at a step's end. What you
-// see in every mode is the same timeline the GIF exporter samples.
-import { compile } from "./index.ts";
+// see in every mode is the same timeline the GIF exporter samples. Images use discrete SMIL
+// tracks, so setting the time switches screens exactly at step boundaries.
+import { compile, parse, resolveAssets, urlAssetResolver } from "./index.ts";
 import { iconSvg, RATES } from "./icons.ts";
-import type { Diag } from "./types.ts";
+import type { AssetResult, Diag, ResolveAsset } from "./types.ts";
 
 export type PlayerMode = "playing" | "paused" | "stepping" | "final";
 export interface PlayerOptions {
@@ -16,6 +17,40 @@ export interface PlayerOptions {
   controls?: boolean;
   /** Initial mode. Default "playing", or "final" when the user prefers reduced motion. */
   start?: "playing" | "stepping" | "final";
+  /** Base URL for image srcs: the .scrawl file's URL. Default: the page's base URL. */
+  assetBase?: string;
+  /** Custom image resolver. Replaces assetBase. */
+  resolveAsset?: ResolveAsset;
+}
+
+/** Resolve a diagram's images once, for every view of it. */
+export function browserAssets(source: string, opts: { assetBase?: string; resolveAsset?: ResolveAsset }): Map<string, AssetResult> {
+  const base = opts.assetBase ?? (typeof document !== "undefined" ? document.baseURI : undefined);
+  return resolveAssets(parse(source), opts.resolveAsset ?? (base ? urlAssetResolver(base) : undefined));
+}
+
+/** Browsers load images themselves, so lint cannot see a missing one. This probes each linked
+ *  image once. On a failure it shows the image's placeholder in `root` and dispatches a
+ *  `scrawl-asset-error` event ({ src, href }) on `host`. Call it again after replacing the SVG. */
+export function watchAssets(host: HTMLElement, root: ParentNode, failed: Set<string> = new Set(), probed: Set<string> = new Set()): void {
+  if (typeof Image === "undefined") return;
+  const reveal = (href: string) => {
+    for (const img of root.querySelectorAll("image[data-src]")) if (img.getAttribute("href") === href)
+      for (const ph of root.querySelectorAll(`[data-scrawl-placeholder="${img.id}"]`)) ph.removeAttribute("display");
+  };
+  for (const img of root.querySelectorAll("image[data-src]")) {
+    const href = img.getAttribute("href")!, src = img.getAttribute("data-src")!;
+    if (failed.has(href)) { reveal(href); continue; }
+    if (probed.has(href)) continue;
+    probed.add(href);
+    const probe = new Image();
+    probe.onerror = () => {
+      failed.add(href);
+      reveal(href);
+      host.dispatchEvent(new CustomEvent("scrawl-asset-error", { bubbles: true, detail: { src, href } }));
+    };
+    probe.src = href;
+  }
 }
 export interface Player {
   readonly mode: PlayerMode;
@@ -36,17 +71,20 @@ const SEL = "font:inherit;color:#1e1e1e;border:1.5px solid #1e1e1e;background:#f
 const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
-  const animated = compile(source, { mode: "animated" });
+  const assets = browserAssets(source, opts);
+  const failed = new Set<string>(), probed = new Set<string>();
+  const animated = compile(source, { mode: "animated", assets });
   const steps = animated.doc.steps;
   let big = false;   // fullscreen or the CSS "expanded" fallback: the diagram fits the viewport
   const fit = (svg: SVGSVGElement | null) => { if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = big ? "100%" : "auto"; svg.style.display = "block"; } return svg; };
   if (!steps.length) {
     host.innerHTML = animated.svg;
     fit(host.querySelector("svg"));
+    watchAssets(host, host, failed, probed);
     const none = () => {};
     return { mode: "final", step: 0, steps: 0, diags: animated.diags, speed: 1, setSpeed: none, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
   }
-  const finalSvg = compile(source, { mode: "static" }).svg;
+  const finalSvg = compile(source, { mode: "static", assets }).svg;
   const starts: number[] = [];
   let acc = 0;
   for (const s of steps) { starts.push(acc); acc += s.dur; }
@@ -61,6 +99,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     stage.innerHTML = which === "animated" ? animated.svg : finalSvg;
     svg = fit(stage.querySelector("svg"));
     if (which === "animated" && svg) { svg.pauseAnimations(); svg.setCurrentTime(t); }
+    watchAssets(host, stage, failed, probed);
   };
   const setT = (x: number) => { t = x; svg?.setCurrentTime(t); };
   const time = () => (mode !== "final" ? t : total);

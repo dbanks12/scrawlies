@@ -149,3 +149,16 @@ test("the browser bundle imports no Node modules", async () => {
   const inputs = Object.keys(r.metafile!.inputs);
   assert.ok(!inputs.some((f) => f.startsWith("node:") || f.includes("image-file") || f.endsWith("src/node.ts")), inputs.join("\n"));
 });
+
+test("browser resolvers: URLs resolve against the diagram's URL, and markdown-it keeps site paths", async () => {
+  const { urlAssetResolver } = await import("../src/index.ts");
+  const r = urlAssetResolver("https://example.org/docs/diagrams/flow.scrawl");
+  assert.equal(r("screens/a%20b.png").href, "https://example.org/docs/diagrams/screens/a%20b.png");
+  assert.equal(r("../images/a.png").href, "https://example.org/docs/images/a.png");
+  const MarkdownIt = (await import("markdown-it")).default;
+  const scrawl = (await import("../src/markdown-it.ts")).default;
+  const fence = "```scrawl\nimage s \"S\" src=\"screens/a.png\" size 4x4\n```\n";
+  assert.match(new MarkdownIt().use(scrawl, { assetBase: "/docs/diagrams/" }).render(fence), /href="\/docs\/diagrams\/screens\/a\.png"/);
+  assert.match(new MarkdownIt().use(scrawl).render(fence), /href="screens\/a\.png"/);
+  assert.match(new MarkdownIt().use(scrawl, { assetBase: "https://cdn.example/x/" }).render(fence), /href="https:\/\/cdn\.example\/x\/screens\/a\.png"/);
+});
