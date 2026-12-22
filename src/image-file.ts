@@ -49,24 +49,42 @@ function kindOf(b: Buffer): string {
   return "not a known image format";
 }
 
-/** Static PNG: checks the chunk structure, reads IHDR, refuses APNG, drops metadata chunks. */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(b: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** Static PNG: checks the chunk structure (lengths in range, CRCs, IHDR first, at least one
+ *  IDAT, IEND last), refuses APNG, and drops metadata chunks. */
 export function cleanPng(b: Buffer): { data: Buffer; width: number; height: number } {
+  const bad = (why: string) => new Bad("image-type", `is a malformed PNG (${why})`);
   const keep: Buffer[] = [PNG_SIG];
-  let off = 8, width = 0, height = 0, ended = false;
-  while (off + 12 <= b.length) {
+  let off = 8, width = 0, height = 0, idat = 0, ended = false;
+  while (!ended) {
+    if (off + 12 > b.length) throw bad(off === b.length ? "no IEND chunk" : "truncated chunk");
     const len = b.readUInt32BE(off), type = b.subarray(off + 4, off + 8).toString("latin1"), end = off + 12 + len;
-    if (end > b.length) break;
+    if (len > 0x7fffffff || end > b.length) throw bad(`chunk ${JSON.stringify(type)} runs past the end of the file`);
+    if (!/^[A-Za-z]{4}$/.test(type)) throw bad(`bad chunk type at byte ${off}`);
+    if (crc32(b.subarray(off + 4, off + 8 + len)) !== b.readUInt32BE(off + 8 + len)) throw bad(`CRC mismatch in chunk ${type}`);
     if (off === 8) {
-      if (type !== "IHDR" || len < 8) throw new Bad("image-type", "is a malformed PNG (no IHDR chunk first)");
+      if (type !== "IHDR" || len !== 13) throw bad("the first chunk is not a 13-byte IHDR");
       width = b.readUInt32BE(off + 8); height = b.readUInt32BE(off + 12);
-    }
+    } else if (type === "IHDR") throw bad("a second IHDR chunk");
     if (type === "acTL") throw new Bad("image-type", "is an animated PNG; Scrawl animates with steps, so use one still image per step");
+    if (type === "IDAT") idat++;
+    if (type === "IEND") ended = true;
     if (!PNG_STRIP.has(type)) keep.push(b.subarray(off, end));
     off = end;
-    if (type === "IEND") { ended = true; break; }
   }
-  if (!ended) throw new Bad("image-type", "is a truncated or malformed PNG (no IEND chunk)");
-  if (!width || !height) throw new Bad("image-type", "is a PNG with zero width or height");
+  if (off !== b.length) throw bad(`${b.length - off} bytes after the IEND chunk`);
+  if (!idat) throw bad("no IDAT chunk");
+  if (!width || !height) throw bad("zero width or height");
   return { data: Buffer.concat(keep), width, height };
 }
 

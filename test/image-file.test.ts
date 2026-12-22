@@ -7,7 +7,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { compile, toExcalidraw, importExcalidraw } from "../src/index.ts";
 import { fileAssetResolver, renderPng, renderSvg } from "../src/node.ts";
-import { cleanJpeg, within } from "../src/image-file.ts";
+import { cleanJpeg, cleanPng, within } from "../src/image-file.ts";
 
 // ---- fixtures -----------------------------------------------------------------------
 function chunk(type: string, data: Buffer): Buffer {
@@ -83,8 +83,8 @@ test("file resolver: missing files, folders and non-image formats are findings, 
       ["x.webp", Buffer.concat([Buffer.from("RIFF\0\0\0\0WEBPVP8 ", "latin1")]), /WebP/],
       ["fake.png", "hello", /not a known image format/],
       ["anim.png", png(2, 2, [0, 0, 0], [chunk("acTL", Buffer.alloc(8))]), /animated PNG/],
-      ["trunc.png", png(2, 2, [0, 0, 0]).subarray(0, 40), /truncated/],
-      ["trunc.jpg", RED_JPG.subarray(0, 60), /truncated/],
+      ["trunc.png", png(2, 2, [0, 0, 0]).subarray(0, 40), /malformed PNG \(truncated chunk/],
+      ["trunc.jpg", RED_JPG.subarray(0, 60), /malformed JPEG \(truncated/],
     ];
     for (const [name, data, msg] of cases) {
       writeFileSync(join(s.diagrams, name), data);
@@ -297,4 +297,39 @@ test("JPEG cleaner: stuffed FF00 bytes and restart markers inside scan data surv
   const data = Buffer.concat([scan, Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56])]);
   const out = cleanJpeg(Buffer.concat([head, data, eoi])).data;
   assert.ok(out.includes(Buffer.from([0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56, 0xff, 0xd9])));
+});
+
+test("malformed PNGs are image-type errors, with the reason", () => {
+  const good = png(2, 2, [0, 0, 0]);
+  const ihdrOnly = Buffer.concat([good.subarray(0, 8 + 25), chunk("IEND", Buffer.alloc(0))]);
+  const shortIhdr = Buffer.concat([good.subarray(0, 8), chunk("IHDR", Buffer.alloc(8)), good.subarray(33)]);
+  const badCrc = Buffer.from(good); badCrc[8 + 25 + 10] ^= 0xff; // a byte inside IDAT
+  const huge = Buffer.from(good); huge.writeUInt32BE(0xfffffff0, 8 + 25);
+  const cases: [string, Buffer, RegExp][] = [
+    ["IHDR then IEND, no image data", ihdrOnly, /no IDAT chunk/],
+    ["short IHDR", shortIhdr, /not a 13-byte IHDR/],
+    ["CRC mismatch", badCrc, /CRC mismatch in chunk IDAT/],
+    ["length out of range", huge, /runs past the end/],
+    ["no IEND", good.subarray(0, good.length - 12), /no IEND chunk/],
+    ["data after IEND", Buffer.concat([good, Buffer.from("GPS-SECRET")]), /10 bytes after the IEND chunk/],
+    ["chunk after IEND", Buffer.concat([good, chunk("tEXt", Buffer.from("x"))]), /bytes after the IEND chunk/],
+  ];
+  for (const [name, data, why] of cases) assert.throws(() => cleanPng(data), (e: Error & { code?: string }) => e.code === "image-type" && why.test(e.message), name);
+  assert.deepEqual([cleanPng(good).width, cleanPng(good).height], [2, 2]);
+});
+
+test("malformed JPEGs are image-type errors, with the reason", () => {
+  const { head, scan, eoi } = splitJpeg(RED_JPG);
+  const sof = head.indexOf(Buffer.from([0xff, 0xc0]));
+  const sofEnd = sof + 2 + head.readUInt16BE(sof + 2);
+  const noSof = Buffer.concat([head.subarray(0, sof), head.subarray(sofEnd), scan, eoi]);
+  const badLen = Buffer.from(RED_JPG); badLen.writeUInt16BE(1, 4); // APP0 length 1
+  const cases: [string, Buffer, RegExp][] = [
+    ["no frame header", noSof, /a scan before the frame header/],
+    ["no scan", Buffer.concat([head, eoi]), /no scan before the end-of-image marker/],
+    ["no EOI", Buffer.concat([head, scan]), /truncated scan data/],
+    ["bad segment length", badLen, /segment length 1/],
+    ["not a JPEG start", Buffer.from([0xff, 0xd9, 0, 0]), /no start-of-image marker/],
+  ];
+  for (const [name, data, why] of cases) assert.throws(() => cleanJpeg(data), (e: Error & { code?: string }) => e.code === "image-type" && why.test(e.message), name);
 });
