@@ -123,3 +123,12 @@ test("the player SVG has a hidden control bar, a final view and a script; as an 
   assert.match(p, /<script><!\[CDATA\[/);
   assert.doesNotMatch(compile(`box a`, { player: true }).svg, /<script/, "no steps, no player");
 });
+
+test("the player SVG has a Full button that is hidden until the script finds the Fullscreen API", () => {
+  const p = compile(`box a\nbox b\na -> b\nstep "one" 1s\n  show a\nstep "two" 1s\n  show b a->b`, { player: true }).svg;
+  assert.match(p, /<g data-b="full"[^>]*display="none"/, "hidden by default, so an image has no dead button");
+  assert.match(p, /requestFullscreen/);
+  assert.match(p, /fullscreenEnabled/);
+  assert.match(p, /fullscreenchange/);
+  assertXml(p);
+});

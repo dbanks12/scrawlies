@@ -94,6 +94,7 @@ Add `controls` for the four-mode player:
 - **Pause** holds one moment. The slider scrubs.
 - **Prev** and **Next** play one step's animation per click, then hold.
 - **Final** shows the end state.
+- **Full** (or `f`) fills the screen and fits the diagram to it. Esc or **Exit** returns. Where the browser refuses fullscreen, such as an iframe without `allow="fullscreen"` or iPhone Safari, the player fills the viewport with CSS instead.
 
 `start="stepping"` or `start="final"` picks the first mode. From code, call `mountPlayer(el, source, { start })` from `@dbanks12/scrawl/player`.
 
@@ -103,9 +104,9 @@ Add `controls` for the four-mode player:
 
 ### One file that is its own player
 
-`scrawl render --player` writes a self-contained SVG. It holds the animation, the final view, a control bar (Play/Pause, Prev, Next, Final and a scrub bar) and a small script.
+`scrawl render --player` writes a self-contained SVG. It holds the animation, the final view, a control bar (Play/Pause, Prev, Next, Final, Full and a scrub bar) and a small script.
 
-- **Opened as a document** (a browser tab, `<object>`, `<iframe>` or GitHub Pages), the script shows the controls. Arrow keys, Space, Home and End work too.
+- **Opened as a document** (a browser tab, `<object>`, `<iframe>` or GitHub Pages), the script shows the controls. Arrow keys, Space, Home, End and `f` work too. The Full button appears only if the browser allows fullscreen for the document.
 - **Shown as an image** (`<img>`, `![](x.svg)` or a GitHub README), browsers do not run scripts. The file just autoplays, and the controls stay hidden and take no space.
 
 ### GitHub

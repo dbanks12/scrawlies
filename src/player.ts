@@ -33,7 +33,8 @@ const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
   const animated = compile(source, { mode: "animated" });
   const steps = animated.doc.steps;
-  const fit = (svg: SVGSVGElement | null) => { if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = "auto"; svg.style.display = "block"; } return svg; };
+  let big = false;   // fullscreen or the CSS "expanded" fallback: the diagram fits the viewport
+  const fit = (svg: SVGSVGElement | null) => { if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = big ? "100%" : "auto"; svg.style.display = "block"; } return svg; };
   if (!steps.length) {
     host.innerHTML = animated.svg;
     fit(host.querySelector("svg"));
@@ -59,7 +60,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
 
   // ---- controls ------------------------------------------------------------------
   const showControls = opts.controls ?? true;
-  let bar: HTMLElement | undefined, btnPlay: HTMLButtonElement, range: HTMLInputElement, label: HTMLElement;
+  let bar: HTMLElement | undefined, btnPlay: HTMLButtonElement, btnFull: HTMLButtonElement, range: HTMLInputElement, label: HTMLElement;
   if (showControls) {
     bar = document.createElement("div");
     bar.setAttribute("style", BAR);
@@ -69,15 +70,18 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
       + `<button type="button" data-a="play" style="${BTN}">Play</button>`
       + `<button type="button" data-a="next" style="${BTN}" aria-label="Next step">Next</button>`
       + `<button type="button" data-a="final" style="${BTN}">Final</button>`
+      + `<button type="button" data-a="full" style="${BTN}" aria-label="Fullscreen">Full</button>`
       + `<input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time" style="flex:1 1 auto;min-width:40px">`
       + `<span data-label aria-live="polite" style="${LABEL}"></span>`;
     host.appendChild(bar);
     btnPlay = bar.querySelector('[data-a="play"]')!;
+    btnFull = bar.querySelector('[data-a="full"]')!;
     range = bar.querySelector("input")!;
     label = bar.querySelector("[data-label]")!;
     bar.addEventListener("click", (e) => {
       const a = (e.target as HTMLElement).closest("button")?.dataset.a;
       if (a === "prev") api.prev(); else if (a === "next") api.next(); else if (a === "final") api.final();
+      else if (a === "full") toggleFull();
       else if (a === "play") (mode === "playing" ? api.pause() : api.play());
     });
     range.addEventListener("input", () => api.seek(Number(range.value)));
@@ -85,6 +89,8 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
   const sync = () => {
     if (!bar) return;
     const t = time();
+    btnFull.textContent = big ? "Exit" : "Full";
+    btnFull.setAttribute("aria-label", big ? "Exit fullscreen" : "Fullscreen");
     btnPlay.textContent = mode === "playing" ? "Pause" : "Play";
     range.value = String(t);
     const k = mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(t);
@@ -109,6 +115,48 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     run();
   };
 
+  // ---- fullscreen ---------------------------------------------------------------
+  // Try the Fullscreen API on the host. Where it is missing or rejected (an iframe without
+  // allow="fullscreen", iPhone Safari), fall back to a fixed, viewport-sized "expanded" mode.
+  // Both modes lay the diagram out the same way, and exit restores every inline style exactly.
+  type FsHost = HTMLElement & { webkitRequestFullscreen?: () => void };
+  type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+  const fsDoc = document as FsDoc;
+  let kind: "" | "native" | "css" = "", savedHost: string | null = null, savedStage: string | null = null;
+  const fsElement = () => document.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
+  const enterBig = (k: "native" | "css") => {
+    if (kind) return;
+    kind = k; big = true;
+    savedHost = host.getAttribute("style"); savedStage = stage.getAttribute("style");
+    host.style.cssText += ";display:flex;flex-direction:column;background:#fff;overflow:auto;box-sizing:border-box;padding:8px 12px"
+      + (k === "css" ? ";position:fixed;inset:0;z-index:2147483647;width:100vw;height:100vh" : ";width:100%;height:100%");
+    stage.style.cssText += ";flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center";
+    fit(svg); sync();
+  };
+  const exitBig = () => {
+    if (!kind) return;
+    kind = ""; big = false;
+    if (!savedHost) host.removeAttribute("style"); else host.setAttribute("style", savedHost);
+    if (!savedStage) stage.removeAttribute("style"); else stage.setAttribute("style", savedStage);
+    fit(svg); sync();
+  };
+  const onFsChange = () => { if (kind === "native" && fsElement() !== host) exitBig(); };
+  const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape" && kind === "css") exitBig(); };
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
+  document.addEventListener("keydown", onEsc);
+  const toggleFull = () => {
+    if (kind === "css") return exitBig();
+    if (kind === "native" || fsElement() === host) return void (document.exitFullscreen ?? fsDoc.webkitExitFullscreen)?.call(document);
+    const h = host as FsHost, req = h.requestFullscreen ?? h.webkitRequestFullscreen;
+    if (!req) return enterBig("css");
+    // Lay out first so the fullscreen frame never flashes the embedded size.
+    enterBig("native");
+    let res: unknown;
+    try { res = req.call(host); } catch { res = Promise.reject(); }
+    Promise.resolve(res).then(() => host.focus({ preventScroll: true }), () => { exitBig(); enterBig("css"); });
+  };
+
   const api: Player = {
     get mode() { return mode; },
     get step() { return mode === "final" ? steps.length : mode === "stepping" ? cur : stepAt(time()); },
@@ -120,13 +168,20 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     prev() { playStep((mode === "final" ? steps.length + 1 : api.step) - 1); },
     final() { stopAt = -1; mode = "final"; load("final"); sync(); },
     seek(t: number) { ensureAnimated(); stopAt = -1; mode = "paused"; svg!.pauseAnimations(); svg!.setCurrentTime(Math.max(0, Math.min(total, t))); sync(); },
-    destroy() { if (raf) cancelAnimationFrame(raf); host.removeEventListener("keydown", onKey); host.innerHTML = ""; },
+    destroy() {
+      if (raf) cancelAnimationFrame(raf); host.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFsChange); document.removeEventListener("webkitfullscreenchange", onFsChange); document.removeEventListener("keydown", onEsc);
+      if (kind === "native" && fsElement() === host) void document.exitFullscreen?.();
+      exitBig();
+       host.innerHTML = "";
+    },
   };
 
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return;
     if (e.key === "ArrowRight") api.next(); else if (e.key === "ArrowLeft") api.prev();
     else if (e.key === " ") (mode === "playing" ? api.pause() : api.play());
+    else if (e.key === "f" || e.key === "F") toggleFull();
     else if (e.key === "End") api.final(); else if (e.key === "Home") api.seek(0);
     else return;
     e.preventDefault();

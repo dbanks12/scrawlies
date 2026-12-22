@@ -93,12 +93,13 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 </header>
 
 <div class="frame" data-diagram="oxide-architecture"></div>
-<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Its edges use <code>routing avoid</code>: the router goes around nodes, so the file has no waypoints. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes:</p>
+<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Its edges use <code>routing avoid</code>: the router goes around nodes, so the file has no waypoints. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes and a fullscreen button:</p>
 <ul class="caption">
   <li><b>Play</b> loops the animation.</li>
   <li><b>Pause</b> holds the current moment. Drag the slider to scrub.</li>
   <li><b>Prev</b> and <b>Next</b> play one step's animation per click, then hold. The arrow keys do the same.</li>
   <li><b>Final</b> shows the end state, which is also what <code>--static</code>, PNG export and reduced-motion users see.</li>
+  <li><b>Full</b> (or <code>f</code>) fills the screen. Esc exits.</li>
 </ul>
 <p class="caption">The same file makes a GIF with <code>scrawl gif</code>. With <code>scrawl render --player</code>, it makes one SVG that is its own player. <a href="examples/oxide-withdraw-checks.player.svg">Open the withdrawal checks as a standalone player SVG</a>: opened directly it has controls, and as an image (as on GitHub) it simply plays.</p>
 

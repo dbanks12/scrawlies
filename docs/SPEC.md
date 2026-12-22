@@ -192,6 +192,8 @@ step "Deposit" 2.4s
 | Stepping | Prev / Next, arrow keys | Plays exactly one step's animation, then holds at its end. |
 | Final | Final, End | Shows the final view. |
 
+The **Full** button (key `f`) fills the screen. The HTML player calls the Fullscreen API on its element. Where the API is missing or rejected (an iframe without `allow="fullscreen"`, iPhone Safari), it expands to the whole viewport with CSS. In both cases the diagram scales to fit and the bar sits at the bottom. The button reads **Exit**, and Esc or a second click restores the embedded layout. The bar keeps its size.
+
 `start="stepping"` or `start="final"` sets the initial mode. The player starts in Final when the user prefers reduced motion.
 
 ## Tools
@@ -199,7 +201,7 @@ step "Deposit" 2.4s
 | Command | Use |
 |---|---|
 | `scrawl render f.scrawl [--static]` | SVG with the Virgil font embedded. It is animated when the file has steps. |
-| `scrawl render f.scrawl --player` | A self-contained SVG that is its own four-mode player when opened as a document. As an image, it autoplays with the controls hidden. |
+| `scrawl render f.scrawl --player` | A self-contained SVG that is its own four-mode player when opened as a document. As an image, it autoplays with the controls hidden. The script adds a Full button only when the browser allows fullscreen. |
 | `scrawl png f.scrawl [--time S]` | PNG of the final view or of one moment. Agents look at this file. It refuses sources with errors unless you pass `--allow-errors`. |
 | `scrawl gif f.scrawl [--fps 12]` | GIF through resvg and ffmpeg. |
 | `scrawl lint f.scrawl [--json] [--strict]` | Prints `file:line: severity code: message` with the element ids. |

@@ -314,23 +314,24 @@ const CONTROLS_H = 40;
  *  GitHub, sandboxed viewers) the file is a plain autoplaying animation. */
 function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: number; W: number; H: number; bg: string; font: Style["font"]; pre: string }): string {
   const y = g.Y0 + g.H + 6, bh = 26, bw = 62, gap = 8;
-  const btn = (key: string, label: string, i: number) => {
-    const x = g.X0 + 30 + i * (bw + gap);
-    return `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer">`
+  const btn = (key: string, label: string, i: number, hidden = false, ax?: number) => {
+    const x = ax ?? g.X0 + 30 + i * (bw + gap);
+    return `<g data-b="${key}" role="button" tabindex="0" aria-label="${label}" style="cursor:pointer"${hidden ? ' display="none"' : ""}>`
       + `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/>`
       + `<text x="${x + bw / 2}" y="${y + bh / 2 + 4.5}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e"${key === "play" ? ' data-play-label="1"' : ""}>${label}</text></g>`;
   };
   const trackX = g.X0 + 30 + 4 * (bw + gap) + 4, labelW = Math.min(240, Math.max(120, g.W * 0.25));
-  const trackW = Math.max(40, g.X0 + g.W - 30 - labelW - 12 - trackX);
+  const fsX = g.X0 + g.W - 30 - bw;   // the Full button sits at the right end, and only the script shows it
+  const trackW = Math.max(40, fsX - gap - labelW - 12 - trackX);
   const labelX = trackX + trackW + 12;
-  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
+  const data = JSON.stringify({ S: tl.starts.map((v) => +v.toFixed(3)), D: tl.durs, N: names, BG: colour(g.bg, "fill"), EX: bw + gap, T: +tl.total.toFixed(3), CH: CONTROLS_H }).replace(/]]>/g, "]] >");
   const bar = `<g data-controls="1" display="none" font-family="system-ui, sans-serif">`
     + `<rect x="${g.X0}" y="${g.Y0 + g.H}" width="${g.W}" height="${CONTROLS_H}" fill="${esc(colour(g.bg, "fill"))}"/>`
-    + btn("prev", "Prev", 0) + btn("play", "Pause", 1) + btn("next", "Next", 2) + btn("final", "Final", 3)
+    + btn("prev", "Prev", 0) + btn("play", "Pause", 1) + btn("next", "Next", 2) + btn("final", "Final", 3) + btn("full", "Full", 0, true, fsX)
     + `<g data-track="1" style="cursor:pointer"><rect x="${trackX}" y="${y + bh / 2 - 7}" width="${trackW}" height="14" fill="transparent"/>`
     + `<rect x="${trackX}" y="${y + bh / 2 - 2}" width="${trackW}" height="4" rx="2" fill="#dee2e6"/>`
     + `<rect data-fill="1" x="${trackX}" y="${y + bh / 2 - 2}" width="0" height="4" rx="2" fill="#1971c2"/></g>`
-    + `<clipPath id="${g.pre}-label-clip"><rect x="${labelX}" y="${y}" width="${labelW}" height="${bh}"/></clipPath>`
+    + `<clipPath id="${g.pre}-label-clip"><rect data-clip="1" x="${labelX}" y="${y}" width="${labelW}" height="${bh}"/></clipPath>`
     + `<text data-label="1" x="${labelX}" y="${y + bh / 2 + 4.5}" font-size="13" fill="#495057" clip-path="url(#${g.pre}-label-clip)"></text></g>`;
   const script = `<script><![CDATA[
 (function () {
@@ -341,9 +342,34 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
   var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
   var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
+  var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
+  var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
   var vb = svg.viewBox.baseVal; vb.height += P.CH;
   svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
   bar.removeAttribute("display");
+  var fsBtn = q('[data-b="full"]'), fsText = fsBtn.querySelector("text"), saved = null;
+  if (fsOn) fsBtn.removeAttribute("display");
+  else { var cl = q("[data-clip]"); cl.setAttribute("width", +cl.getAttribute("width") + P.EX); }
+  var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+  var fsSync = function () {
+    var on = fsNow() === svg;
+    fsText.textContent = on ? "Exit" : "Full";
+    fsBtn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    if (on && !saved) {
+      saved = [svg.getAttribute("width"), svg.getAttribute("height"), svg.style.background];
+      svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); svg.style.background = P.BG;
+    } else if (!on && saved) {
+      svg.setAttribute("width", saved[0]); svg.setAttribute("height", saved[1]); svg.style.background = saved[2]; saved = null;
+    }
+  };
+  var fsToggle = function () {
+    if (!fsOn) return;
+    if (fsNow()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    var r = (svg.requestFullscreen || svg.webkitRequestFullscreen).call(svg);
+    if (r && r.catch) r.catch(function () {});
+  };
+  document.addEventListener("fullscreenchange", fsSync);
+  document.addEventListener("webkitfullscreenchange", fsSync);
   var mode = "playing", cur = 0, stopAt = -1, raf = 0;
   var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
   var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
@@ -371,7 +397,8 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
     prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
     next: function () { go((mode === "final" ? 0 : step()) + 1); },
     play: function () { if (mode === "playing") pause(); else play(); },
-    final: fin
+    final: fin,
+    full: fsToggle
   };
   Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
     var f = act[b.getAttribute("data-b")];
@@ -387,7 +414,7 @@ function playerControls(tl: Timeline, names: string[], g: { X0: number; Y0: numb
   svg.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
-    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "Home") seek(0);
+    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
     else return;
     e.preventDefault();
   });
