@@ -2,7 +2,7 @@
 // legends, place blocks and animation steps.
 import type { Action, Diag, Doc, EdgeDecl, Header, LegendItem, NodeDecl, Placement, Props, RelDir, Side } from "./types.ts";
 
-export const SHAPES = new Set(["box", "round", "pill", "ellipse", "circle", "diamond", "cylinder", "note", "text", "actor", "zone", "sequence", "legend"]);
+export const SHAPES = new Set(["box", "round", "pill", "ellipse", "circle", "diamond", "cylinder", "note", "text", "actor", "image", "zone", "sequence", "legend"]);
 export const CONTAINERS = new Set(["zone", "sequence", "legend"]);
 export const OPS = ["<-->", "<->", "-->", "==>", "..>", "->", "--", ".."];
 const OP_RE = /(<-->|<->|-->|==>|\.\.>|->|--|\.\.)/;
@@ -309,7 +309,40 @@ export function parse(src: string): Doc {
     if (par?.shape === "sequence" && (n.place || n.size)) diags.push({ severity: "warning", code: "sequence-place", line: n.placeLine ?? n.line, message: `"${n.id}" is a sequence participant; sequences place participants themselves, so this position is ignored`, ids: [n.id] });
   }
   checkRefs(doc);
+  checkImages(doc);
   return doc;
+}
+
+/** Why an image `src` is not a plain relative path, or undefined when it is one. The core accepts
+ *  only relative paths. Node resolvers enforce the asset root; browsers resolve against the
+ *  diagram's URL. */
+export function badImageSrc(src: string): string | undefined {
+  if (!src) return "is empty";
+  if (src.includes("\0")) return "contains a NUL character";
+  if (src.includes("\\")) return "contains a backslash; use / between folders";
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(src)) return "has a scheme; image paths must be relative (no http:, data: or file:)";
+  if (src.startsWith("/")) return "is absolute; image paths must be relative to the diagram";
+  return undefined;
+}
+
+export const FITS = new Set(["contain", "cover", "fill"]);
+
+function checkImages(doc: Doc) {
+  const d = doc.diags;
+  for (const n of doc.nodes.values()) {
+    if (n.shape !== "image") continue;
+    const line = n.line, ids = [n.id];
+    const src = n.props.src;
+    if (src === undefined) d.push({ severity: "error", code: "image-src", line, message: `image "${n.id}" needs src="path/to/file.png"`, ids });
+    else { const why = badImageSrc(src); if (why) d.push({ severity: "error", code: "image-src", line, message: `image "${n.id}": src "${src}" ${why}`, ids }); }
+    if (!n.size) d.push({ severity: "error", code: "image-size", line, message: `image "${n.id}" needs \`size WxH\` (grid units); Scrawl does not read pixel sizes`, ids });
+    else if (!(n.size.w > 0 && n.size.h > 0)) d.push({ severity: "error", code: "image-size", line: n.placeLine ?? line, message: `image "${n.id}": size must be positive`, ids });
+    if (n.props.fit !== undefined && !FITS.has(n.props.fit)) d.push({ severity: "error", code: "syntax", line, message: `image "${n.id}": fit is contain, cover or fill`, ids });
+    if (n.parent && doc.nodes.get(n.parent)?.shape !== "zone") d.push({ severity: "error", code: "syntax", line, message: `image "${n.id}" cannot sit inside a ${doc.nodes.get(n.parent)?.shape}; put it at the top level or in a zone`, ids });
+    if (n.classes.length) d.push({ severity: "info", code: "image-class", line, message: `image "${n.id}": classes do nothing on an image; put it in a zone for a frame`, ids });
+  }
+  for (const s of doc.steps) for (const a of s.actions) if (a.verb === "set") for (const id of a.ids)
+    if (doc.nodes.get(id)?.shape === "image") d.push({ severity: "error", code: "syntax", line: a.line, message: `set: image "${id}" has no paint to change; use show and hide to swap images`, ids: [id] });
 }
 
 /** Re-join animation refs written with spaces: ["a","->","b"] -> ["a->b"]. */

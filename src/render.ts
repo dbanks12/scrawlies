@@ -8,6 +8,7 @@ import { PAD } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
 import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, type Style } from "./style.ts";
 import { iconPath, RATES } from "./icons.ts";
+import type { AssetResult, Doc, ResolveAsset } from "./types.ts";
 
 export interface RenderOptions {
   mode?: "static" | "animated" | "frame";
@@ -22,6 +23,26 @@ export interface RenderOptions {
    *  Shown as an image (<img>, GitHub), the script cannot run: the file just autoplays and
    *  the controls stay hidden, adding no space. */
   player?: boolean;
+  /** Maps an image's relative `src` to an href. Without one, the href is the src itself, which a
+   *  browser resolves against the page. Node and the CLI embed files as data: URIs. */
+  resolveAsset?: ResolveAsset;
+  /** Resolved assets by src. compile() fills this in, so each src resolves once per compile. */
+  assets?: Map<string, AssetResult>;
+}
+
+/** Resolve each distinct image src once. Without a resolver, the href is the src. */
+export function resolveAssets(doc: Doc, resolve?: ResolveAsset): Map<string, AssetResult> {
+  const out = new Map<string, AssetResult>();
+  for (const n of doc.nodes.values()) {
+    const src = n.props.src;
+    if (n.shape !== "image" || src === undefined || out.has(src)) continue;
+    if (doc.diags.some((d) => d.code === "image-src" && d.ids?.includes(n.id))) { out.set(src, {}); continue; }
+    let r: AssetResult;
+    try { r = resolve ? resolve(src) : { href: src }; }
+    catch (e) { r = { diags: [{ severity: "error", code: "image-missing", message: `cannot load "${src}": ${e instanceof Error ? e.message : String(e)}` }] }; }
+    out.set(src, r);
+  }
+  return out;
 }
 
 // roughjs ships CJS typings; reach the generator through a narrow cast
@@ -191,6 +212,19 @@ function halo(lay: Layout, id: string, hue: string = HIGHLIGHT): string {
   return `<path d="M${e.pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(" L")}" fill="none" stroke="${esc(hue)}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`;
 }
 
+const FIT_PAR: Record<string, string> = { contain: "xMidYMid meet", cover: "xMidYMid slice", fill: "none" };
+
+/** A crossed box with the alt text: drawn where an image has no href, or (hidden) behind a
+ *  browser-loaded image, so a page can reveal it when the load fails. */
+function imagePlaceholder(lay: Layout, n: LNode): string {
+  const b = n.box;
+  const s = { ...n.style, stroke: "#adb5bd", fill: "#f8f9fa", width: 1.2, dash: "dashed", fillstyle: "solid" } as Style;
+  const o = roughOpts(lay, n.id + ":ph", s);
+  const cross = sets(gen.linearPath([[b.x, b.y], [b.x + b.w, b.y + b.h]], { ...o, fill: undefined }), { ...s, dash: "solid" })
+    + sets(gen.linearPath([[b.x + b.w, b.y], [b.x, b.y + b.h]], { ...o, fill: undefined }), { ...s, dash: "solid" });
+  return sets(gen.rectangle(b.x, b.y, b.w, b.h, o), s) + cross + nodeLabel({ ...n, style: { ...n.style, color: "#495057" } });
+}
+
 /** Plain-language description of every node and connection, for <desc> and screen readers. */
 export function describe(lay: Layout): string {
   const name = (id: string) => { const n = lay.doc.nodes.get(id); return (n?.label ?? id).replace(/\n/g, " "); };
@@ -199,6 +233,8 @@ export function describe(lay: Layout): string {
   for (const z of zones) parts.push(`${name(z.id)} contains ${z.decl.children.map(name).join(", ")}.`);
   const rel = lay.edges.map((e) => `${name(e.decl.from)} ${e.decl.op.startsWith("<") ? "<->" : "->"} ${name(e.decl.to)}${e.decl.label ? ` (${e.decl.label.replace(/\n/g, " ")})` : ""}`);
   if (rel.length) parts.push(`Connections: ${rel.join("; ")}.`);
+  const imgs = [...lay.nodes.values()].filter((n) => n.decl.shape === "image").map((n) => name(n.id));
+  if (imgs.length) parts.push(`Images: ${imgs.join("; ")}.`);
   if (lay.doc.steps.length) parts.push(`Animation in ${lay.doc.steps.length} steps: ${lay.doc.steps.map((s, i) => `${i + 1}. ${s.name}`).join("; ")}.`);
   return [lay.doc.header.desc, ...parts].filter(Boolean).join(" ");
 }
@@ -214,17 +250,39 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
   const T = tl?.total ?? 0, DUR = `${+T.toFixed(3)}s`;
   const pre = (opts.idPrefix ?? "scrawl").replace(/[^A-Za-z0-9_-]/g, "_");
   const player = !!opts.player && !!tl && mode === "animated";
+  const assets = opts.assets ?? resolveAssets(doc, opts.resolveAsset);
+  // One <image> def per (href, width, height, fit), named in order of first use. Every view and
+  // copy of an image is a <use>, so the bytes appear once per file.
+  const defs = new Map<string, { id: string; svg: string }>();
+  const drawImage = (n: LNode): string => {
+    const href = assets.get(n.decl.props.src ?? "")?.href;
+    if (!href) return imagePlaceholder(lay, n);
+    const b = n.box, fit = n.decl.props.fit ?? "contain";
+    const key = JSON.stringify([href, b.w, b.h, fit]);
+    let d = defs.get(key);
+    if (!d) {
+      const id = `${pre}-img-${defs.size + 1}`;
+      d = { id, svg: `<image id="${id}" width="${f1(b.w)}" height="${f1(b.h)}" preserveAspectRatio="${FIT_PAR[fit] ?? FIT_PAR.contain}" href="${esc(href)}"${href.startsWith("data:") ? "" : ` data-src="${esc(n.decl.props.src!)}"`}/>` };
+      defs.set(key, d);
+    }
+    const ph = href.startsWith("data:") ? "" : `<g data-scrawl-placeholder="${d.id}" display="none">${imagePlaceholder(lay, n)}</g>`;
+    return `${ph}<use href="#${d.id}" x="${f1(b.x)}" y="${f1(b.y)}"/>`;
+  };
 
   /** The diagram's elements as they look in one mode. */
   const body = (mode: "static" | "animated" | "frame"): string[] => {
     const moving = !!tl && mode !== "static";
-    const anim = (track: number[] | undefined): { attr: string; inner: string } => {
+    const anim = (track: number[] | undefined, discrete: boolean): { attr: string; inner: string } | undefined => {
       if (!tl || !track) return { attr: "", inner: "" };
-      if (mode === "frame") { const v = valueAt(tl, track, opts.time ?? 0); return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" }; }
+      if (mode === "frame") {
+        const v = valueAt(tl, track, opts.time ?? 0, discrete);
+        if (v <= 0.001) return undefined; // invisible in this frame: skip it (GIF frames get cheaper)
+        return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
+      }
       const final = track[track.length - 1];
       const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
-      const sm = smil(tl, track);
-      return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
+      const sm = smil(tl, track, discrete);
+      return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="${discrete ? "discrete" : "linear"}" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
     };
     // final view: visibility and restyle after the last step, without per-step focus dimming
     const finalOf = (id: string, track?: number[]) => {
@@ -234,12 +292,13 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
     };
     const group = (id: string, cls: string, inner: string, track?: number[]) => {
       if (!inner) return "";
-      let a: { attr: string; inner: string };
+      let a: { attr: string; inner: string } | undefined;
       if (mode === "static") {
         const v = finalOf(id, track);
         if (v <= 0) return "";
         a = { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
-      } else a = anim(track);
+      } else a = anim(track, !!tl?.discrete.has(id) && cls === "node");
+      if (!a) return "";
       return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${inner}</g>`;
     };
     // Each element is drawn once per style variant (`set`); the variant's track gates which shows.
@@ -256,7 +315,7 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
     for (const n of nodesByDepth) if (["zone", "sequence"].includes(n.decl.shape)) out.push(...element(n.id, "zone", n.decl.shape, (st) => drawContainer(lay, st ? { ...n, style: st } : n), n.style));
     if (tl && moving) for (const f of tl.flashes) out.push(group(f.id, "halo", halo(lay, f.id, f.colour), f.track));
     for (const e of lay.edges) out.push(...element(e.id, "edge", "edge", (st) => drawEdge(lay, st ? { ...e, style: st } : e), e.style));
-    for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(...element(n.id, "node", n.decl.shape, (st) => drawNode(lay, st ? { ...n, style: st } : n), n.style));
+    for (const n of nodesByDepth) if (!["zone", "sequence", "legend"].includes(n.decl.shape)) out.push(...element(n.id, "node", n.decl.shape, (st) => (n.decl.shape === "image" ? drawImage(n) : drawNode(lay, st ? { ...n, style: st } : n)), n.style));
     for (const e of lay.edges) out.push(...element(e.id, "label", "edge", (st) => drawLabel(st ? { ...e, style: st } : e, bg), e.style));
     for (const n of nodesByDepth) if (n.decl.shape === "legend") out.push(group(n.id, "legend", drawContainer(lay, n), tl?.opacity.get(n.id)));
     if (tl && moving) out.push(drawTimelineExtras(tl, lay, mode, opts.time ?? 0, W, DUR));
@@ -269,11 +328,13 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
   if (opts.fontCss) out.push(`<style>${opts.fontCss}</style>`);
   out.push(`<rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${esc(colour(bg, "fill"))}"/>`);
   if (doc.header.title) out.push(text([doc.header.title], X0 + 30, Y0 + 30 + lineHeight(26) / 2, { font: doc.header.font, color: INK } as Style, 26, INK, "start"));
+  const views = player ? [body("animated"), body("static")] : [body(mode)];
+  if (defs.size) out.push(`<defs>${[...defs.values()].map((d) => d.svg).join("")}</defs>`);
   if (player) {
-    out.push(`<g data-view="animated">`, ...body("animated"), `</g>`);
-    out.push(`<g data-view="final" display="none">`, ...body("static"), `</g>`);
+    out.push(`<g data-view="animated">`, ...views[0], `</g>`);
+    out.push(`<g data-view="final" display="none">`, ...views[1], `</g>`);
     out.push(playerControls(tl!, doc.steps.map((st) => st.name), { X0, Y0, W, H, bg, font: doc.header.font, pre }));
-  } else out.push(...body(mode));
+  } else out.push(...views[0]);
   out.push(`</svg>`);
   return out.filter(Boolean).join("\n");
 }

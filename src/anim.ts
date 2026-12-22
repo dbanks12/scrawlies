@@ -31,6 +31,8 @@ export interface Timeline {
   flashes: Flash[];
   captions: string[];
   tokens: Token[];
+  /** Elements that switch instantly at step boundaries, with no fade (images). */
+  discrete: Set<string>;
 }
 
 type Vis = 0 | 1 | 2; // 0 hidden, 1 ghost, 2 shown
@@ -55,12 +57,14 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
   const edgeById = new Map(lay.edges.map((e) => [e.id, e]));
   const ids = [...lay.nodes.keys(), ...lay.edges.map((e) => e.id)];
   const n = doc.steps.length;
+  // Images never ghost and never fade, so two stacked screens are never visible together.
+  const discrete = new Set([...doc.nodes.values()].filter((d) => d.shape === "image").map((d) => d.id));
 
   // own visibility per state
   const own = new Map<string, Vis[]>();
   for (const id of ids) {
     const shownLater = doc.steps.some((s) => s.actions.some((a) => a.verb === "show" && a.ids.includes(id)));
-    let v: Vis = shownLater ? (ghostMode ? 1 : 0) : 2;
+    let v: Vis = shownLater ? (ghostMode && !discrete.has(id) ? 1 : 0) : 2;
     const arr: Vis[] = [v];
     for (const s of doc.steps) {
       for (const a of s.actions) {
@@ -78,7 +82,7 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
     if (node?.parent) v = Math.min(v, eff(node.parent, k)) as Vis;
     const e = edgeById.get(id);
     if (e && !node) v = Math.min(v, eff(e.decl.from, k), eff(e.decl.to, k)) as Vis;
-    return v;
+    return v === 1 && discrete.has(id) ? 0 : v;
   };
   const focusOf = (k: number): Set<string> | undefined => {
     if (k === 0) return undefined;
@@ -156,7 +160,7 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
     const say = s.actions.find((a) => a.verb === "say");
     return say && say.verb === "say" ? say.text : s.name;
   });
-  return { total: t, fade, starts, durs, opacity, final, variants, variantAt, flashes, captions, tokens };
+  return { total: t, fade, starts, durs, opacity, final, variants, variantAt, flashes, captions, tokens, discrete };
 }
 
 /** State index at time t (0 before step 1). */
@@ -166,17 +170,25 @@ export function stateAt(tl: Timeline, t: number): number {
   return k;
 }
 
-/** Value of a per-state track at time t, with a linear fade at the start of each step. */
-export function valueAt(tl: Timeline, track: number[], t: number): number {
+/** Value of a per-state track at time t, with a linear fade at the start of each step
+ *  (or an instant switch, for a discrete track). */
+export function valueAt(tl: Timeline, track: number[], t: number, discrete = false): number {
   const k = stateAt(tl, t);
-  if (k === 0) return track[0];
+  if (k === 0 || discrete) return track[k];
   const since = t - tl.starts[k - 1];
   if (since < tl.fade) { const a = track[k - 1], b = track[k]; return a + (b - a) * (since / tl.fade); }
   return track[k];
 }
 
-/** SMIL values/keyTimes for a per-state track. Returns undefined if constant. */
-export function smil(tl: Timeline, track: number[]): { values: string; keyTimes: string } | undefined {
+/** SMIL values/keyTimes for a per-state track. Returns undefined if constant. A discrete track
+ *  (for calcMode="discrete") holds each step's value from the step's start; state 0 never shows,
+ *  because step 1 starts at time 0. */
+export function smil(tl: Timeline, track: number[], discrete = false): { values: string; keyTimes: string } | undefined {
+  if (discrete) {
+    const vs = track.slice(1);
+    if (vs.every((v) => v === vs[0])) return undefined;
+    return { values: vs.map((v) => +v.toFixed(3)).join(";"), keyTimes: tl.starts.map((s) => +(s / tl.total).toFixed(5)).join(";") };
+  }
   if (track.every((v) => v === track[0])) return undefined;
   const T = tl.total, kt: number[] = [], vs: number[] = [];
   const push = (t: number, v: number) => { kt.push(Math.min(1, Math.max(0, t / T))); vs.push(v); };

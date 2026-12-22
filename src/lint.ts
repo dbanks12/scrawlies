@@ -1,6 +1,7 @@
 // Geometry and accessibility lint. Every finding names the element ids and a source line,
 // so an agent can fix the exact statement.
-import type { Diag, Doc, Rect } from "./types.ts";
+import type { AssetResult, Diag, Doc, Rect } from "./types.ts";
+import { timeline } from "./anim.ts";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
 import { contrast, isColour, lineHeight, PALETTE, textWidth } from "./style.ts";
 
@@ -37,7 +38,7 @@ const isAncestor = (doc: Doc, anc: string, id: string): boolean => {
   return false;
 };
 
-export function lint(doc: Doc, lay: Layout): Diag[] {
+export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): Diag[] {
   const out: Diag[] = [...doc.diags, ...lay.diags];
   const w = (code: string, line: number, message: string, ids: string[], severity: Diag["severity"] = "warning") => out.push({ severity, code, line, message, ids });
   const nodes = [...lay.nodes.values()];
@@ -45,10 +46,25 @@ export function lint(doc: Doc, lay: Layout): Diag[] {
   const zones = nodes.filter((n) => CONTAINERS.has(n.decl.shape));
   const nm = (n: LNode) => `${n.decl.shape} "${n.id}"`;
 
+  // images: asset findings (once per src, on the first node that uses it), and alt text
+  const images = leaves.filter((n) => n.decl.shape === "image");
+  for (const [src, r] of assets ?? []) {
+    const users = images.filter((n) => n.decl.props.src === src);
+    if (users.length) for (const d of r.diags ?? []) w(d.code, users[0].decl.line, d.message, users.map((n) => n.id), d.severity);
+  }
+  for (const n of images) if (!n.decl.label?.trim()) w("a11y-alt", n.decl.line, `image "${n.id}" has no alt text; add a label such as image ${n.id} "Deposit form" src=...`, [n.id]);
+  // Two images that are never visible in the same step are a stack of screens, not an overlap.
+  const tl = images.length > 1 ? timeline(doc, lay) : undefined;
+  const neverTogether = (a: LNode, b: LNode) => {
+    if (!tl || a.decl.shape !== "image" || b.decl.shape !== "image") return false;
+    const ta = tl.opacity.get(a.id)!, tb = tl.opacity.get(b.id)!;
+    for (let k = 1; k < ta.length; k++) if (ta[k] > 0 && tb[k] > 0) return false;
+    return true;
+  };
   // overlaps between leaves
   for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
     const a = leaves[i], b = leaves[j];
-    if (overlap(a.box, b.box, 1)) w("overlap", b.decl.placeLine ?? b.decl.line, `${nm(b)} overlaps ${nm(a)}`, [a.id, b.id]);
+    if (overlap(a.box, b.box, 1) && !neverTogether(a, b)) w("overlap", b.decl.placeLine ?? b.decl.line, `${nm(b)} overlaps ${nm(a)}`, [a.id, b.id]);
   }
   // leaves crossing into zones they do not belong to; zones overlapping each other
   for (const z of zones) {
@@ -109,6 +125,7 @@ export function lint(doc: Doc, lay: Layout): Diag[] {
   }
   // text overflow in fixed-size nodes, and low-contrast text
   for (const n of leaves) {
+    if (n.decl.shape === "image") continue; // an image's label is alt text, never drawn
     const s = n.style;
     if (n.decl.size) {
       const tw = Math.max(0, ...n.lines.map((l) => textWidth(l, s.font, s.fontsize)));

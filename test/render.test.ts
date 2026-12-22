@@ -36,7 +36,8 @@ test("frame mode emits a still picture of one moment", () => {
   const early = compile(anim, { mode: "frame", time: 0.5 }).svg;
   const late = compile(anim, { mode: "frame", time: 1.6 }).svg;
   assert.doesNotMatch(early, /<animate/);
-  assert.match(early, /data-id="b" opacity="0"/);
+  assert.doesNotMatch(early, /data-id="b"/, "a frame skips elements it cannot see");
+  assert.match(late, /data-id="b"/);
   assert.doesNotMatch(late, /data-id="b" opacity/);
   assert.match(late, /<circle cx=/);
 });
