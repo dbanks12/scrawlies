@@ -1,0 +1,37 @@
+title "One text file, every picture"
+desc "A .scrawl file goes through the Scrawl compiler, which lints it and renders it to animated SVG, a player SVG, GIF and PNG, Mermaid and Excalidraw."
+flow right
+gap 3
+reveal ghost
+
+note src "flow.scrawl" sub="one line per node and edge" .yellow
+box scrawl "scrawl" sub="parse, place, lint, draw" .blue size 11x4
+zone outs "outputs" .green
+  round svg "animated SVG" .green size 9x2
+  round player "player SVG" .green size 9x2 below svg 1
+  round gif "GIF and PNG" .green size 9x2 below player 1
+  round mmd "Mermaid" .purple size 9x2 below gif 1
+  round exc "Excalidraw" .purple size 9x2 below mmd 1
+
+src -> scrawl "compile"
+scrawl.right -> svg.left
+scrawl.right -> player.left
+scrawl.right -> gif.left
+scrawl.right --> mmd.left
+scrawl.right --> exc.left
+
+step "Write the text" 1.4s
+  show src
+  say "You or your agent write plain text."
+step "Compile" 1.6s
+  show scrawl
+  token src->scrawl
+  say "Scrawl lays it out, lints it, and draws it by hand."
+step "Render" 1.8s
+  show svg player gif
+  token scrawl->svg scrawl->player scrawl->gif
+  say "One timeline drives every animated output."
+step "Export" 1.8s
+  show mmd exc
+  flash mmd exc
+  say "Mermaid and Excalidraw exports keep the meaning."

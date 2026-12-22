@@ -1,0 +1,29 @@
+title "The agent loop"
+desc "An agent writes Scrawl source, runs scrawl lint for findings with line numbers, renders a PNG to look at, and fixes the named line until both are clean."
+reveal ghost
+
+actor agent "agent" at 0,6
+note src "diagram.scrawl" .yellow at 10,6 size 10x3
+box lint "scrawl lint" sub="findings with line numbers" .blue at 26,1 size 11x3
+box png "scrawl png" sub="a picture to look at" .blue at 26,11 size 11x3
+round fix "fix the named line" .orange at 42,6 size 10x3
+
+agent -> src "write"
+src.top -> lint.left route=elbow
+src.bottom -> png.left route=elbow
+lint.right -> fix.top "line 12: overlap" route=elbow
+png.right -> fix.bottom "looks wrong" route=elbow
+fix --> src "edit" via 49,17 13,17
+
+step "Write" 1.2s
+  show agent src
+  token agent->src
+step "Check" 1.6s
+  show lint png
+  token src->lint src->png
+step "Fix" 1.6s
+  show fix
+  token lint->fix png->fix
+step "Repeat" 1.4s
+  token fix->src
+  flash src
