@@ -48,10 +48,10 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
 
   // images: asset findings (once per src, on the first node that uses it), and alt text
   const images = leaves.filter((n) => n.decl.shape === "image");
-  for (const [src, r] of assets ?? []) {
-    const users = images.filter((n) => n.decl.props.src === src);
-    if (users.length) for (const d of r.diags ?? []) w(d.code, users[0].decl.line, d.message, users.map((n) => n.id), d.severity);
-  }
+  // One finding per asset: two srcs for the same file ("a.png", "./a.png") share one result.
+  const usersOf = new Map<AssetResult, typeof images>();
+  for (const [src, r] of assets ?? []) usersOf.set(r, [...(usersOf.get(r) ?? []), ...images.filter((n) => n.decl.props.src === src)]);
+  for (const [r, users] of usersOf) if (users.length) for (const d of r.diags ?? []) w(d.code, users[0].decl.line, d.message, users.map((n) => n.id), d.severity);
   for (const n of images) if (!n.decl.label?.trim()) w("a11y-alt", n.decl.line, `image "${n.id}" has no alt text; add a label such as image ${n.id} "Deposit form" src=...`, [n.id]);
   // Two images that are never visible in the same step are a stack of screens, not an overlap.
   const tl = images.length > 1 ? timeline(doc, lay) : undefined;

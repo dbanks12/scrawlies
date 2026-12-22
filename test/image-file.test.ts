@@ -381,3 +381,27 @@ test("Excalidraw file ids come from the image, so two scenes never share one for
     assert.equal(idOf(scene("red.png")), idOf(scene("red.png")), "the same image gets the same id");
   } finally { s.done(); }
 });
+
+test("file resolver: one read per real file, and a refused image never counts toward the total", () => {
+  const s = sandbox();
+  try {
+    const a = png(40, 40, [1, 2, 3]);
+    writeFileSync(join(s.diagrams, "a.png"), a);
+    writeFileSync(join(s.diagrams, "b.png"), png(40, 40, [3, 2, 1]));
+    // noisy pixels do not compress, so this file is far larger than a.png and b.png
+    let seed = 7;
+    const noise = Buffer.from(Array.from({ length: 64 * (1 + 64 * 3) }, (_, i) => (i % (1 + 64 * 3) === 0 ? 0 : (seed = (seed * 1103515245 + 12345) >>> 0) >>> 24)));
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(64, 0); ihdr.writeUInt32BE(64, 4); ihdr[8] = 8; ihdr[9] = 2;
+    writeFileSync(join(s.diagrams, "huge.png"), Buffer.concat([a.subarray(0, 8), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(noise)), chunk("IEND", Buffer.alloc(0))]));
+    const r = fileAssetResolver({ baseDir: s.diagrams, limits: { maxTotalBytes: a.length * 2 + 50 } });
+    assert.equal(r("a.png"), r("./a.png"), "the same file is one asset");
+    assert.equal(r("sub/../a.png").href, r("a.png").href);
+    assert.equal(code(r("huge.png")), "image-too-large", "over the remaining total");
+    assert.ok(r("b.png").href, "the refused image did not use up the budget");
+    const c = compile(`image x "X" src="a.png" at 0,0 size 4x4\nimage y "Y" src="./a.png" at 5,0 size 4x4`, { resolveAsset: fileAssetResolver({ baseDir: s.diagrams, limits: { warnBytes: 10 } }) });
+    assert.equal(c.svg.match(/<image /g)!.length, 1, "one def");
+    const large = c.diags.filter((d) => d.code === "image-large");
+    assert.equal(large.length, 1, "one finding for the one file");
+    assert.deepEqual(large[0].ids, ["x", "y"]);
+  } finally { s.done(); }
+});

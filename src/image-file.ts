@@ -177,7 +177,8 @@ function readContained(real: string, root: string, max: number): Buffer {
  *  so every frame, view and player copy gets the same bytes, and it enforces the total cap. */
 export function fileAssetResolver(opts: FileAssetOptions): ResolveAsset {
   const L = { ...IMAGE_LIMITS, ...opts.limits };
-  const cache = new Map<string, AssetResult>();
+  const cache = new Map<string, AssetResult>();     // by src
+  const byReal = new Map<string, AssetResult>();    // by real path: "a.png" and "./a.png" are one asset
   let total = 0, root: string | undefined, rootErr: string | undefined;
   try { root = realpathSync(resolve(opts.assetRoot ?? opts.baseDir)); } catch (e) { rootErr = why(e); }
   const load = (src: string): AssetResult => {
@@ -186,14 +187,22 @@ export function fileAssetResolver(opts: FileAssetOptions): ResolveAsset {
     let real: string;
     try { real = realpathSync(resolve(opts.baseDir, src)); } catch (e) { return fail("image-missing", `cannot be read: ${why(e)}`); }
     if (!within(root, real)) return fail("image-src", `resolves to ${real}, outside the asset root ${root}; move the file, or set --asset-root (assetRoot) to a folder that holds both`);
+    const seen = byReal.get(real);
+    if (seen) return seen;
+    const r = read(src, real, root, fail);
+    byReal.set(real, r);
+    return r;
+  };
+  const read = (src: string, real: string, root: string, fail: (code: string, message: string) => AssetResult): AssetResult => {
     try {
       const raw = readContained(real, root, L.maxBytes);
       const isPng = raw.subarray(0, 8).equals(PNG_SIG), isJpeg = raw[0] === 0xff && raw[1] === 0xd8 && raw[2] === 0xff;
       if (!isPng && !isJpeg) return fail("image-type", `is ${kindOf(raw)}; Scrawl embeds only PNG and JPEG`);
       const img = isPng ? cleanPng(raw) : cleanJpeg(raw);
       if (img.width * img.height > L.maxPixels) return fail("image-too-large", `is ${img.width}x${img.height} pixels; the limit is ${L.maxPixels / 1e6} megapixels`);
+      // check before adding, so a refused image never counts toward the total
+      if (total + img.data.length > L.maxTotalBytes) return fail("image-too-large", `would bring this diagram's images to ${mb(total + img.data.length)}; the limit is ${mb(L.maxTotalBytes)} in total`);
       total += img.data.length;
-      if (total > L.maxTotalBytes) return fail("image-too-large", `brings this diagram's images to ${mb(total)}; the limit is ${mb(L.maxTotalBytes)} in total`);
       const diags: AssetDiag[] = [];
       if (img.data.length > L.warnBytes) diags.push({ severity: "warning", code: "image-large", message: `image "${src}" is ${mb(img.data.length)}; every output embeds it, so consider a smaller screenshot` });
       return { href: `data:image/${isPng ? "png" : "jpeg"};base64,${img.data.toString("base64")}`, width: img.width, height: img.height, diags };
