@@ -131,7 +131,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 - **Readable relations.** Each node and each edge is one line with a stable, author-chosen ID.
 - **Exact or automatic layout.** Pin with `at X,Y`. Place beside a sibling with `right-of portal 3`. Leave a node out of both to use auto-layout. You can mix all three, and pinned nodes never move when others are added.
 - **A separate layout layer.** An optional `place` block holds positions keyed by ID. `scrawl move` and GUI drags change one line there.
-- **Excalidraw look.** roughjs strokes, the Virgil font, the open-color palette, zones, notes, legends and sequence lifelines. `look clean` and `font sans` give a plain style.
+- **Excalidraw look.** roughjs strokes, the Virgil font, the open-color palette, zones, notes, legends and sequence lifelines. A legend can derive its entries from styles tagged `legend="..."`. `look clean` and `font sans` give a plain style.
 - **Determinism.** Each element's stroke seed is `hash(id)`. The same source gives the same bytes.
 - **Animation.** `step` blocks show, hide, focus, flash (in any colour), restyle (`set`), move tokens along edges, and caption. `reveal ghost` keeps future elements faint. One timeline drives the SMIL SVG and the GIF frames. Every animated diagram also has a final view, which static SVG and PNG export show.
 - **Lint.** It reports overlaps, edges through nodes, crossings, label collisions, text overflow, low contrast, and a missing title or description.
@@ -140,7 +140,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 ```sh
 npm install
-npm test              # 65 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 66 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/

@@ -244,9 +244,10 @@ export function parse(src: string): Doc {
       if (doc.nodes.has(id)) { err("duplicate-id", `duplicate id "${id}" (first defined on line ${doc.nodes.get(id)!.line})`, [id]); return; }
       if (ctx.kind === "sequence" && CONTAINERS.has(head)) { err("syntax", `a ${head} cannot sit inside a sequence`); return; }
       const it = parseItems(toks.slice(2), line, diags);
-      for (const r of it.rest) err("syntax", `unexpected "${r}"`);
+      const auto = head === "legend" && it.rest.includes("auto");
+      for (const r of it.rest) if (!(auto && r === "auto")) err("syntax", `unexpected "${r}"`);
       const n: NodeDecl = { shape: head, id, label: it.label, classes: it.classes, props: it.props, place: it.place, placeLine: it.place ? line : undefined, size: it.size, children: [], line };
-      if (head === "legend") n.items = [];
+      if (head === "legend") { n.items = []; if (auto) n.auto = true; }
       if (ctx.kind !== "root") { n.parent = ctx.id; doc.nodes.get(ctx.id!)!.children.push(id); } else doc.roots.push(id);
       doc.nodes.set(id, n);
       if (CONTAINERS.has(head)) stack.push({ indent: ln.indent, kind: head as Ctx["kind"], id });
@@ -284,6 +285,24 @@ export function parse(src: string): Doc {
       diags.push({ severity: "warning", code: "double-placement", line: p.line, message: `"${id}" is placed inline (line ${n.placeLine}) and in the place block; the place block wins`, ids: [id] });
     if (p.place) { n.place = p.place; n.placeLine = p.line; }
     if (p.size) n.size = p.size;
+  }
+  // derived legends: every style tagged legend="..." that the diagram uses, in style order,
+  // before any hand-written entries. Edges get a line sample (drawn like the first edge that
+  // uses the style); styles used only on nodes get a swatch.
+  for (const n of doc.nodes.values()) {
+    if (!n.auto) continue;
+    const derived: LegendItem[] = [];
+    for (const [name, st] of Object.entries(doc.styles)) {
+      const text = st.props.legend;
+      if (!text) continue;
+      const uses = (classes: string[]) => classes.includes(name) || classes.some((c) => doc.styles[c]?.classes.includes(name));
+      const edge = doc.edges.find((e) => uses(e.classes));
+      const node = [...doc.nodes.values()].some((m) => m.shape !== "legend" && uses(m.classes));
+      if (edge) derived.push({ kind: "edge", op: edge.op, label: text, classes: [name], props: {} });
+      else if (node) derived.push({ kind: "swatch", op: "", label: text, classes: [name], props: {} });
+    }
+    if (!derived.length) diags.push({ severity: "warning", code: "empty-legend", line: n.line, message: `legend "${n.id}" is auto, but no used style has legend="..."`, ids: [n.id] });
+    n.items = [...derived, ...n.items!];
   }
   for (const n of doc.nodes.values()) {
     const par = n.parent ? doc.nodes.get(n.parent) : undefined;

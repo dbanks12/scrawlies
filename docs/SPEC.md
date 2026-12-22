@@ -135,6 +135,16 @@ legend key "Key" at 73,10
   swatch "Aztec contract" .blue
 ```
 
+A legend can derive its entries instead. Tag a style with `legend="..."` and write `auto` on the legend:
+
+```
+style funds .green width=2 legend="tokens move"
+style proof dash=dashed legend="signature or proof"
+legend key "Key" auto at 62,30
+```
+
+`auto` lists each tagged style that the diagram uses, in style order. A style used on edges gets a line sample, drawn with the operator of its first edge. A style used only on nodes gets a swatch. Unused styles are left out, and hand-written entries follow the derived ones. An `auto` legend with nothing to show is an `empty-legend` warning.
+
 ## Animation
 
 Steps run in order. Each step is one state of the diagram. A step needs at least 0.2 s.

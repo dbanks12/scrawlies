@@ -3,8 +3,8 @@ desc "Oxide bridges an ERC-20 from Ethereum to private notes on Aztec and back. 
 
 routing avoid
 style card w=13
-style funds .green width=2
-style proof dash=dashed
+style funds .green width=2 legend="tokens move"
+style proof dash=dashed legend="signature or proof"
 
 # --- Ethereum (L1) -----------------------------------------------------
 zone l1 "Ethereum (L1)" .gray at 1,0
@@ -42,9 +42,7 @@ enclave.left --> rollup.right "co-signs the withdrawal" .proof labelat=0.25
 rollup --> portal "outbox + proven archive" .proof
 registry --> portal "enclave keys" .proof
 
-legend key "Key" at 62,30
-  -> "tokens move" .funds
-  --> "signature or proof" .proof
+legend key "Key" auto at 62,30
 
 place
   # zone-relative: each zone's content corner is (0,0)

@@ -26,6 +26,7 @@ export interface NodeDecl {
   children: string[];
   line: number;
   items?: LegendItem[];     // legend entries
+  auto?: boolean;           // legend: derive entries from styles tagged with legend="..."
 }
 
 export interface EdgeDecl {

@@ -89,3 +89,11 @@ test("placing a sequence participant warns", () => {
   const d = parse(`sequence s\n  box a at 3,3\n  box b\n  a -> b`);
   assert.equal(d.diags[0].code, "sequence-place");
 });
+
+test("legend auto lists tagged styles that the diagram uses, line samples for edges and swatches for nodes", () => {
+  const src = `style funds .green legend="tokens"\nstyle msg dash=dashed legend="messages"\nstyle store .blue legend="storage"\nstyle unused .red legend="never shown"\nbox a .store\nbox b\na --> b .msg\nb -> a .funds\nlegend key "Key" auto\n  swatch "extra" .gray`;
+  const d = parse(src);
+  assert.deepEqual(d.nodes.get("key")!.items!.map((i) => [i.kind, i.op, i.label]), [["edge", "->", "tokens"], ["edge", "-->", "messages"], ["swatch", "", "storage"], ["swatch", "", "extra"]]);
+  assert.equal(d.diags.length, 0);
+  assert.equal(parse(`box a\nlegend k auto`).diags[0].code, "empty-legend");
+});
