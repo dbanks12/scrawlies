@@ -167,6 +167,7 @@ step "Deposit" 2.4s
 - One timeline feeds every output: SMIL `<animate>` and `<animateMotion>` in the animated SVG, and per-frame attributes for GIF frames.
 - Every effect is an opacity track. `set` draws each element once per style it takes and switches between the copies, so the SVG and the GIF cannot disagree.
 - **The final view** is the state after the last step, with no flash, token or caption. The static SVG, PNG export, `--static` and reduced-motion users get this view.
+- Every view of an animated diagram has the same size. The final view keeps the caption band empty, so a page can swap views without a layout jump.
 
 ### Player
 

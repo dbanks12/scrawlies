@@ -203,7 +203,9 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
   const tl = timeline(doc, lay);
   const moving = !!tl && mode !== "static";
   const bg = opts.background ?? "#ffffff";
-  const W = lay.width, H = lay.height + (moving ? CAPTION_H : 0), X0 = lay.x0, Y0 = lay.y0;
+  // An animated diagram reserves its caption band in every mode, so the playing, stepping and
+  // final views (and the static SVG/PNG) all have the same size and can swap without a jump.
+  const W = lay.width, H = lay.height + (tl ? CAPTION_H : 0), X0 = lay.x0, Y0 = lay.y0;
   const T = tl?.total ?? 0, DUR = `${+T.toFixed(3)}s`;
   const pre = (opts.idPrefix ?? "scrawl").replace(/[^A-Za-z0-9_-]/g, "_");
   const anim = (track: number[] | undefined): { attr: string; inner: string } => {

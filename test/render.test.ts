@@ -80,3 +80,11 @@ test("reveal ghost keeps not-yet-shown elements faint, and set restyles from its
   assert.match(fin, /stroke="#e03131"/, "the final view keeps the restyle");
   assert.doesNotMatch(fin, /#ff2d7a/, "the final view has no flash");
 });
+
+test("every view of an animated diagram has the same size", () => {
+  const src = `box a\nbox b\na -> b\nstep "one" 1s\n  show a\n  say "a caption"\nstep "two" 1s\n  show b a->b`;
+  const dims = (svg: string) => /width="(\d+)" height="(\d+)" viewBox="([^"]+)"/.exec(svg)!.slice(1).join(" ");
+  const animated = dims(compile(src).svg);
+  assert.equal(dims(compile(src, { mode: "static" }).svg), animated);
+  assert.equal(dims(compile(src, { mode: "frame", time: 0.5 }).svg), animated);
+});

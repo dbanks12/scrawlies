@@ -24,8 +24,11 @@ export interface Player {
   destroy(): void;
 }
 
-const BAR = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 2px 0;font:13px system-ui,sans-serif;color:#495057";
-const BTN = "font:inherit;border:1.5px solid #1e1e1e;background:#fff;border-radius:5px;padding:3px 10px;cursor:pointer";
+// The bar never reflows between modes: no wrapping, fixed-width buttons, and a label that
+// truncates instead of growing.
+const BAR = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:6px 2px 0;font:13px system-ui,sans-serif;color:#495057;min-width:0";
+const BTN = "font:inherit;border:1.5px solid #1e1e1e;background:#fff;border-radius:5px;padding:3px 0;width:4.6em;flex:none;cursor:pointer";
+const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
   const animated = compile(source, { mode: "animated" });
@@ -66,8 +69,8 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
       + `<button type="button" data-a="play" style="${BTN}">Play</button>`
       + `<button type="button" data-a="next" style="${BTN}" aria-label="Next step">Next</button>`
       + `<button type="button" data-a="final" style="${BTN}">Final</button>`
-      + `<input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time" style="flex:1;min-width:80px">`
-      + `<span data-label aria-live="polite" style="min-width:12ch"></span>`;
+      + `<input type="range" min="0" max="${total}" step="0.05" value="0" aria-label="Time" style="flex:1 1 auto;min-width:40px">`
+      + `<span data-label aria-live="polite" style="${LABEL}"></span>`;
     host.appendChild(bar);
     btnPlay = bar.querySelector('[data-a="play"]')!;
     range = bar.querySelector("input")!;
