@@ -34,7 +34,7 @@ api -> db "SELECT"
 SHAPE ID ["label"] [.class ...] [key=value ...] [placement] [size WxH]
 ```
 
-- **Shapes:** `box`, `round`, `pill`, `ellipse`, `circle`, `diamond`, `cylinder`, `note`, `text`, `actor`.
+- **Shapes:** `box`, `round`, `pill`, `ellipse`, `circle`, `diamond`, `cylinder`, `note`, `text`, `actor`, and `image` (see [Images](#images)).
 - **Containers:** `zone` (a titled panel), `sequence` (lifelines and messages), and `legend` (a key). Indent their children under them.
 - **IDs:** letters, digits, `_`, and single hyphens (`card-api`). The author chooses each ID. The tools never generate or reorder IDs.
 - **Labels:** `\n` starts a new line. A node without a label shows its ID.
@@ -145,6 +145,67 @@ legend key "Key" auto at 62,30
 
 `auto` lists each tagged style that the diagram uses, in style order. A style used on edges gets a line sample, drawn with the operator of its first edge. A style used only on nodes gets a swatch. Unused styles are left out, and hand-written entries follow the derived ones. An `auto` legend with nothing to show is an `empty-legend` warning.
 
+## Images
+
+```
+image ID "alt text" src="path/to/screen.png" size WxH [fit=contain|cover|fill] [placement]
+```
+
+An image is an ordinary leaf node. It is placed, linted and routed around like a box.
+
+- **Alt text:** the quoted string. Scrawl never draws it. It goes into the SVG `<desc>`. Lint warns `a11y-alt` when it is missing.
+- **Size:** `size WxH` is required, inline or in the `place` block. Scrawl does not read pixel sizes in the core, so the layout never depends on a file.
+- **Fit:** `contain` (the default) shows the whole picture, centred, with empty margins. `cover` fills the box and crops the picture. `fill` stretches the picture to the box.
+- **Where it can sit:** at the top level or in a zone. A zone makes a good device frame. A sequence cannot hold an image.
+- **Style:** an image has no border, fill or label. A class on an image does nothing, and lint reports `image-class` as info. `set` on an image is an error.
+
+### Image files
+
+`src` is a path relative to the `.scrawl` file. It cannot have a scheme (`http:`, `data:`, `file:`), start with `/`, or contain a backslash or NUL. The parser reports `image-src` for these.
+
+Node and the CLI embed each image as a `data:` URI, so every SVG, PNG and GIF is self-contained:
+
+- **Asset root:** the file's real path, after symlinks, must lie inside the asset root. The root is the `.scrawl` file's folder. `--asset-root DIR` (or `assetRoot` in the Node API) widens it, for example to `docs/` when diagrams sit in `docs/diagrams/` and screenshots in `docs/images/`.
+- **Formats:** static PNG and JPEG only, detected from the bytes. SVG, GIF, WebP, animated PNG and malformed files are `image-type` errors.
+- **Metadata:** Scrawl removes PNG `tEXt`, `iTXt`, `zTXt` and `eXIf` chunks and JPEG APP1 to APP15 and COM segments before it embeds a file. The pixels do not change. JPEG EXIF orientation is removed too, so rotate photos before you use them.
+- **Limits:** `image-large` warns over 1 MB per image. `image-too-large` is an error over 4 MB per image, 16 MB for all of a diagram's images, or 40 megapixels.
+- **Failures:** a missing or unreadable file is an `image-missing` error with the system's message. The image draws as a crossed placeholder box with its alt text. `scrawl png` and `scrawl gif` refuse a source with errors unless you pass `--allow-errors`.
+- **One read per export:** each export reads every file once. All frames and views use the same bytes. Each SVG holds one `<image>` per distinct picture, size and fit, and a `<use>` per copy. A view embeds only the images it can show.
+
+Browsers are different. `<scrawl-diagram>`, `mountPlayer` and the markdown-it plugin link images instead of embedding them:
+
+- `<scrawl-diagram src="d/flow.scrawl">` resolves image paths against the fetched file's URL, after redirects. Inline source resolves against the page. The `asset-base` attribute overrides both.
+- `mountPlayer(el, source, { assetBase })` and the markdown-it option `assetBase` set the base. A custom `resolveAsset(src) => { href }` replaces it.
+- The page trusts these images. Lint cannot see them. When one fails to load, its placeholder appears and the element dispatches a `scrawl-asset-error` event with `{ src, href }`.
+
+### Screens in step
+
+Stack one image per screen at the same position, and swap them with `show` and `hide`:
+
+```
+zone phone "Wallet" at 40,0
+  image form "Deposit form" src="screens/form.png" at 0,0 size 12x24
+  image done "Deposit done" src="screens/done.png" at 0,0 size 12x24
+
+step "Deposit" 1.6s
+  show form
+  focus user portal
+step "Done" 1.6s
+  hide form
+  show done
+  focus portal token
+```
+
+- Images switch instantly at step boundaries. They never fade, and they never ghost under `reveal ghost`. Two stacked screens are therefore never visible together.
+- Lint skips `overlap` for two images that are never visible in the same step. Every other overlap still warns.
+- `show` in a step also keeps the image at full strength when the step uses `focus`. Show each step's screen in that step.
+- Every output follows the same timeline: the animated SVG, GIF frames, the `--player` SVG, and `<scrawl-diagram controls>`. Prev and Next step the screen with the diagram. The final view shows the last screen.
+
+### Images in exports
+
+- **Excalidraw:** images that the final view shows become image elements, with their bytes in `files`. The other images are left out, with a warning, and so are their edges. `scrawl import` moves only the nodes that the scene holds. `fit=cover` becomes `contain`. Without embedded bytes (no file resolver), images become labelled boxes.
+- **Mermaid:** each image becomes a box with its alt text, with a warning.
+
 ## Animation
 
 Steps run in order. Each step is one state of the diagram. A step needs at least 0.2 s.
@@ -214,8 +275,10 @@ step "Deposit" 2.4s
 | `scrawl import f.scrawl --from x.excalidraw [--write]` | Writes moved node positions back as `at` lines, parents first, snapped to half grid units. |
 | `scrawl describe f.scrawl` | The plain-text description that screen readers get. |
 
+Every command takes `--asset-root DIR`. Image files must lie inside it. The default is the folder of the `.scrawl` file.
+
 The linter reports these codes:
 
-- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope` and `rel-cycle`.
-- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `text-overflow`, `contrast`, `double-placement`, `sequence-place` and `empty-sequence`.
-- **Info:** `crossing`, `a11y-title` and `a11y-desc`.
+- **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type` and `image-too-large`.
+- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `text-overflow`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
+- **Info:** `crossing`, `a11y-title`, `a11y-desc` and `image-class`.

@@ -52,6 +52,24 @@ Run `scrawl render FILE` for an animated SVG, and `scrawl gif FILE` for a GIF. T
 
 Name parallel edges (`retry: a -> b`) before you refer to them in steps. Lint warns about unnamed ones.
 
+## Show app screens in step
+
+To show the app screen that matches each step, put one `image` per screen in a zone, all at the same position:
+
+```
+zone phone "Wallet" at 40,0
+  image form "Deposit form: 250 USDC" src="screens/form.png" at 0,0 size 12x24
+  image done "Done: 250 USDC private" src="screens/done.png" at 0,0 size 12x24
+```
+
+1. Write alt text for each image. It goes into the SVG description.
+2. Give each image `size WxH`. Keep the screenshot's aspect ratio, or the picture gets margins.
+3. In each step, `show` that step's screen and `hide` the one before it.
+4. Run `scrawl lint FILE`. An `image-missing` or `image-src` error names the file. Paths are relative to the `.scrawl` file. If the images sit outside its folder, add `--asset-root` with a folder that holds both.
+5. Run `scrawl png FILE --time S` at a few step times, and look at each screen.
+
+Use PNG or JPEG screenshots under 1 MB. Do not use real user data in a screenshot: every output embeds it.
+
 ## Use it from code
 
 ```js

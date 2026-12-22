@@ -16,6 +16,10 @@ executor -> recipient "per user payload" .green
 
 ![Oxide escrow](examples/out/oxide-escrow.png)
 
+Image nodes put app screens beside a diagram. Steps swap the screen in lock step with the diagram, in every output:
+
+![Oxide deposit with wallet screens](examples/out/oxide-deposit-screens.gif)
+
 ## Install
 
 ```sh
@@ -61,6 +65,8 @@ await renderPng(source, { scale: 2 });         // Buffer
 await renderGif(source, "out.gif", { fps: 12 });
 renderSvg(source).svg;                         // SVG with Virgil embedded
 ```
+
+Image files resolve against `baseDir` (default: the current folder) and must lie inside `assetRoot` (default: `baseDir`). Pass both when the diagram is not in the current folder, for example `{ baseDir: "docs/diagrams", assetRoot: "docs" }`. The CLI uses the `.scrawl` file's folder.
 
 ### Markdown: VitePress or any markdown-it pipeline
 
@@ -136,6 +142,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 - **A separate layout layer.** An optional `place` block holds positions keyed by ID. `scrawl move` and GUI drags change one line there.
 - **Excalidraw look.** roughjs strokes, the Virgil font, the open-color palette, zones, notes, legends and sequence lifelines. A legend can derive its entries from styles tagged `legend="..."`. `look clean` and `font sans` give a plain style.
 - **Determinism.** Each element's stroke seed is `hash(id)`. The same source gives the same bytes.
+- **Images.** `image ID "alt" src="screen.png" size WxH` places a PNG or JPEG like any node. Node and the CLI embed it with its metadata removed. Steps swap stacked screens instantly, so a screen beside the diagram follows each step.
 - **Animation.** `step` blocks show, hide, focus, flash (in any colour), restyle (`set`), move tokens along edges, and caption. `reveal ghost` keeps future elements faint. One timeline drives the SMIL SVG and the GIF frames. Every animated diagram also has a final view, which static SVG and PNG export show.
 - **Lint.** It reports overlaps, edges through nodes, crossings, label collisions, text overflow, low contrast, and a missing title or description.
 
@@ -143,7 +150,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 ```sh
 npm install
-npm test              # 66 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 93 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/
@@ -156,7 +163,7 @@ npm run site          # the demo page in site/dist/
 | `docs/AGENT-GUIDE.md` | How agents should write, check and edit diagrams. |
 | `docs/RESEARCH.md` | Tool survey, practitioner research and the design decision. |
 | `src/` | Parser, layout, renderer, animation, lint, edits, CLI, Node export, markdown-it plugin and custom element. |
-| `examples/` | Five Oxide diagrams. Their outputs are in `examples/out/`. |
+| `examples/` | Six Oxide diagrams. Their outputs are in `examples/out/`. `examples/screens/` holds placeholder wallet screens, drawn by `scripts/make-screens.ts`. |
 | `examples/compare/` | Oxide's own Excalidraw flows-of-funds diagram and a Mermaid version, for comparison. |
 
 ## Limits
@@ -165,7 +172,7 @@ npm run site          # the demo page in site/dist/
 - Edges route around obstacles only with `route=avoid` or `routing avoid`, an orthogonal router after libavoid's approach. The default straight routes can still cross nodes. The linter reports each clash.
 - The router does not minimise crossings between edges, and dense fan-ins share one channel.
 - Relative placement works only between siblings in the same zone.
-- Scrawl has no images, icons, free-hand paths or rich text.
+- Images must be static PNG or JPEG files next to the diagram. Scrawl has no icons, free-hand paths or rich text.
 - Nodes cannot move or morph between animation steps.
 
 ## Licence
