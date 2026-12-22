@@ -231,9 +231,10 @@ step "y" 1s
     const { scene, warnings } = x1;
     const img = scene.elements.filter((e) => e.type === "image");
     assert.deepEqual(img.map((e) => e.id), ["s2"]);
-    assert.deepEqual(Object.keys(scene.files), ["scrawl-img-1"]);
-    assert.equal(scene.files["scrawl-img-1"].mimeType, "image/png");
-    assert.equal(img[0].fileId, "scrawl-img-1");
+    const fid = img[0].fileId as string;
+    assert.match(fid, /^scrawl-[a-z0-9]+$/);
+    assert.deepEqual(Object.keys(scene.files), [fid]);
+    assert.equal(scene.files[fid].mimeType, "image/png");
     assert.deepEqual([img[0].width, img[0].height], [40, 80], "contain: the element matches the picture's aspect");
     assert.ok(!scene.elements.some((e) => e.customData && (e.customData as { scrawlId: string }).scrawlId === "a->s1"));
     assert.ok(scene.elements.some((e) => e.id === "e-a-_s2"));
@@ -363,5 +364,20 @@ test("CLI export refuses sources with image errors unless --allow-errors; --stri
       assert.equal(cli("export", f, "--to", "excalidraw", "--allow-errors", "--strict").code, 1, `${name}: --strict fails on the lost image`);
       assert.equal(cli("export", f, "--to", "excalidraw", "--strict").code, 1, `${name}: --strict alone still refuses`);
     }
+  } finally { s.done(); }
+});
+
+test("Excalidraw file ids come from the image, so two scenes never share one for different images", () => {
+  const s = sandbox();
+  try {
+    writeFileSync(join(s.diagrams, "red.png"), png(2, 2, [255, 0, 0]));
+    writeFileSync(join(s.diagrams, "blue.png"), png(2, 2, [0, 0, 255]));
+    const scene = (src: string) => {
+      const c = compile(`image a "A" src="${src}" size 4x4`, { mode: "static", resolveAsset: fileAssetResolver({ baseDir: s.diagrams }) });
+      return toExcalidraw(c.layout, { assets: c.assets }).scene;
+    };
+    const idOf = (x: ReturnType<typeof scene>) => Object.keys(x.files)[0];
+    assert.notEqual(idOf(scene("red.png")), idOf(scene("blue.png")));
+    assert.equal(idOf(scene("red.png")), idOf(scene("red.png")), "the same image gets the same id");
   } finally { s.done(); }
 });

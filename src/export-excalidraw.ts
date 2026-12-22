@@ -82,7 +82,11 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
       }
       let fid = fileIds.get(href);
       if (!fid) {
-        fid = `scrawl-img-${fileIds.size + 1}`;
+        // From the content, so two exported scenes never share an id for different images.
+        // A hash collision inside one scene gets a suffix.
+        const base = `scrawl-${hash(href).toString(36)}`;
+        fid = base;
+        for (let k = 2; files[fid] && files[fid].dataURL !== href; k++) fid = `${base}-${k}`;
         fileIds.set(href, fid);
         files[fid] = { id: fid, mimeType: href.slice(5, href.indexOf(";")), dataURL: href, created: UPDATED, lastRetrieved: UPDATED };
       }
