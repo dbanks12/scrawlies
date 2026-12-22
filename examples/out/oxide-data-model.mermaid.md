@@ -39,7 +39,7 @@ flowchart LR
   projector -->|"writes"| core
   outbox -->|"claims"| notifier
   core -->|"events"| outbox
-  queues ~~~ audit
+  core ~~~ audit
   outbox ~~~ inbox
   style watcher fill:#ffffff,stroke:#1e1e1e
   style projector fill:#ffffff,stroke:#1e1e1e

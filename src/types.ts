@@ -34,6 +34,7 @@ export interface NodeDecl {
   autonumber?: boolean;     // sequence: number its messages in source order
   fields?: FieldDecl[];     // table: one row per field
   more?: number;            // table: a muted "+N more" row
+  moreLabel?: string;       // table: "+N more (label)"
   slots?: SlotDecl[];       // queue: slot lines (empty = `slots=N` or the default)
 }
 

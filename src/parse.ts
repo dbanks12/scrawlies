@@ -200,9 +200,12 @@ export function parse(src: string): Doc {
       const t = doc.nodes.get(ctx.id!)!;
       if (head === "more") {
         const k = num(toks[1]?.v ?? "");
-        if (k === undefined || k < 1 || !Number.isInteger(k) || toks.length > 2) { err("syntax", "write `more N` with a whole number N >= 1"); return; }
+        const label = toks[2];
+        if (k === undefined || k < 1 || !Number.isInteger(k) || toks.length > 3 || (label && (!label.quoted || label.key !== undefined))) { err("syntax", 'write `more N` or `more N "label"` with a whole number N >= 1'); return; }
         if (t.more !== undefined) err("syntax", `table "${t.id}" already has a more row`);
-        t.more = k; return;
+        t.more = k;
+        if (label) t.moreLabel = label.v;
+        return;
       }
       if (toks[0].quoted || !ID_RE.test(head)) { err("syntax", 'table fields look like `name [pk] [fk] [unique] [key=blue|key=open] ["note"]`'); return; }
       if (t.fields!.some((f) => f.name === head)) { err("duplicate-field", `table "${t.id}" already has a field "${head}"`, [t.id]); return; }
@@ -470,7 +473,7 @@ function checkRefs(doc: Doc) {
       if (field !== undefined) {
         if (n.shape !== "table") d.push({ severity: "error", code: "unknown-field", line: e.line, message: `edge ${e.id}: "${end}.${field}": unknown side "${field}" (use top, bottom, left, right; fields exist only on tables)`, ids: [end] });
         else if (!n.fields!.some((f) => f.name === field)) d.push({ severity: "error", code: "unknown-field", line: e.line, message: `edge ${e.id}: table "${end}" has no field "${field}"`, ids: [end] });
-        else if (side === "top" || side === "bottom") d.push({ severity: "error", code: "field-side", line: e.line, message: `edge ${e.id}: a field port leaves by the left or right side, not ${side}`, ids: [end] });
+        else if (side === "top" || side === "bottom") d.push({ severity: "info", code: "field-side", line: e.line, message: `edge ${e.id}: "${end}.${field}.${side}" uses the table's ${side} side, so only the key colour ties the edge to the ${field} row (exports show a plain table edge)`, ids: [end] });
       } else if (side && n.fields?.some((f) => SIDES[f.name] === side)) {
         const f = n.fields.find((x) => SIDES[x.name] === side)!;
         d.push({ severity: "warning", code: "field-shadowed", line: e.line, message: `edge ${e.id}: "${end}.${f.name}" means the ${side} side; for the field write "${end}.${f.name}.left" or ".right"`, ids: [end] });

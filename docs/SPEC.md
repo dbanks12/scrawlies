@@ -169,7 +169,7 @@ table vaults "vaults" [.class ...] [sub="caption"] [placement] [size WxH]
   id pk key=purple
   holder_id fk key=orange "-> holders"
   amount "u128"
-  more 7
+  more 7 "payout settings"
 ```
 
 - **Header:** the label, or the ID. A divider separates it from the rows.
@@ -177,8 +177,8 @@ table vaults "vaults" [.class ...] [sub="caption"] [placement] [size WxH]
 - **Tags:** `pk`, `fk` and `unique` draw as small muted `PK`, `FK` and `UQ` after the name.
 - **Key markers:** `key=COLOUR` (palette name or colour) draws a filled dot before the name. Give one value the same colour in every table. `key=open` draws an empty circle, for a key that nothing in the diagram references.
 - **Note:** a quoted string after the field draws muted, for a type or a comment.
-- **`more N`:** a muted "+N more" row, after the last field. Collapsing is up to the author.
-- **Caption:** `sub="..."` draws one muted row under the header. A table with no fields and a caption is a stub or a collapsed table.
+- **`more N ["label"]`:** a muted "+N more" or "+N more (label)" row, after the last field. Collapsing is up to the author.
+- **Caption:** `sub="..."` draws muted rows under the header, word-wrapped to the width of the other rows, so a caption never widens the table. A table with no fields wraps its caption to at least 160 px. A table with no fields and a caption is a stub or a collapsed table.
 - **Size:** a table sizes itself to its rows. `size` and `w=` set the width. A table never clips its rows: a height smaller than the rows need grows, and lint reports `text-overflow` with the requested and the drawn height.
 
 ### Field ports
@@ -189,14 +189,19 @@ cards.replaces_id --> cards.id.left "nullable"
 ```
 
 - **Endpoint forms:** `node`, `node.side`, `table.field`, and `table.field.side`. Fields are checked after the whole file is read, so a table can come after the edge.
-- **Geometry:** a field end leaves or enters at its row's centre, on the left or right side. `top` and `bottom` are errors (`field-side`). Without a side, the end faces the other end. When the two boxes overlap horizontally, both ends use the right side, so the edge loops out and back.
+- **Geometry:** a field end leaves or enters at its row's centre, on the left or right side. Without a side, the end faces the other end.
+- **Top and bottom:** `t.field.top` and `t.field.bottom` use the table's top or bottom side as an ordinary side port, spread with the table's other ports on that side. The edge keeps the field's colour and elbow routing, but only the colour ties it to the row. Lint notes this as `field-side` (info), and exports show a plain table edge. When the two boxes overlap horizontally, both ends use the right side, so the edge loops out and back.
 - **Side words:** `t.top` always means the top side. A field named `top`, `bottom`, `left`, `right`, `n`, `s`, `w` or `e` is reachable as `t.top.left` or `t.top.right`. Lint warns `field-shadowed` on the bare form.
 - **Shared rows:** ends on the same row and side spread 5 px apart, ordered by the far end's y. The spacing shrinks to stay inside the row. More than three ends on one row and side is a `port-crowded` warning. Point some at the table itself (`-> programs`), which enters at the header or side like any node.
 - **Bundles:** to draw many FKs into one table as a bundle, point them all at its key row (`-> programs.id`).
 - **Defaults:** an edge with a field end routes `elbow`, and the FROM field's `key=COLOUR` colours the line and arrowhead. Precedence, highest first: the edge's props, its classes, the `edges` style, these field defaults, then the header (`routing avoid`). `key=open` gives no colour.
 - **Self references:** both ends on one side loop out from that side. Ends on opposite sides go round below the table.
-- **Mutual references:** elbow field edges without `via` spread their middle legs 10 px apart, so `a.b_id -> b.id` and `b.a_id -> a.id` do not share a line. Lint reports `edge-overlap` for any collinear overlap that remains.
+- **Lanes:** elbow field edges without `via`, and every `route=avoid` edge, get lanes. Their middle legs move in 10 px steps (up to 120 px) when the leg, or a fixed first or last leg next to it, lies on another edge. A move must keep the leg and its neighbours clear of every node and every other edge, and must not reverse a neighbour. So mutual references (`a.b_id -> b.id` and `b.a_id -> a.id`) and edges in a shared corridor do not share a line. Legs of `via` routes never move. Lint reports `edge-overlap` for any overlap that remains.
 - **Edges to zones:** an edge can end on a zone (`svc -> core "writes"`), from a field or from a node.
+
+### Zone captions
+
+`zone core "Core" sub="..."` draws a muted caption under the zone title. It wraps to the zone's content width and adds height, never width. The children's frame starts below it. A single word wider than the content widens the zone, and lint reports `text-overflow`.
 
 ### Queues
 

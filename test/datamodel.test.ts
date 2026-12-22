@@ -36,7 +36,7 @@ test("field endpoints resolve after parsing, and bad ones are errors", () => {
   assert.deepEqual(codes(`b.a_id -> a.id\n${TWO}`), []);
   assert.ok(codes(`${TWO}\na.nope -> b.id`).includes("unknown-field"));
   assert.ok(codes(`box x\nbox y\nx.nope -> y`).includes("unknown-field"));
-  assert.ok(codes(`${TWO}\na.b_id.top -> b.id`).includes("field-side"));
+  assert.equal(compile(`${TWO}\na.b_id.top -> b.id`).diags.find((d) => d.code === "field-side")?.severity, "info");
   const e = compile(`${TWO}\na.b_id.left -> b.id.right`).doc.edges[0];
   assert.deepEqual([e.fromField, e.fromSide, e.toField, e.toSide], ["b_id", "left", "id", "right"]);
 });
@@ -196,4 +196,88 @@ test("tables and queues render deterministically", () => {
   assert.equal(compile(src).svg, one);
   assert.match(one, /b_id/);
   assert.match(one, /<circle [^>]*fill="#2f9e44"/);
+});
+
+// ---- scrawl-port reports #11-#14 ------------------------------------------------------------
+
+test("#13: more N \"label\" draws the label, sizes for it, formats and exports", () => {
+  const src = `table t\n  id pk\n  more 6 "payout settings"`;
+  const c = compile(src);
+  assert.match(c.svg, /\+6 more \(payout settings\)/);
+  assert.ok(c.layout.nodes.get("t")!.box.w > compile(`table t\n  id pk\n  more 6`).layout.nodes.get("t")!.box.w);
+  assert.ok(codes(`table t w=3\n  id\n  more 6 "payout settings"`).includes("text-overflow"));
+  assert.equal(format(`table t\n    more   6   "payout settings"`), `table t\n  more 6 "payout settings"\n`);
+  assert.match(toMermaid(c.doc).diagrams[0], /\+6 more \(payout settings\)/);
+  assert.ok(JSON.stringify(toExcalidraw(c.layout).scene).includes("+6 more (payout settings)"));
+  for (const bad of [`table t\n  more 6 label`, `table t\n  more 6 "a" "b"`, `table t\n  more 6 x="a"`]) assert.ok(codes(bad).includes("syntax"), bad);
+});
+
+const CAP = "Attempts commit before broadcast. Observations are final when checkpoint_id and projected_at are set.";
+test("#14: zone captions wrap to the content width, draw, and never widen the zone", () => {
+  const plain = compile(`zone z "Z"\n  box a\n  box b right-of a`), cap = compile(`zone z "Z" sub="${CAP}"\n  box a\n  box b right-of a`);
+  const z0 = plain.layout.nodes.get("z")!, z1 = cap.layout.nodes.get("z")!;
+  assert.equal(z1.box.w, z0.box.w);
+  assert.ok(z1.box.h > z0.box.h && z1.caption!.length > 1);
+  for (const line of z1.caption!) assert.ok(cap.svg.includes(line.replace(/&/g, "&amp;")), line);
+  // pinned children keep their coordinates relative to the content corner, which moves down
+  const pa = compile(`zone z "Z" sub="${CAP}" at 0,0\n  box a at 2,1`), pb = compile(`zone z "Z" at 0,0\n  box a at 2,1`);
+  assert.equal(pa.layout.nodes.get("a")!.box.x, pb.layout.nodes.get("a")!.box.x);
+  assert.ok(pa.layout.nodes.get("a")!.box.y > pb.layout.nodes.get("a")!.box.y);
+  // a fixed-width zone wraps to that width
+  const fw = compile(`zone z "Z" sub="${CAP}" size 30x6\n  box a`).layout.nodes.get("z")!;
+  assert.equal(fw.box.w, 600); assert.equal(fw.captionW, 560);
+  // a single word longer than the content width widens the zone, and lint says so
+  const long = compile(`zone z "Z" sub="a_really_very_extremely_long_identifier_name_here"\n  box a`);
+  assert.ok(long.diags.some((d) => d.code === "text-overflow" && /caption of zone "z"/.test(d.message)));
+  assert.ok(!cap.diags.some((d) => d.code === "text-overflow"));
+});
+
+test("#14: table captions wrap to the other rows, with 160px for stubs", () => {
+  const t = compile(`table t "t" sub="${CAP}"\n  a_reasonably_long_field_name fk`).layout.nodes.get("t")!;
+  const bare = compile(`table t "t"\n  a_reasonably_long_field_name fk`).layout.nodes.get("t")!;
+  assert.equal(t.box.w, bare.box.w);
+  const m = tableMetrics(t.decl, t.style);
+  assert.ok(m.caption.length > 1);
+  const stub = compile(`table s "s" sub="${CAP}"`);
+  const sm = tableMetrics(stub.layout.nodes.get("s")!.decl, stub.layout.nodes.get("s")!.style);
+  assert.equal(sm.captionW, 150);
+  for (const line of sm.caption) assert.ok(stub.svg.includes(line), line);
+});
+
+test("#12: a field end may use the table's top or bottom side", () => {
+  const src = `table a at 0,0\n  id pk\n  b_id fk key=green\ntable b at 0,14\n  id pk key=green\na.b_id.bottom -> b.id.top`;
+  const c = compile(src), e = edge(c.layout, "a->b"), A = c.layout.nodes.get("a")!.box, B = c.layout.nodes.get("b")!.box;
+  assert.deepEqual([e.fromSide, e.toSide], ["bottom", "top"]);
+  assert.ok(e.pts[0][1] > A.y + A.h && e.pts.at(-1)![1] < B.y);
+  assert.equal(e.style.stroke, PALETTE.green[0]);
+  assert.deepEqual(c.diags.filter((d) => d.severity !== "info").map((d) => d.code), []);
+  // five field ends on one top side spread like side ports, and are not "crowded rows"
+  const many = compile(`table hub at 10,20\n  id pk\n${[0, 1, 2, 3, 4].map((i) => `table s${i} at ${i * 9},0\n  hub_id fk`).join("\n")}\n${[0, 1, 2, 3, 4].map((i) => `s${i}.hub_id.bottom -> hub.id.top`).join("\n")}`);
+  const xs = many.layout.edges.map((x) => Math.round(x.pts.at(-1)![0]));
+  assert.equal(new Set(xs).size, 5);
+  assert.ok(!many.diags.some((d) => d.code === "port-crowded"));
+  // a field named like a side, on a top/bottom side
+  const named = compile(`table t at 0,0\n  top\ntable u at 0,10\n  id\nt.top.bottom -> u.id.top`).doc.edges[0];
+  assert.deepEqual([named.fromField, named.fromSide], ["top", "bottom"]);
+});
+
+test("#11: legs sharing a corridor move into free lanes, clear of tables, deterministically", () => {
+  // six tables on the left reference two tables on the right through one gap column
+  const left = [0, 1, 2, 3, 4, 5].map((i) => `table l${i} at 0,${i * 5}\n  id pk\n  r_id fk key=blue\n  q_id fk key=red`).join("\n");
+  const src = `${left}\ntable r at 24,4\n  id pk key=blue\ntable q at 24,16\n  id pk key=red\n${[0, 1, 2, 3, 4, 5].map((i) => `l${i}.r_id -> r.id\nl${i}.q_id -> q.id`).join("\n")}`;
+  const c = compile(src);
+  const kinds = (d: typeof c.diags) => d.map((x) => x.code);
+  assert.ok(!kinds(c.diags).includes("edge-overlap"), JSON.stringify(c.diags.filter((d) => d.code === "edge-overlap")));
+  assert.ok(!kinds(c.diags).includes("edge-through-node"));
+  assert.ok(!kinds(c.diags).includes("edge-backtrack"));
+  assert.equal(compile(src).svg, c.svg);
+  // the same corridor with route=avoid
+  const av = compile("routing avoid\n" + src.replace(/(l\d\.\w+ -> \w+\.id)/g, "$1 route=avoid"));
+  assert.ok(!kinds(av.diags).includes("edge-overlap"));
+});
+
+test("#11: an overlap the lanes cannot fix is still reported", () => {
+  // two fixed stubs on the same row height, running toward each other with via points on both
+  const src = `table a at 0,0\n  id pk\n  x fk\ntable b at 20,0\n  id pk\n  y fk\ntable c at 10,12\n  id pk\na.x -> c.id route=elbow via 15,1.75 15,13.25\nb.y -> c.id.left route=elbow via 5,1.75 5,13.25`;
+  assert.ok(codes(src).includes("edge-overlap"));
 });

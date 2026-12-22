@@ -127,6 +127,20 @@ export function resolveStyle(doc: Doc, shape: string, classes: string[], props: 
 }
 
 /** Text width in px for a font and size. Hand widths come from Virgil's own metrics. */
+/** Greedy word wrap to `maxW` px. "\n" always breaks. A word wider than maxW gets its own line. */
+export function wrapText(text: string, font: Style["font"], size: number, maxW: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split("\n")) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && textWidth(next, font, size) > maxW) { out.push(line); line = word; } else line = next;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 export function textWidth(text: string, font: Style["font"], size: number): number {
   let w = 0;
   for (const ch of text) {

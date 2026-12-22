@@ -2,7 +2,7 @@
 // so an agent can fix the exact statement.
 import type { AssetResult, Diag, Doc, Rect } from "./types.ts";
 import { timeline } from "./anim.ts";
-import { queueMetrics, tableMetrics, type Layout, type LEdge, type LNode, type P } from "./layout.ts";
+import { ZONE_CAPTION, queueMetrics, tableMetrics, type Layout, type LEdge, type LNode, type P } from "./layout.ts";
 import { contrast, isColour, lineHeight, PALETTE, textWidth } from "./style.ts";
 import { backtracks } from "./route.ts";
 
@@ -166,10 +166,15 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
     const c = contrast(s.color, bg);
     if (c !== undefined && c < 4.5) w("contrast", n.decl.line, `text in ${nm(n)} has contrast ${c.toFixed(1)}:1 (want 4.5:1)`, [n.id]);
   }
+  // zone captions wrap to the content width; a word longer than that width widens the zone
+  for (const z of zones) if (z.caption && z.captionW !== undefined) {
+    const long = z.caption.find((l) => textWidth(l, z.style.font, ZONE_CAPTION) > z.captionW! + 0.5);
+    if (long) w("text-overflow", z.decl.line, `caption of ${nm(z)} has "${long}", wider than its ${Math.round(z.captionW)}px content; the zone grows to fit`, [z.id]);
+  }
   // field ports: many edges on one row and side squeeze together
   const rowUse = new Map<string, LEdge[]>();
   for (const e of lay.edges) for (const [node, field, side] of [[e.decl.from, e.decl.fromField, e.fromSide], [e.decl.to, e.decl.toField, e.toSide]] as const)
-    if (field) { const k = `${node}.${field}|${side}`; rowUse.set(k, [...(rowUse.get(k) ?? []), e]); }
+    if (field && (side === "left" || side === "right")) { const k = `${node}.${field}|${side}`; rowUse.set(k, [...(rowUse.get(k) ?? []), e]); }
   for (const [k, es] of rowUse) if (es.length > 3) {
     const [ref, side] = k.split("|");
     w("port-crowded", es[es.length - 1].decl.line, `${es.length} edges meet ${ref} on its ${side} side; point some at the table itself (header) or route some by the other side`, [ref.split(".")[0]]);

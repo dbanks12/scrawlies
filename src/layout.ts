@@ -1,8 +1,8 @@
 // Layout: sizes, mixed pinned/relative/auto placement per container, sequence blocks,
 // port assignment and edge routing. Deterministic: depends only on the parsed document.
 import type { Diag, Doc, EdgeDecl, FieldDecl, NodeDecl, Rect, Side, SlotDecl } from "./types.ts";
-import { colour, lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
-import { avoidRoute, nudge, orthoRoute } from "./route.ts";
+import { colour, lineHeight, resolveStyle, textWidth, wrapText, type Style } from "./style.ts";
+import { avoidRoute, nudge, orthoRoute, resolveLanes } from "./route.ts";
 import { edgeLabel } from "./parse.ts";
 
 export type P = [number, number];
@@ -10,6 +10,8 @@ export interface LNode {
   id: string; decl: NodeDecl; style: Style; box: Rect; lines: string[]; depth: number;
   frame: P;              // absolute position of this container's child frame origin
   shift: P;              // box corner minus the point that `at X,Y` names (zones with negative children)
+  caption?: string[];    // zones: the `sub` caption, wrapped to the content width
+  captionW?: number;     // zones: the width the caption was wrapped to
 }
 export interface LLabel extends Rect { lines: string[] }
 export interface LEdge { id: string; decl: EdgeDecl; style: Style; pts: P[]; label?: LLabel; headStart: boolean; headEnd: boolean; fromSide: Side; toSide: Side }
@@ -17,26 +19,32 @@ export interface Layout { doc: Doc; nodes: Map<string, LNode>; edges: LEdge[]; x
 
 export const PAD = 20;
 const MARGIN = 30;
-const zoneTitleH = (n: NodeDecl) => (n.label ? lineHeight(18) + 8 : 0);
+export const ZONE_CAPTION = 13;
+export const zoneTitleH = (n: NodeDecl) => (n.label ? lineHeight(18) + 8 : 0);
 const LEGEND_ROW = 28;
 
 function snap(v: number, q: number) { return Math.ceil(v / q - 1e-9) * q; }
 
 // ---- tables and queues: compact rows in monospace ----------------------------------
 export const TAG_TEXT: Record<string, string> = { pk: "PK", fk: "FK", unique: "UQ" };
+/** The text of a table's "+N more" row, or undefined. */
+export const moreText = (n: NodeDecl) => (n.more ? `+${n.more} more${n.moreLabel ? ` (${n.moreLabel})` : ""}` : undefined);
 /** Sizes shared by layout, render and lint. Rows: the caption (`sub`), then fields, then "+N more". */
 export function tableMetrics(n: NodeDecl, s: Style) {
   const headSize = Math.round(s.fontsize * 0.88), rowSize = Math.round(s.fontsize * 0.76), tagSize = Math.round(rowSize * 0.8);
   const headH = Math.round(headSize * 1.6) + 4, rowH = Math.round(rowSize * 1.55);
   const fields = n.fields ?? [];
-  const caption = s.sub ? s.sub.split("\n") : [];
   const rowW = (f: FieldDecl) => 22 + textWidth(f.name, "mono", rowSize)
     + (f.tags.length ? 6 + textWidth(f.tags.map((t) => TAG_TEXT[t]).join(" "), "mono", tagSize) : 0)
     + (f.note ? 12 + textWidth(f.note, "mono", tagSize) : 0);
-  const widths = [textWidth(n.label ?? n.id, "mono", headSize) + 12, ...fields.map(rowW), ...caption.map((l) => 10 + textWidth(l, "mono", tagSize)),
-    n.more ? 10 + textWidth(`+${n.more} more`, "mono", tagSize) : 0];
+  const base = [textWidth(n.label ?? n.id, "mono", headSize) + 12, ...fields.map(rowW), n.more ? 10 + textWidth(moreText(n)!, "mono", tagSize) : 0];
+  // the caption wraps to the other rows' width, so it never widens the table; a table with no
+  // fields wraps to at least 160px, so a stub's caption is not one word per line
+  const captionW = Math.max(fields.length || n.more ? 0 : 160, ...base) - 10;
+  const caption = s.sub ? wrapText(s.sub, "mono", tagSize, captionW) : [];
+  const widths = [...base, ...caption.map((l) => 10 + textWidth(l, "mono", tagSize))];
   const rows = caption.length + fields.length + (n.more ? 1 : 0);
-  return { headSize, rowSize, tagSize, headH, rowH, caption, contentW: Math.max(...widths) + 12, contentH: headH + rows * rowH + (rows ? 6 : 0) };
+  return { headSize, rowSize, tagSize, headH, rowH, caption, captionW, contentW: Math.max(...widths) + 12, contentH: headH + rows * rowH + (rows ? 6 : 0) };
 }
 /** Centre y of a field's row, relative to the table's top. */
 export function fieldRowY(n: NodeDecl, s: Style, field: string): number {
@@ -115,12 +123,22 @@ export function layout(doc: Doc): Layout {
     const ln = nodes.get(id)!, n = ln.decl;
     if (n.shape === "zone") {
       const bb = placeChildren(n.children, id);
-      // content corner sits on the grid: PAD on the sides, title + PAD (rounded up to the grid) on top
-      const top = snap(PAD + zoneTitleH(n), grid);
       const minX = Math.min(0, bb.x), minY = Math.min(0, bb.y);
-      let w = Math.max(bb.x + bb.w, 0) - minX + 2 * PAD, h = Math.max(bb.y + bb.h, 0) - minY + PAD + top;
+      let w = Math.max(bb.x + bb.w, 0) - minX + 2 * PAD;
       if (n.label) w = Math.max(w, textWidth(n.label, ln.style.font, ln.style.fontsize) + 2 * PAD);
-      if (n.size) { w = Math.max(w, n.size.w * grid); h = Math.max(h, n.size.h * grid); }
+      if (n.size) w = Math.max(w, n.size.w * grid);
+      // the caption wraps to the content width; only a single long word widens the zone
+      let capH = 0;
+      if (ln.style.sub) {
+        ln.captionW = w - 2 * PAD;
+        ln.caption = wrapText(ln.style.sub, ln.style.font, ZONE_CAPTION, ln.captionW);
+        w = Math.max(w, ...ln.caption.map((l) => textWidth(l, ln.style.font, ZONE_CAPTION) + 2 * PAD));
+        capH = ln.caption.length * lineHeight(ZONE_CAPTION) + 4;
+      }
+      // content corner sits on the grid: PAD on the sides, title, caption and PAD (rounded up to the grid) on top
+      const top = snap(PAD + zoneTitleH(n) + capH, grid);
+      let h = Math.max(bb.y + bb.h, 0) - minY + PAD + top;
+      if (n.size) h = Math.max(h, n.size.h * grid);
       // One frame rule: children are relative to the zone's content corner. Children at negative
       // coordinates grow the box outward; they never move the corner, so pinned siblings stay put.
       frameOff.set(id, [PAD - minX, top - minY]);
@@ -432,14 +450,17 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
     // ends use the right side so the edge loops out and back instead of doubling back
     const facing = (me: Rect, other: Rect): Side => (other.x >= me.x + me.w ? "right" : other.x + other.w <= me.x ? "left" : "right");
     const viaRect = (p?: { x: number; y: number }) => (p ? { x: p.x * grid + shift[0], y: p.y * grid + shift[1], w: 0, h: 0 } : undefined);
-    if (e.fromField && !self) s[0] = e.fromSide === "left" || e.fromSide === "right" ? e.fromSide : facing(a, viaRect(firstVia) ?? b);
-    if (e.toField && !self) s[1] = e.toSide === "left" || e.toSide === "right" ? e.toSide : facing(b, viaRect(lastVia) ?? a);
-    if (self && e.fromField && e.fromSide !== "left") s[0] = "right";
-    if (self && e.toField && e.toSide !== "left") s[1] = "right";
+    // a field end on .top or .bottom is an ordinary side port of the table (it keeps the field's colour)
+    const row0 = !!e.fromField && e.fromSide !== "top" && e.fromSide !== "bottom";
+    const row1 = !!e.toField && e.toSide !== "top" && e.toSide !== "bottom";
+    if (row0 && !self) s[0] = e.fromSide === "left" || e.fromSide === "right" ? e.fromSide : facing(a, viaRect(firstVia) ?? b);
+    if (row1 && !self) s[1] = e.toSide === "left" || e.toSide === "right" ? e.toSide : facing(b, viaRect(lastVia) ?? a);
+    if (self && row0 && e.fromSide !== "left") s[0] = "right";
+    if (self && row1 && e.toSide !== "left") s[1] = "right";
     sides.set(e.id, s);
-    if (e.fromField) fieldEnds.push({ e, which: 0, node: e.from, field: e.fromField, side: s[0], other: ca });
+    if (row0) fieldEnds.push({ e, which: 0, node: e.from, field: e.fromField!, side: s[0], other: ca });
     else ends.push({ e, which: 0, node: e.from, side: s[0], other: ca });
-    if (e.toField) fieldEnds.push({ e, which: 1, node: e.to, field: e.toField, side: s[1], other: cb });
+    if (row1) fieldEnds.push({ e, which: 1, node: e.to, field: e.toField!, side: s[1], other: cb });
     else ends.push({ e, which: 1, node: e.to, side: s[1], other: cb });
   }
   // spread ports along each side, ordered by where the other end sits
@@ -495,7 +516,8 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
   // the shape is not round, and no other port on that side is within 10 px.
   const slidePort = (e: EdgeDecl, which: 0 | 1, p: P, side: Side, w: P): P => {
     const ln = nodes.get(which === 0 ? e.from : e.to)!, b = ln.box;
-    if (ROUND_SHAPES.has(ln.decl.shape) || (which === 0 ? e.fromField : e.toField)) return p;
+    const side0 = which === 0 ? e.fromSide : e.toSide;
+    if (ROUND_SHAPES.has(ln.decl.shape) || ((which === 0 ? e.fromField : e.toField) && side0 !== "top" && side0 !== "bottom")) return p;
     const horiz = side === "top" || side === "bottom";            // the port moves along x
     const k = horiz ? 0 : 1, lo = horiz ? b.x : b.y, len = horiz ? b.w : b.h, want = w[k];
     if (Math.abs(want - p[k]) <= 0.5 || len < 24 || want < lo + 6 || want > lo + len - 6) return p;
@@ -583,6 +605,9 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
   // (a second and third pass separate legs that the first pass moved onto each other)
   const fieldPaths = routed.filter((r) => (r.e.fromField || r.e.toField) && !r.e.via && r.e.from !== r.e.to && r.style.route === "elbow").map((r) => r.pts);
   for (let k = 0; k < 3; k++) nudge(fieldPaths, 10);
+  // then move any middle leg that still lies on another edge into a free lane (report #11)
+  const lanePaths = routed.map((r) => ({ pts: r.pts, movable: avoided.includes(r.pts) || fieldPaths.includes(r.pts) }));
+  if (lanePaths.some((x) => x.movable)) resolveLanes(lanePaths, [...nodes.values()].filter((n) => !["zone", "sequence"].includes(n.decl.shape)).map((n) => n.box), 10);
   const leafBoxes = [...nodes.values()].filter((n) => !["zone", "sequence"].includes(n.decl.shape)).map((n) => n.box);
   const placed: Rect[] = out.flatMap((x) => (x.label ? [x.label] : [])); // sequence labels are fixed
   for (const { e, style, pts, headStart, headEnd, s } of routed) {

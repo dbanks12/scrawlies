@@ -4,7 +4,7 @@ import rough from "roughjs";
 import type { Options } from "roughjs/bin/core.js";
 import type { RoughGenerator } from "roughjs/bin/generator.js";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
-import { PAD, TAG_TEXT, queueMetrics, tableMetrics } from "./layout.ts";
+import { PAD, TAG_TEXT, ZONE_CAPTION, moreText, queueMetrics, tableMetrics, zoneTitleH } from "./layout.ts";
 import { EASE_SPLINE, smil, timeline, tokenAt, valueAt, type Timeline } from "./anim.ts";
 import { colour, fontStack, HIGHLIGHT, INK, lineHeight, restyle, textWidth, type Style } from "./style.ts";
 import { iconPath, RATES } from "./icons.ts";
@@ -199,7 +199,7 @@ function drawTable(lay: Layout, n: LNode): string {
     if (f.note) out += text([f.note], tx, y, mono, m.tagSize, MUTED, "start");
     y += m.rowH;
   }
-  if (decl.more) out += text([`+${decl.more} more`], b.x + 10, y, mono, m.tagSize, MUTED, "start");
+  if (decl.more) out += text([moreText(decl)!], b.x + 10, y, mono, m.tagSize, MUTED, "start");
   return out;
 }
 
@@ -225,6 +225,7 @@ function drawContainer(lay: Layout, n: LNode): string {
   let out = "";
   if (decl.shape !== "sequence" || decl.label) out += sets(gen.rectangle(b.x, b.y, b.w, b.h, roughOpts(lay, n.id, s, { roughness: Math.min(s.rough, 0.6) })), s);
   if (decl.label) out += text([decl.label], b.x + 14, b.y + 6 + lineHeight(18) / 2 + 2, s, s.fontsize, s.color, "start");
+  if (n.caption?.length) out += text(n.caption, b.x + 14, b.y + 8 + zoneTitleH(decl) + (n.caption.length * lineHeight(ZONE_CAPTION)) / 2, s, ZONE_CAPTION, MUTED, "start");
   if (decl.shape === "legend") {
     let y = b.y + (decl.label ? 34 : 14) + 14;
     decl.items!.forEach((it, i) => {

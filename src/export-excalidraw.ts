@@ -121,7 +121,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
       // one bound text block: header, then a line per field (or slot); rows lose their ports
       warnings.add(d.shape === "table" ? "tables become rectangles with their fields as one text block" : "queues become rectangles with their slots as one text block");
       const rows = d.shape === "table"
-        ? [...(s.sub ? s.sub.split("\n") : []), ...(d.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => ({ pk: "PK", fk: "FK", unique: "UQ" })[t])].join(" ")), ...(d.more ? [`+${d.more} more`] : [])]
+        ? [...(s.sub ? s.sub.split("\n") : []), ...(d.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => ({ pk: "PK", fk: "FK", unique: "UQ" })[t])].join(" ")), ...(d.more ? [`+${d.more} more${d.moreLabel ? ` (${d.moreLabel})` : ""}`] : [])]
         : (d.slots ?? []).map((x) => (x.more ? "…" : x.label ?? "·"));
       const t = textEl(`${n.id}-label`, n.id, [d.label ?? d.id, ...rows].join("\n"), b.x + b.w / 2, b.y + b.h / 2, Math.round(s.fontsize * 0.76), s.color, "mono", n.id);
       els.push(t); bind(el, t);

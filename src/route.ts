@@ -219,3 +219,59 @@ export function backtracks(pts: P[]): boolean {
   }
   return false;
 }
+
+/** Move middle legs off other edges' legs (scrawl-port report #11). `paths[i].movable` marks the
+ *  paths whose middle legs may move; every path's legs count as things to avoid. A leg moves when
+ *  it or one of its two neighbouring legs lies on another edge (moving a bend shortens or
+ *  lengthens the fixed first and last legs). It tries shifts of ±gap, ±2gap ... ±12gap, nearest
+ *  first, and takes the first that leaves it and both neighbours clear of every other leg and
+ *  every obstacle, without reversing a neighbour. A leg with
+ *  no such shift stays where it is (lint reports the overlap). Deterministic: legs are visited by
+ *  axis, coordinate, path and index. Points are moved in place. */
+export function resolveLanes(paths: { pts: P[]; movable: boolean }[], obstacles: Rect[], gap = 10): void {
+  const NEAR = 3, MIN_OVERLAP = 8;
+  type Leg = { path: number; i: number };
+  const axisOf = (a: P, b: P): 0 | 1 | -1 => (Math.abs(a[0] - b[0]) < 0.5 ? 0 : Math.abs(a[1] - b[1]) < 0.5 ? 1 : -1); // 0 = vertical
+  // does segment a-b run on top of any other path's segment?
+  const clashes = (path: number, a: P, b: P): boolean => {
+    const ax = axisOf(a, b);
+    if (ax === -1) return false;
+    const k = ax === 0 ? 1 : 0, o = ax === 0 ? 0 : 1; // k: along, o: across
+    const lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]);
+    return paths.some((q, qi) => qi !== path && q.pts.slice(1).some((d, j) => {
+      const c = q.pts[j];
+      if (axisOf(c, d) !== ax || Math.abs(c[o] - a[o]) > NEAR) return false;
+      return Math.min(hi, Math.max(c[k], d[k])) - Math.max(lo, Math.min(c[k], d[k])) > MIN_OVERLAP;
+    }));
+  };
+  const hitsBox = (a: P, b: P) => obstacles.some((r) => {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    return x0 < r.x + r.w - 2 && x1 > r.x + 2 && y0 < r.y + r.h - 2 && y1 > r.y + 2;
+  });
+  const legs: (Leg & { ax: 0 | 1; at: number })[] = [];
+  paths.forEach((p, pi) => {
+    if (!p.movable) return;
+    for (let i = 1; i + 2 < p.pts.length; i++) {
+      const ax = axisOf(p.pts[i], p.pts[i + 1]);
+      if (ax !== -1) legs.push({ path: pi, i, ax, at: ax === 0 ? p.pts[i][0] : p.pts[i][1] });
+    }
+  });
+  legs.sort((a, b) => a.ax - b.ax || a.at - b.at || a.path - b.path || a.i - b.i);
+  for (const L of legs) {
+    const pts = paths[L.path].pts, o = L.ax === 0 ? 0 : 1;
+    const a = pts[L.i], b = pts[L.i + 1], prev = pts[L.i - 1], next = pts[L.i + 2];
+    if (axisOf(a, b) !== L.ax || !(clashes(L.path, a, b) || clashes(L.path, prev, a) || clashes(L.path, b, next))) continue;
+    const sign = (v: number) => (Math.abs(v) < 0.5 ? 0 : Math.sign(v));
+    for (const k of Array.from({ length: 24 }, (_, j) => (j % 2 ? -1 : 1) * (Math.floor(j / 2) + 1))) {
+      const c = a[o] + k * gap;
+      const a2: P = [a[0], a[1]], b2: P = [b[0], b[1]];
+      a2[o] = c; b2[o] = c;
+      // neighbours keep their direction and length > 0
+      if (sign(a2[o] - prev[o]) !== sign(a[o] - prev[o]) || sign(next[o] - b2[o]) !== sign(next[o] - b[o]) || sign(a2[o] - prev[o]) === 0 || sign(next[o] - b2[o]) === 0) continue;
+      if (clashes(L.path, a2, b2) || clashes(L.path, prev, a2) || clashes(L.path, b2, next)) continue;
+      if (hitsBox(a2, b2) || hitsBox(prev, a2) || hitsBox(b2, next)) continue;
+      a[o] = c; b[o] = c;
+      break;
+    }
+  }
+}

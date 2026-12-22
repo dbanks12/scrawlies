@@ -13,7 +13,7 @@ const q = (s: string) => `"${escText(s)}"`;
 const TAGS: Record<string, string> = { pk: "PK", fk: "FK", unique: "UQ" };
 const labelOf = (n: NodeDecl) => {
   const head = (n.label ?? (n.shape === "text" ? "" : n.id)) + (n.props.sub ? "\n" + n.props.sub : "");
-  if (n.shape === "table") return [head, ...(n.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => TAGS[t])].join(" ")), ...(n.more ? [`+${n.more} more`] : [])].join("\n");
+  if (n.shape === "table") return [head, ...(n.fields ?? []).map((f) => [f.name, ...f.tags.map((t) => TAGS[t])].join(" ")), ...(n.more ? [`+${n.more} more${n.moreLabel ? ` (${n.moreLabel})` : ""}`] : [])].join("\n");
   if (n.shape === "queue" && n.slots?.length) return [head, ...n.slots.map((x) => (x.more ? "…" : x.label ?? "·"))].join("\n");
   return head;
 };
