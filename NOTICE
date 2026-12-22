@@ -1,7 +1,7 @@
-Scrawl
+Scrawlies (the Scrawl diagram language)
 Copyright (c) 2026 David Banks. Licensed under the MIT License (see LICENSE).
 
-Scrawl includes or uses the following third-party material.
+Scrawlies includes or uses the following third-party material.
 
 Virgil font (fonts/Virgil.woff2)
   Copyright (c) 2021 - Present, Ellinor Rapp, with Reserved Font Name Virgil.
@@ -28,4 +28,4 @@ Apache License 2.0. examples/compare/oxide-flows-of-funds.excalidraw is the Exca
 scene decoded from that SVG's embedded metadata. Both are included for comparison.
 
 "Excalidraw", "Mermaid", "D2" and other product names are used only to compare tools.
-Scrawl is not affiliated with those projects.
+Scrawlies is not affiliated with those projects.

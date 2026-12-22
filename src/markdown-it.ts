@@ -17,7 +17,7 @@ export interface MarkdownItScrawlOptions {
   /** Base URL that image srcs resolve against, e.g. "/docs/diagrams/". Without it (and without
    *  resolveAsset), an image's href is its src, relative to the page. */
   assetBase?: string;
-  /** Custom image resolver, e.g. fileAssetResolver from "@dbanks12/scrawl/node" to embed files. */
+  /** Custom image resolver, e.g. fileAssetResolver from "@dbanks12/scrawlies/node" to embed files. */
   resolveAsset?: ResolveAsset;
   /** Prefix for SVG ids. Each fence adds its position in the page, so two identical diagrams
    *  on one page never share ids. Default: "scrawl". */

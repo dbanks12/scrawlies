@@ -64,4 +64,4 @@ flowchart LR
   linkStyle 7 stroke:#2f9e44,stroke-width:2px
 ```
 
-<sub>A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl).</sub>
+<sub>A more expressive version of this diagram was authored using [dbanks12/scrawlies](https://github.com/dbanks12/scrawlies).</sub>

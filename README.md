@@ -1,4 +1,6 @@
-# Scrawl
+# Scrawlies
+
+Scrawlies is the home of Scrawl, a small diagram language. The site is [scrawlies.dev](https://scrawlies.dev). The language and its files keep the name Scrawl (`.scrawl`), and the command is `scrawl`.
 
 Scrawl is a small diagram language with Mermaid-style text and Excalidraw-style drawings. Agents and people write it. Git diffs it line by line. It renders to SVG, animated SVG, PNG and GIF.
 
@@ -23,7 +25,7 @@ Image nodes put app screens beside a diagram. Steps swap the screen in lock step
 ## Install
 
 ```sh
-npm install @dbanks12/scrawl
+npm install @dbanks12/scrawlies
 ```
 
 The package needs Node 20 or later. PNG and GIF export use the optional dependencies `@resvg/resvg-js` and `wawoff2`. GIF export also needs `ffmpeg` on `PATH`.
@@ -50,7 +52,7 @@ npx scrawl import diagram.scrawl --from d.excalidraw --write          # bring mo
 ### JavaScript, in Node or a browser bundler
 
 ```js
-import { compile, format, setPlacement, rename } from "@dbanks12/scrawl";
+import { compile, format, setPlacement, rename } from "@dbanks12/scrawlies";
 
 const { svg, diags, layout } = compile(source);              // mode: "animated" | "static" | "frame"
 const still = compile(source, { mode: "frame", time: 2.5 }); // one moment of the animation
@@ -59,7 +61,7 @@ const still = compile(source, { mode: "frame", time: 2.5 }); // one moment of th
 ### Node-only export
 
 ```js
-import { renderPng, renderGif, renderSvg } from "@dbanks12/scrawl/node";
+import { renderPng, renderGif, renderSvg } from "@dbanks12/scrawlies/node";
 
 await renderPng(source, { scale: 2 });         // Buffer
 await renderGif(source, "out.gif", { fps: 12 });
@@ -72,11 +74,11 @@ Image files resolve against `baseDir` (default: the current folder) and must lie
 
 ```js
 // .vitepress/config.ts
-import scrawl from "@dbanks12/scrawl/markdown-it";
+import scrawl from "@dbanks12/scrawlies/markdown-it";
 export default { markdown: { config: (md) => md.use(scrawl) } };
 ```
 
-A ` ```scrawl ` fence then becomes an inline SVG at build time. Copy `node_modules/@dbanks12/scrawl/fonts/Virgil.woff2` into your public folder, and add the font once in your theme CSS:
+A ` ```scrawl ` fence then becomes an inline SVG at build time. Copy `node_modules/@dbanks12/scrawlies/fonts/Virgil.woff2` into your public folder, and add the font once in your theme CSS:
 
 ```css
 @font-face { font-family: Virgil; src: url("/Virgil.woff2") format("woff2"); }
@@ -85,7 +87,7 @@ A ` ```scrawl ` fence then becomes an inline SVG at build time. Copy `node_modul
 ### HTML without a build step
 
 ```html
-<script type="module" src="https://unpkg.com/@dbanks12/scrawl/dist/scrawl.js"></script>
+<script type="module" src="https://unpkg.com/@dbanks12/scrawlies/dist/scrawl.js"></script>
 <scrawl-diagram src="flows.scrawl"></scrawl-diagram>
 <scrawl-diagram static>box a
 box b
@@ -103,7 +105,7 @@ Add `controls` for the four-mode player. The controls are icon buttons, each wit
 - **Speed** goes from 0.5× to 4×, in a menu or with the `<` and `>` keys.
 - **Fullscreen** (`f`) fills the screen and fits the diagram to it. Esc or the button exits. Where the browser refuses fullscreen, such as an iframe without `allow="fullscreen"` or iPhone Safari, the player fills the viewport with CSS instead.
 
-`start="stepping"` or `start="final"` picks the first mode. From code, call `mountPlayer(el, source, { start })` from `@dbanks12/scrawl/player`.
+`start="stepping"` or `start="final"` picks the first mode. From code, call `mountPlayer(el, source, { start })` from `@dbanks12/scrawlies/player`.
 
 ```html
 <scrawl-diagram src="withdraw.scrawl" controls start="stepping"></scrawl-diagram>
@@ -130,7 +132,7 @@ GitHub renders only its own fenced languages, so a ` ```scrawl ` block shows as 
 
 - **Mermaid:** `scrawl export --to mermaid` writes Markdown with a ```` ```mermaid ```` fence per diagram. Plain diagrams become a `flowchart`, and each `sequence` block becomes a `sequenceDiagram`. Zones become subgraphs, and colours and the hand-drawn look carry over. GitHub, GitLab, Notion and Obsidian render it natively. Mermaid lays the diagram out itself, so positions, routes, legends and animation are lost. The command lists each loss on stderr, and `--strict` makes it fail.
 - **Excalidraw:** `scrawl export --to excalidraw` writes an editable `.excalidraw` scene with Scrawl's exact geometry. Labels are bound to their boxes, arrows are bound to their ends, and the colours and Virgil font match.
-- **Credit:** both exports end with "A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl)." In Mermaid Markdown it's a line under the diagram, and in Excalidraw a linked text element. `--no-credit` leaves it out.
+- **Credit:** both exports end with "A more expressive version of this diagram was authored using [dbanks12/scrawlies](https://github.com/dbanks12/scrawlies)." In Mermaid Markdown it's a line under the diagram, and in Excalidraw a linked text element. `--no-credit` leaves it out.
 - **Round trip:** after editing in Excalidraw, run `scrawl import FILE --from scene.excalidraw --write`. It writes each moved box back as one `at` line, in that box's own frame. Edges, labels and sizes stay as the source defines them.
 
 ### Agents

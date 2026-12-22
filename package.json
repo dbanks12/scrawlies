@@ -1,15 +1,15 @@
 {
-  "name": "@dbanks12/scrawl",
+  "name": "@dbanks12/scrawlies",
   "version": "0.1.0",
   "description": "A diagram language with Mermaid-style readable source, Excalidraw-style hand-drawn rendering, exact or automatic layout, lint, and animation to SVG and GIF.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dbanks12/scrawl.git"
+    "url": "git+https://github.com/dbanks12/scrawlies.git"
   },
-  "homepage": "https://github.com/dbanks12/scrawl#readme",
+  "homepage": "https://scrawlies.dev",
   "bugs": {
-    "url": "https://github.com/dbanks12/scrawl/issues"
+    "url": "https://github.com/dbanks12/scrawlies/issues"
   },
   "type": "module",
   "keywords": [

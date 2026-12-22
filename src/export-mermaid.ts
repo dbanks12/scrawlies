@@ -32,9 +32,9 @@ export interface MermaidOptions {
   layout?: Layout;
 }
 
-export const SCRAWL_URL = "https://github.com/dbanks12/scrawl";
-export const CREDIT_TEXT = "A more expressive version of this diagram was authored using dbanks12/scrawl";
-export const CREDIT_MARKDOWN = `A more expressive version of this diagram was authored using [dbanks12/scrawl](${SCRAWL_URL}).`;
+export const SCRAWL_URL = "https://github.com/dbanks12/scrawlies";
+export const CREDIT_TEXT = "A more expressive version of this diagram was authored using dbanks12/scrawlies";
+export const CREDIT_MARKDOWN = `A more expressive version of this diagram was authored using [dbanks12/scrawlies](${SCRAWL_URL}).`;
 
 /** The Mermaid arrow for an edge, from its resolved style (dash, width) and its heads. */
 function arrow(doc: Doc, e: EdgeDecl, seq: boolean, warn: (w: string) => void): string {

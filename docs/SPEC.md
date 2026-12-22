@@ -266,7 +266,7 @@ step "Deposit" 2.4s
 
 ### Player
 
-`<scrawl-diagram controls>` and `mountPlayer(el, source)` from `@dbanks12/scrawl/player` give four modes. The controls are icon buttons, with names in their tooltips and accessible labels.
+`<scrawl-diagram controls>` and `mountPlayer(el, source)` from `@dbanks12/scrawlies/player` give four modes. The controls are icon buttons, with names in their tooltips and accessible labels.
 
 | Mode | Control | Behaviour |
 |---|---|---|

@@ -34,4 +34,4 @@ flowchart TB
   style revert fill:#ffc9c9,stroke:#e03131
 ```
 
-<sub>A more expressive version of this diagram was authored using [dbanks12/scrawl](https://github.com/dbanks12/scrawl).</sub>
+<sub>A more expressive version of this diagram was authored using [dbanks12/scrawlies](https://github.com/dbanks12/scrawlies).</sub>

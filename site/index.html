@@ -85,7 +85,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
   <div class="verdict">
     <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
     <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
-    <div><b>Where it lives</b>Public at <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a> under MIT, packaged as <code>@dbanks12/scrawl</code>. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, Mermaid and Excalidraw export, 110 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+    <div><b>Where it lives</b>Public at <a href="https://github.com/dbanks12/scrawlies">github.com/dbanks12/scrawlies</a> under MIT, packaged as <code>@dbanks12/scrawlies</code>. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, Mermaid and Excalidraw export, 110 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
   </div>
   <nav class="toc">
     <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#outputs">Outputs</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
@@ -243,9 +243,9 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <div class="table-wrap"><table>
 <tr><th>Where</th><th>How</th></tr>
 <tr><td>Command line</td><td><code>npx scrawl lint f.scrawl</code> · <code>render</code> · <code>png</code> · <code>gif</code> · <code>fmt</code> · <code>move</code> · <code>rename</code> · <code>describe</code></td></tr>
-<tr><td>Node or a bundler</td><td><code>import { compile } from "@dbanks12/scrawl"</code>. The core is browser-safe and does no I/O.</td></tr>
-<tr><td>PNG and GIF</td><td><code>import { renderPng, renderGif } from "@dbanks12/scrawl/node"</code></td></tr>
-<tr><td>VitePress and markdown-it</td><td><code>md.use(scrawl)</code> from <code>@dbanks12/scrawl/markdown-it</code>. A <code>```scrawl</code> fence then becomes an inline SVG at build time.</td></tr>
+<tr><td>Node or a bundler</td><td><code>import { compile } from "@dbanks12/scrawlies"</code>. The core is browser-safe and does no I/O.</td></tr>
+<tr><td>PNG and GIF</td><td><code>import { renderPng, renderGif } from "@dbanks12/scrawlies/node"</code></td></tr>
+<tr><td>VitePress and markdown-it</td><td><code>md.use(scrawl)</code> from <code>@dbanks12/scrawlies/markdown-it</code>. A <code>```scrawl</code> fence then becomes an inline SVG at build time.</td></tr>
 <tr><td>Plain HTML</td><td>Load <code>dist/scrawl.js</code>, then write <code>&lt;scrawl-diagram src="flows.scrawl"&gt;</code> or inline source. It honours <code>prefers-reduced-motion</code>.</td></tr>
 <tr><td>Mermaid and Excalidraw</td><td><code>scrawl export --to mermaid</code> makes Markdown that GitHub renders natively. It keeps the meaning, and Mermaid redoes the layout. <code>scrawl export --to excalidraw</code> makes an editable scene with the same geometry. <code>scrawl import --from x.excalidraw</code> writes moved boxes back into the source.</td></tr>
 <tr><td>Agents</td><td><code>docs/AGENT-GUIDE.md</code>: write, <code>scrawl lint</code>, <code>scrawl png</code>, look, fix the named line.</td></tr>

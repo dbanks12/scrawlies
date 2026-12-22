@@ -166,7 +166,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
   }
   els.forEach((e, i) => { e.index = frac(i); });
   return {
-    scene: { type: "excalidraw", version: 2, source: "https://github.com/dbanks12/scrawl", elements: els, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files },
+    scene: { type: "excalidraw", version: 2, source: "https://github.com/dbanks12/scrawlies", elements: els, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files },
     warnings: [...warnings],
   };
 }

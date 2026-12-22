@@ -73,7 +73,7 @@ Use PNG or JPEG screenshots under 1 MB, with no spaces in their file names. Do n
 ## Use it from code
 
 ```js
-import { compile } from "@dbanks12/scrawl";                    // browser-safe
-import { renderPng, renderGif } from "@dbanks12/scrawl/node";  // PNG and GIF
+import { compile } from "@dbanks12/scrawlies";                    // browser-safe
+import { renderPng, renderGif } from "@dbanks12/scrawlies/node";  // PNG and GIF
 const { svg, diags } = compile(source);
 ```
