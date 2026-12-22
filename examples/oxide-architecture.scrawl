@@ -1,6 +1,7 @@
 title "Oxide: tokens move (green), signatures and proofs flow (dashed)"
 desc "Oxide bridges an ERC-20 from Ethereum to private notes on Aztec and back. The OxidePortal escrows every token; a stateless enclave signs each note; the portal pays a withdrawal only with a proven outbox message and an enclave co-signature."
 
+routing avoid
 style card w=13
 style funds .green width=2
 style proof dash=dashed
@@ -29,7 +30,7 @@ zone nitro "AWS Nitro" .orange at 61,18
 depositor -> portal "1 deposit()" .funds
 portal -> alice "2 L1-to-L2 message" .funds
 alice -> bob "3 transfer" .funds
-bob.bottom -> rollup.right "4 withdraw: L2-to-L1 message" .funds route=elbow
+bob.bottom -> rollup.right "4 withdraw: L2-to-L1 message" .funds
 portal -> executor "5 amount - proverTip" .funds
 executor -> recipient "6 per user payload" .funds
 portal -> prover "7 claimProverTips" .funds

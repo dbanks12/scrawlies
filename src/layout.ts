@@ -2,6 +2,7 @@
 // port assignment and edge routing. Deterministic: depends only on the parsed document.
 import type { Diag, Doc, EdgeDecl, NodeDecl, Rect, Side } from "./types.ts";
 import { lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
+import { avoidRoute, nudge } from "./route.ts";
 
 export type P = [number, number];
 export interface LNode {
@@ -366,6 +367,12 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
     });
   }
   const out: LEdge[] = [];
+  const routed: { e: EdgeDecl; style: Style; pts: P[]; headStart: boolean; headEnd: boolean; s: [Side, Side] }[] = [];
+  const avoided: P[][] = [];
+  // obstacles for route=avoid: every leaf node and legend except the edge's own ends
+  const solid = [...nodes.values()].filter((n) => !["zone", "sequence"].includes(n.decl.shape));
+  const avoidAround = (e: EdgeDecl, p0: P, s0: Side, p1: P, s1: Side) =>
+    avoidRoute(p0, s0, p1, s1, solid.filter((n) => n.id !== e.from && n.id !== e.to).map((n) => n.box), { margin: Number(e.props.margin ?? 14) });
   for (const e of doc.edges) {
     const style = styles.get(e.id)!;
     const headEnd = e.op.endsWith(">"), headStart = e.op.startsWith("<");
@@ -406,7 +413,9 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
         horiz = !horiz;
       }
     } else if (via.length) pts = [p0, ...via, p1];
-    else if (style.route === "elbow") {
+    else if (style.route === "avoid" && (pts = avoidAround(e, p0, s[0], p1, s[1])!)) {
+      avoided.push(pts);
+    } else if (style.route === "elbow" || style.route === "avoid") {
       const h0 = s[0] === "left" || s[0] === "right", h1 = s[1] === "left" || s[1] === "right";
       const out = Number(e.props.out ?? 40);
       if (s[0] === s[1]) {
@@ -425,19 +434,32 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       const c: P = [mx - dy * style.bend, my + dx * style.bend];
       pts = Array.from({ length: 21 }, (_, i) => { const t = i / 20, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]] as P; });
     } else pts = [p0, p1];
-    pts = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.5);
+    if (!avoided.includes(pts)) pts = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.5);
+    routed.push({ e, style, pts, headStart, headEnd, s });
+  }
+  // spread avoid-routed edges that share a channel, then place labels on the final paths
+  nudge(avoided, 10);
+  const leafBoxes = [...nodes.values()].filter((n) => !["zone", "sequence"].includes(n.decl.shape)).map((n) => n.box);
+  const placed: Rect[] = out.flatMap((x) => (x.label ? [x.label] : [])); // sequence labels are fixed
+  for (const { e, style, pts, headStart, headEnd, s } of routed) {
     let label: LLabel | undefined;
     if (e.label) {
       const lines = e.label.split("\n");
       const lw = labelW(e) + 10, lh = lines.length * lineHeight(style.fontsize - 2) + 4;
-      const c = pointAt(pts, style.labelat);
-      // first candidate that clears every leaf node: on the line, beside it, above, below
-      const cands: P[] = [[c[0] - lw / 2, c[1] - lh / 2], [c[0] - lw - 6, c[1] - lh / 2], [c[0] + 6, c[1] - lh / 2], [c[0] - lw / 2, c[1] - lh - 6], [c[0] - lw / 2, c[1] + 6]];
-      const leaves = [...nodes.values()].filter((n) => !["zone", "sequence", "legend"].includes(n.decl.shape));
-      const free = cands.find(([x, y]) => !leaves.some((n) => x < n.box.x + n.box.w && n.box.x < x + lw && y < n.box.y + n.box.h && n.box.y < y + lh)) ?? cands[0];
+      // first candidate that clears every leaf node and every label placed so far: on the line,
+      // beside it, above, below; at the requested position first, then further along the edge
+      const fracs = e.props.labelat !== undefined ? [style.labelat] : [style.labelat, 0.35, 0.65, 0.25, 0.75];
+      const cands: P[] = fracs.flatMap((f) => {
+        const c = pointAt(pts, f);
+        return [[c[0] - lw / 2, c[1] - lh / 2], [c[0] - lw - 6, c[1] - lh / 2], [c[0] + 6, c[1] - lh / 2], [c[0] - lw / 2, c[1] - lh - 6], [c[0] - lw / 2, c[1] + 6]] as P[];
+      });
+      const hit = (r: Rect, x: number, y: number) => x < r.x + r.w && r.x < x + lw && y < r.y + r.h && r.y < y + lh;
+      const free = cands.find(([x, y]) => !leafBoxes.some((r) => hit(r, x, y)) && !placed.some((r) => hit(r, x, y))) ?? cands[0];
       label = { x: free[0], y: free[1], w: lw, h: lh, lines };
+      placed.push(label);
     }
     out.push({ id: e.id, decl: e, style, pts, label, headStart, headEnd, fromSide: s[0], toSide: s[1] });
   }
-  return out;
+  const order = new Map(doc.edges.map((e, i) => [e, i]));
+  return out.sort((a, b) => order.get(a.decl)! - order.get(b.decl)!);
 }

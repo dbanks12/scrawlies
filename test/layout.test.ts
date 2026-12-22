@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parse } from "../src/parse.ts";
 import { layout } from "../src/layout.ts";
+import { compile } from "../src/index.ts";
 
 const lay = (src: string) => layout(parse(src));
 const box = (src: string, id: string) => lay(src).nodes.get(id)!.box;
@@ -109,4 +110,21 @@ test("elbow routes through waypoints with only horizontal and vertical segments"
   const pts = l.edges[0].pts;
   for (let i = 1; i < pts.length; i++) assert.ok(Math.abs(pts[i][0] - pts[i - 1][0]) < 0.6 || Math.abs(pts[i][1] - pts[i - 1][1]) < 0.6, `segment ${i} is axis-aligned`);
   assert.deepEqual(pts.find((p) => p[0] === 600 && p[1] === 200), [600, 200]);
+});
+
+test("route=avoid goes around nodes with axis-aligned segments, deterministically", () => {
+  const src = `box a at 0,0\nbox m at 12,-1 size 6x5\nbox b at 24,0\na -> b route=avoid`;
+  const straight = compile(src.replace(" route=avoid", "")).diags.map((d) => d.code);
+  assert.ok(straight.includes("edge-through-node"), "the straight edge hits m");
+  const c = compile(src);
+  assert.ok(!c.diags.some((d) => d.code === "edge-through-node"), c.diags.map((d) => d.message).join());
+  const pts = c.layout.edges[0].pts;
+  for (let i = 1; i < pts.length; i++) assert.ok(Math.abs(pts[i][0] - pts[i - 1][0]) < 0.6 || Math.abs(pts[i][1] - pts[i - 1][1]) < 0.6, "axis-aligned");
+  assert.deepEqual(compile(src).layout.edges[0].pts, pts);
+});
+
+test("routing avoid is a header default that route= overrides", () => {
+  const l = lay(`routing avoid\nbox a at 0,0\nbox b at 20,5\na -> b\nb -> a route=straight`);
+  assert.equal(l.edges[0].style.route, "avoid");
+  assert.equal(l.edges[1].pts.length, 2);
 });

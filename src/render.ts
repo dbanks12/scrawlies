@@ -213,14 +213,24 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
     if (mode === "frame") { const v = valueAt(tl, track, opts.time ?? 0); return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" }; }
     const final = track[track.length - 1];
     const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
-    if (mode === "static") return { attr, inner: "" };
+    if (mode === "static") return { attr: "", inner: "" }; // static views use finalAttr instead
     const sm = smil(tl, track);
     return { attr, inner: sm ? `<animate attributeName="opacity" dur="${DUR}" repeatCount="indefinite" calcMode="linear" values="${sm.values}" keyTimes="${sm.keyTimes}"/>` : "" };
   };
+  // final view: visibility and restyle after the last step, without per-step focus dimming
+  const finalOf = (id: string, track?: number[]) => {
+    if (!tl || !track) return 1;
+    const vis = tl.final.get(id) ?? 1, last = track[track.length - 1];
+    return last > 0 ? vis : 0;
+  };
   const group = (id: string, cls: string, body: string, track?: number[]) => {
     if (!body) return "";
-    const a = anim(track);
-    if (mode === "static" && a.attr === ` opacity="0"`) return "";
+    let a = anim(track);
+    if (mode === "static") {
+      const v = finalOf(id, track);
+      if (v <= 0) return "";
+      a = { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
+    }
     return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${body}</g>`;
   };
   // Each element is drawn once per style variant (`set`); the variant's track gates which shows.

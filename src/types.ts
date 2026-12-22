@@ -57,6 +57,7 @@ export interface Header {
   font: "hand" | "sans" | "mono";
   gap: number;              // default spacing in units
   reveal: "hide" | "ghost"; // how elements look before their `show` step
+  routing: "direct" | "avoid"; // default edge route: straight lines, or orthogonal around nodes
 }
 
 export interface StyleDef { props: Props; classes: string[]; line: number }

@@ -25,6 +25,7 @@ export interface Timeline {
   starts: number[];                      // start time of each step
   durs: number[];
   opacity: Map<string, number[]>;        // element id -> opacity per state
+  final: Map<string, number>;            // element id -> opacity in the final view (no focus dimming)
   variants: Map<string, Variant[]>;      // element id -> restyled variants (index 1..); base is index 0
   variantAt: Map<string, number[]>;      // element id -> active variant per state
   flashes: Flash[];
@@ -100,6 +101,8 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
     }
     opacity.set(id, o);
   }
+  // the final view keeps visibility and restyles, but drops per-step effects (focus, flash, tokens)
+  const final = new Map(ids.map((id) => { const v = eff(id, n); return [id, v === 0 ? 0 : v === 1 ? GHOST : 1] as [string, number]; }));
 
   // `set` restyles persist from their step on; each distinct accumulated style is one variant
   const variants = new Map<string, Variant[]>(), variantAt = new Map<string, number[]>();
@@ -153,7 +156,7 @@ export function timeline(doc: Doc, lay: Layout): Timeline | undefined {
     const say = s.actions.find((a) => a.verb === "say");
     return say && say.verb === "say" ? say.text : s.name;
   });
-  return { total: t, fade, starts, durs, opacity, variants, variantAt, flashes, captions, tokens };
+  return { total: t, fade, starts, durs, opacity, final, variants, variantAt, flashes, captions, tokens };
 }
 
 /** State index at time t (0 before step 1). */

@@ -19,7 +19,8 @@ test("an edge through a node is reported with a fix hint", () => {
 test("crossings and label collisions", () => {
   const c = codes(`box a at 0,0\nbox b at 20,10\nbox c at 0,10\nbox d at 20,0\na -> b\nc -> d`);
   assert.ok(c.includes("6:crossing"));
-  const l = codes(`box a at 0,0\nbox b at 20,0\na -> b "long label number one"\nb -> a "long label number two"`);
+  // a box that covers every candidate spot leaves the label nowhere to go
+  const l = codes(`box a at 0,0\nbox b at 40,0\nbox c at 14,-5 size 18x13\na -> b "a long label here"`);
   assert.ok(l.includes("4:label-collision"), l.join());
 });
 

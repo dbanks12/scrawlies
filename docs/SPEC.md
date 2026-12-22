@@ -22,6 +22,7 @@ api -> db "SELECT"
 | `look hand\|clean` | Hand-drawn strokes (roughjs) or clean strokes. | `hand` |
 | `font hand\|sans\|mono` | Virgil (the Excalidraw font), sans-serif, or monospace. | `hand` |
 | `flow right\|down` | Direction of auto-layout. | `right` |
+| `routing direct\|avoid` | Default edge route: straight lines, or orthogonal routes around other nodes (`route=avoid`). | `direct` |
 | `grid N` | Pixels per grid unit. Positions and sizes use grid units. | `20` |
 | `gap N` | Default space between nodes, in grid units. | `4` |
 | `seed N` | Seed for the hand-drawn wobble. Each element mixes in its own id. | `1` |
@@ -97,7 +98,8 @@ The place block wins over inline placement. The linter warns when a node has bot
 - **IDs:** `from->to`. A repeat gets `#2`, `#3`, but those IDs depend on line order. Lint therefore asks for `NAME:` on every edge of a parallel pair, for example `retry: a -> b`. Steps should refer to parallel edges by name.
 - **Sides:** `.top`, `.bottom`, `.left`, `.right`. Without a side, the edge uses the facing sides. Edges that share a side spread out along it, in the order of their far ends.
 - **Routing:**
-  - `route=straight|elbow|curve` picks the shape. `bend=0.25` sets a curve's bulge.
+  - `route=straight|elbow|curve|avoid` picks the shape. `bend=0.25` sets a curve's bulge.
+  - `route=avoid` routes orthogonally around every other node and legend. The router pads each obstacle by `margin=14` px and finds the shortest path with a penalty per bend. Afterwards it spreads edges that share a channel apart. The path leaves and enters along the port sides. If no path exists, it falls back to `elbow`. `via` waypoints take precedence over `avoid`.
   - `via X,Y ...` adds waypoints in grid units. With `route=elbow`, the path reaches each waypoint by horizontal and vertical segments only. It leaves along the from-side and enters along the to-side.
   - `out=40` is the detour in px for an elbow between two same-side ports. It also sets a self-loop's size.
   - `labelat=0.5` places the label along the edge.

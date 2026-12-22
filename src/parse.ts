@@ -137,7 +137,7 @@ type Ctx = { indent: number; kind: "root" | "zone" | "sequence" | "legend" | "pl
 
 export function parse(src: string): Doc {
   const diags: Diag[] = [];
-  const header: Header = { look: "hand", flow: "right", grid: 20, seed: 1, font: "hand", gap: 4, reveal: "hide" };
+  const header: Header = { look: "hand", flow: "right", grid: 20, seed: 1, font: "hand", gap: 4, reveal: "hide", routing: "direct" };
   const doc: Doc = { header, styles: {}, nodes: new Map(), roots: [], edges: [], steps: [], diags };
   const edgeCount = new Map<string, number>();
   const placeBlock = new Map<string, { place: Placement; line: number; size?: { w: number; h: number } }>();
@@ -209,6 +209,7 @@ export function parse(src: string): Doc {
           if (!toks[1]?.quoted) err("syntax", `expected ${head} "text"`); else header[head] = toks[1].v;
           return;
         case "look": if (toks[1]?.v === "hand" || toks[1]?.v === "clean") header.look = toks[1].v; else err("syntax", "look is hand or clean"); return;
+        case "routing": if (toks[1]?.v === "direct" || toks[1]?.v === "avoid") header.routing = toks[1].v; else err("syntax", "routing is direct or avoid"); return;
         case "reveal": if (toks[1]?.v === "hide" || toks[1]?.v === "ghost") header.reveal = toks[1].v; else err("syntax", "reveal is hide or ghost"); return;
         case "flow": if (toks[1]?.v === "right" || toks[1]?.v === "down") header.flow = toks[1].v; else err("syntax", "flow is right or down"); return;
         case "font": if (["hand", "sans", "mono"].includes(toks[1]?.v)) header.font = toks[1].v as Header["font"]; else err("syntax", "font is hand, sans or mono"); return;

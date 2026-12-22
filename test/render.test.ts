@@ -88,3 +88,9 @@ test("every view of an animated diagram has the same size", () => {
   assert.equal(dims(compile(src, { mode: "static" }).svg), animated);
   assert.equal(dims(compile(src, { mode: "frame", time: 0.5 }).svg), animated);
 });
+
+test("the final view drops the last step's focus dimming", () => {
+  const src = `box a\nbox b\na -> b\nstep "x" 1s\n  focus a`;
+  assert.match(compile(src, { mode: "frame", time: 0.9 }).svg, /data-id="b" opacity="0.18"/);
+  assert.doesNotMatch(compile(src, { mode: "static" }).svg, /opacity="0.18"/);
+});

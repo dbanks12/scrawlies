@@ -115,7 +115,7 @@ Add `controls` for the four-mode player:
 
 ```sh
 npm install
-npm test              # 54 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm test              # 58 tests, run from the TypeScript sources (Node 23.6+ strips types)
 npm run typecheck
 npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
 npm run examples      # examples/out/
@@ -133,7 +133,9 @@ npm run site          # the demo page in site/dist/
 
 ## Limits
 
-- Auto-layout is a simple layered layout. It does not route around obstacles. The linter reports clashes, and you fix them with a side, `route=elbow via X,Y` or a move.
+- Auto-layout is a simple layered layout, not ELK.
+- Edges route around obstacles only with `route=avoid` or `routing avoid`, an orthogonal router after libavoid's approach. The default straight routes can still cross nodes. The linter reports each clash.
+- The router does not minimise crossings between edges, and dense fan-ins share one channel.
 - Relative placement works only between siblings in the same zone.
 - Scrawl has no images, icons, free-hand paths or rich text.
 - Nodes cannot move or morph between animation steps.

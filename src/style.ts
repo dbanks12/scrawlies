@@ -23,7 +23,7 @@ export const HIGHLIGHT = "#ffd43b";
 export interface Style {
   fill: string; stroke: string; color: string; width: number; dash: "solid" | "dashed" | "dotted";
   fillstyle: string; rough: number; font: "hand" | "sans" | "mono"; fontsize: number; opacity: number;
-  route: "straight" | "elbow" | "curve"; bend: number; labelat: number; sub?: string; align: "center" | "left"; w?: number; h?: number;
+  route: "straight" | "elbow" | "curve" | "avoid"; bend: number; labelat: number; sub?: string; align: "center" | "left"; w?: number; h?: number;
 }
 
 const FONT_STACK = {
@@ -58,7 +58,7 @@ function applyProps(s: Style, props: Props, role: "node" | "zone" | "edge") {
       case "font": if (v === "hand" || v === "sans" || v === "mono") s.font = v; break;
       case "fontsize": s.fontsize = Number(v) || s.fontsize; break;
       case "opacity": s.opacity = Number(v); break;
-      case "route": if (v === "straight" || v === "elbow" || v === "curve") s.route = v; break;
+      case "route": if (v === "straight" || v === "elbow" || v === "curve" || v === "avoid") s.route = v; break;
       case "bend": s.bend = Number(v); break;
       case "labelat": s.labelat = Number(v); break;
       case "sub": s.sub = v; break;
@@ -103,7 +103,7 @@ export function resolveStyle(doc: Doc, shape: string, classes: string[], props: 
     stroke: role === "zone" ? "#868e96" : INK, color: INK, width: role === "edge" ? 1.6 : 1.4,
     dash: "solid", fillstyle: h.look === "hand" && role === "node" ? "solid" : "solid",
     rough: h.look === "hand" ? 1 : 0, font: h.font, fontsize: role === "zone" ? 18 : role === "edge" ? 17 : 17, opacity: 1,
-    route: "straight", bend: 0.25, labelat: 0.5, align: "center",
+    route: h.routing === "avoid" ? "avoid" : "straight", bend: 0.25, labelat: 0.5, align: "center",
   };
   if (shape === "text") { s.fill = "none"; s.stroke = "none"; }
   if (shape === "note") { s.fill = "#fff9db"; s.stroke = "#f08c00"; }

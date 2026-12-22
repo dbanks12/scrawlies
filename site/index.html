@@ -85,7 +85,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
   <div class="verdict">
     <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
     <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
-    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 43 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 58 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
   </div>
   <nav class="toc">
     <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
@@ -93,7 +93,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 </header>
 
 <div class="frame" data-diagram="oxide-architecture"></div>
-<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes:</p>
+<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Its edges use <code>routing avoid</code>: the router goes around nodes, so the file has no waypoints. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. The player has four modes:</p>
 <ul class="caption">
   <li><b>Play</b> loops the animation.</li>
   <li><b>Pause</b> holds the current moment. Drag the slider to scrub.</li>
@@ -167,7 +167,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
 <tr><td><code>box api "API" .blue sub="v2"</code></td><td>A node: shape, ID, label, classes and props. The shapes are <code>box round pill ellipse circle diamond cylinder note text actor</code>.</td></tr>
 <tr><td><code>zone aztec "Aztec contracts" .blue</code> + indented children</td><td>A titled panel. Its children nest by indentation. Use <code>sequence</code> for lifelines and <code>legend</code> for a key.</td></tr>
 <tr><td><code>a.right -&gt; b.left "label" .green via 9,1 98,1</code></td><td>A relation with optional ports, label, style and waypoints. The arrows are <code>-&gt; --&gt; ..&gt; ==&gt; &lt;-&gt; --</code>.</td></tr>
-<tr><td><code>route=elbow</code> · <code>route=curve bend=0.3</code> · <code>labelat=0.3</code></td><td>Routing hints. An elbow between two same-side ports loops outside both nodes.</td></tr>
+<tr><td><code>route=elbow</code> · <code>route=curve bend=0.3</code> · <code>route=avoid</code> · <code>labelat=0.3</code></td><td>Routing hints. An elbow between two same-side ports loops outside both nodes. <code>route=avoid</code> (or the header <code>routing avoid</code>) routes orthogonally around every other node.</td></tr>
 <tr><td><code>at 26,10</code> · <code>right-of api 3</code> · <code>below app</code> · <code>size 14x3</code></td><td>Exact grid position, placement next to a sibling, and size. A node without placement goes to auto-layout, and you can mix all three.</td></tr>
 <tr><td><code>place</code> + <code>  app at 2,3</code></td><td>The layout layer: positions keyed by ID, kept apart from the relations. GUI drags write here.</td></tr>
 <tr><td><code>style funds .green width=2</code> · <code>.funds</code></td><td>Reusable styles. Excalidraw's palette is built in, and the props are <code>fill stroke color width dash fillstyle rough font fontsize opacity</code>.</td></tr>
@@ -243,7 +243,7 @@ footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
     <li>Run from the CLI, a library, a markdown-it plugin or a custom element.</li>
   </ul></div>
   <div class="card"><h3>It cannot yet</h3><ul>
-    <li>Route edges around obstacles. The linter reports the clash, and the author fixes it with a side, a <code>via</code> point or a move.</li>
+    <li>Minimise crossings between edges. <code>route=avoid</code> goes around nodes, but dense fan-ins share one channel.</li>
     <li>Match ELK or TALA. Auto-layout is a simple layered layout that suits flows and small graphs.</li>
     <li>Place a node relative to one in another zone.</li>
     <li>Draw images, icons, free-hand paths or rich text.</li>
