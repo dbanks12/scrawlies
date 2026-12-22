@@ -1,0 +1,15 @@
+title "Checkout request path"
+desc "A browser calls the API. The API reads Postgres and queues an email."
+
+actor user "Shopper"
+box web "Browser" .yellow
+zone backend "Backend" .blue
+  box api "API" sub="v2" .blue
+  cylinder db "Postgres" .gray
+  pill queue "email queue" .green
+user -> web "clicks Buy"
+web -> api "POST /checkout"
+api -> db "SELECT stock"
+api -> queue "receipt" .green
+
+# Try: add `at 12,8` after the queue line, or a new line: api --> web "200 OK"

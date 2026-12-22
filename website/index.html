@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrawl: hand-drawn diagrams from plain text</title>
+<meta name="description" content="Scrawl is a small diagram language. Write Mermaid-style text, get Excalidraw-style drawings: animated SVG, a self-contained player, GIF, PNG, Mermaid and Excalidraw.">
+<meta property="og:title" content="Scrawl: hand-drawn diagrams from plain text">
+<meta property="og:description" content="Write Mermaid-style text, get Excalidraw-style drawings that animate, lint and diff line by line.">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="Virgil.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#">Scrawl</a>
+  <nav>
+    <a href="#try">Try it</a>
+    <a href="#gallery">Examples</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/dbanks12/scrawl/blob/main/docs/SPEC.md">Spec</a>
+    <a class="btn small" href="https://github.com/dbanks12/scrawl">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-text">
+    <h1>Write diagrams as <mark>text</mark>.<br>Get them as <mark class="blue">sketches</mark>.</h1>
+    <p class="lede">Scrawl is a small diagram language. You write one line per box and one line per arrow, like Mermaid. Scrawl draws it by hand, like Excalidraw, and can animate it step by step.</p>
+    <p class="lede">The text diffs line by line in Git, so agents and people can both write it and reviewers can read the change.</p>
+    <div class="cta">
+      <a class="btn primary" href="#try">Try it in the browser</a>
+      <a class="btn" href="https://github.com/dbanks12/scrawl">View on GitHub</a>
+    </div>
+    <p class="fine">MIT licence. Node 20 or later. Every diagram on this page is compiled in your browser by Scrawl's own bundle.</p>
+  </div>
+  <div class="paper hero-dia" data-diagram="hero"></div>
+</section>
+
+<section id="try">
+  <h2>Try it</h2>
+  <p>Edit the source. The drawing and the lint findings update as you type. Drag a box to move it: Scrawl rewrites one <code>at</code> line in the source.</p>
+  <div class="editor">
+    <div class="ed-src">
+      <div class="bar"><span class="file">try.scrawl</span>
+        <label>Example <select aria-label="Load an example"></select></label>
+        <button type="button" class="fmt">Format</button>
+      </div>
+      <textarea spellcheck="false" wrap="off" aria-label="Scrawl source"></textarea>
+    </div>
+    <div class="ed-out">
+      <div class="paper ed-dia"></div>
+      <ul class="findings"></ul>
+      <div class="ed-diff" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <h2>What you get</h2>
+  <div class="features">
+    <div class="card"><h3>Readable relations</h3><p>Each node and each edge is one line with an ID you choose. <code>portal -&gt; executor "pays"</code> says what it means.</p></div>
+    <div class="card"><h3>Layout your way</h3><p>Pin a node with <code>at 20,5</code>, place it with <code>right-of portal 3</code>, or leave it to auto-layout. Mix all three. Pinned nodes never move.</p></div>
+    <div class="card"><h3>The Excalidraw look</h3><p>roughjs strokes, the Virgil font and the open-color palette. Each stroke's seed is a hash of its ID, so the same source gives the same bytes.</p></div>
+    <div class="card"><h3>Animation in steps</h3><p><code>step</code> blocks show, hide, focus, flash and caption, and move tokens along edges. One timeline drives the SVG, the player and the GIF.</p></div>
+    <div class="card"><h3>Lint with line numbers</h3><p>Overlaps, edges through nodes, crossings, label collisions, text overflow, low contrast and missing titles. Each finding names its line.</p></div>
+    <div class="card"><h3>Exports both ways</h3><p>Export Mermaid that GitHub renders natively, or an editable Excalidraw scene. Move boxes in Excalidraw, then import the moves back.</p></div>
+  </div>
+</section>
+
+<section id="player">
+  <h2>A player in every diagram</h2>
+  <p>A diagram with steps gets a four-mode player. This one shows Oxide, a token bridge from Ethereum to Aztec. Its edges route around nodes by themselves, so the file has no waypoints.</p>
+  <div class="paper" data-diagram="oxide-architecture"></div>
+  <ul class="keys">
+    <li><b>Play</b> <kbd>Space</kbd> loops the animation.</li>
+    <li><b>Pause</b> holds one moment. The slider scrubs.</li>
+    <li><b>Previous</b> and <b>next step</b> <kbd>←</kbd> <kbd>→</kbd> play one step per click.</li>
+    <li><b>Final view</b> <kbd>End</kbd> shows the end state.</li>
+    <li><b>Speed</b> <kbd>&lt;</kbd> <kbd>&gt;</kbd> goes from 0.5× to 4×.</li>
+    <li><b>Fullscreen</b> <kbd>f</kbd> fits the diagram to the screen.</li>
+  </ul>
+  <p class="note">The same file becomes one SVG that is its own player, with <code>scrawl render --player</code>. <a href="examples/oxide-withdraw-checks.player.svg">Open an example player SVG</a>. As an image in a README, it just plays.</p>
+</section>
+
+<section id="gallery">
+  <h2>Examples</h2>
+  <p>Six diagrams of Oxide, each compiled live from the source beside it. They come from the Scrawl repo's <code>examples/</code> folder.</p>
+  <div class="tabs" role="tablist"></div>
+  <figure class="ex"></figure>
+</section>
+
+<section id="agents">
+  <h2>Made for agents, too</h2>
+  <div class="split">
+    <div>
+      <p>Agents write topology well and place things badly. Scrawl gives them a loop that closes:</p>
+      <ol>
+        <li>Write the <code>.scrawl</code> text.</li>
+        <li>Run <code>scrawl lint</code>. Each finding names a line and the element IDs.</li>
+        <li>Run <code>scrawl png</code> and look at the picture.</li>
+        <li>Fix the named line. Repeat until both are clean.</li>
+      </ol>
+      <p><code>scrawl move</code> and <code>scrawl rename</code> edit the source for you. A move is a one-line diff. <a href="https://github.com/dbanks12/scrawl/blob/main/docs/AGENT-GUIDE.md">Read the agent guide</a>.</p>
+    </div>
+    <div class="paper" data-diagram="loop"></div>
+  </div>
+</section>
+
+<section id="inside">
+  <h2>How it works</h2>
+  <p>The parser reads the text into nodes, edges and steps. Layout places pinned, relative and auto nodes. The renderer and the linter read the same layout. This diagram is a Scrawl file too, in the <code>look clean</code> style.</p>
+  <div class="paper" data-diagram="scrawl-pipeline"></div>
+</section>
+
+<section id="install">
+  <h2>Install and use</h2>
+  <p>Scrawl is not on npm yet. Until it is, run it from a clone:</p>
+  <pre class="code"><code>git clone https://github.com/dbanks12/scrawl
+cd scrawl
+npm install
+npm run build
+npm link            # puts the scrawl command on your PATH</code></pre>
+  <p class="fine">After the release, <code>npm install @dbanks12/scrawl</code> will replace these steps. PNG and GIF export use optional dependencies. GIF export also needs <code>ffmpeg</code>.</p>
+
+  <div class="uses">
+    <div class="card">
+      <h3>Command line</h3>
+<pre class="code"><code>scrawl lint flow.scrawl        # findings with line numbers
+scrawl render flow.scrawl      # animated SVG
+scrawl render flow.scrawl --player
+scrawl png flow.scrawl --scale 2
+scrawl gif flow.scrawl --fps 12
+scrawl move flow.scrawl portal 30,15 --write
+scrawl export flow.scrawl --to mermaid -o flow.md
+scrawl export flow.scrawl --to excalidraw -o flow.excalidraw</code></pre>
+    </div>
+    <div class="card">
+      <h3>JavaScript</h3>
+<pre class="code"><code>import { compile } from "@dbanks12/scrawl";
+
+const { svg, diags } = compile(source);
+const still = compile(source, { mode: "frame", time: 2.5 });
+
+import { renderPng } from "@dbanks12/scrawl/node";
+await renderPng(source, { scale: 2 });</code></pre>
+    </div>
+    <div class="card">
+      <h3>Plain HTML</h3>
+<pre class="code"><code>&lt;script type="module" src="scrawl.js"&gt;&lt;/script&gt;
+&lt;scrawl-diagram src="flow.scrawl" controls&gt;
+&lt;/scrawl-diagram&gt;</code></pre>
+      <p>The element comes from <code>dist/scrawl.js</code>, built by <code>npm run build</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Markdown and VitePress</h3>
+<pre class="code"><code>import scrawl from "@dbanks12/scrawl/markdown-it";
+md.use(scrawl);</code></pre>
+      <p>A <code>```scrawl</code> fence becomes an inline SVG at build time.</p>
+    </div>
+  </div>
+  <p>The <a href="https://github.com/dbanks12/scrawl/blob/main/docs/SPEC.md">language reference</a> covers every statement. The <a href="https://github.com/dbanks12/scrawl#readme">README</a> covers GitHub, Mermaid and Excalidraw.</p>
+</section>
+</main>
+
+<footer>
+  <div class="foot-inner">
+    <p><span class="logo">Scrawl</span> is MIT licensed. Source: <a href="https://github.com/dbanks12/scrawl">github.com/dbanks12/scrawl</a>.</p>
+    <p>Strokes by <a href="https://roughjs.com">roughjs</a>. Text in <a href="https://github.com/excalidraw/virgil">Virgil</a> by Ellinor Rapp, under the SIL Open Font License 1.1. Colours from <a href="https://yeun.github.io/open-color/">open-color</a>.</p>
+    <p>The examples describe <a href="https://github.com/aztec-labs-eng/oxide">Oxide</a>, from its public documentation. Excalidraw and Mermaid are named only to compare tools. Scrawl is not affiliated with them.</p>
+  </div>
+</footer>
+
+<script src="scrawl.web.js"></script>
+<script src="examples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

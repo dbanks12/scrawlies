@@ -75,7 +75,8 @@
     "test": "node --test test/",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "examples": "node scripts/build-examples.ts",
-    "site": "node scripts/build-site.ts"
+    "site": "node scripts/build-site.ts",
+    "website": "node scripts/build-website.ts"
   },
   "dependencies": {
     "roughjs": "^4.6.6"
