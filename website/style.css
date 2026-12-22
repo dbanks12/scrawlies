@@ -1,4 +1,4 @@
-/* Scrawl showcase. Colours are open-color, the palette Scrawl draws with. */
+/* Scrawlies showcase. Colours are open-color, the palette Scrawl draws with. */
 @font-face { font-family: Virgil; src: url(Virgil.woff2) format("woff2"); font-display: swap; }
 :root {
   --ink: #1e1e1e; --muted: #5c636a; --paper: #fbfaf6; --card: #fff; --rule: #dee2e6;
