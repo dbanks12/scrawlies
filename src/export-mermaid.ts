@@ -14,9 +14,9 @@ const labelOf = (n: NodeDecl) => (n.label ?? (n.shape === "text" ? "" : n.id)) +
 // classic bracket syntax: works on Mermaid >= 8, unlike `id@{ shape: ... }` (>= 11.3)
 const SHAPE: Record<string, [string, string]> = {
   box: ["[", "]"], round: ["(", ")"], pill: ["([", "])"], ellipse: ["([", "])"], circle: ["((", "))"],
-  diamond: ["{", "}"], cylinder: ["[(", ")]"], note: ["[", "]"], text: ["[", "]"], actor: ["([", "])"],
+  diamond: ["{", "}"], cylinder: ["[(", ")]"], note: ["[", "]"], text: ["[", "]"], actor: ["([", "])"], image: ["[", "]"],
 };
-const LOSSY_SHAPE: Record<string, string> = { ellipse: "ellipses become stadiums", actor: "actors become stadiums", note: "notes become rectangles", text: "free text becomes a rectangle" };
+const LOSSY_SHAPE: Record<string, string> = { ellipse: "ellipses become stadiums", actor: "actors become stadiums", note: "notes become rectangles", text: "free text becomes a rectangle", image: "images become labelled boxes" };
 const ARROW: Record<string, string> = { "->": "-->", "-->": "-.->", "..>": "-.->", "==>": "==>", "<->": "<-->", "<-->": "<-.->", "--": "---", "..": "-.-" };
 const SEQ: Record<string, string> = { "->": "->>", "-->": "-->>", "..>": "-->>", "==>": "->>", "<->": "<<->>", "<-->": "<<-->>", "--": "-)", "..": "--)" };
 

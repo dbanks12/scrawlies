@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Scrawl CLI: render, png, gif, lint, fmt, move, rename, describe.
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { compile, format, setPlacement, rename, toMermaid, toMermaidMarkdown, toExcalidraw, importExcalidraw } from "./index.ts";
 import { withCreditComment } from "./export-mermaid.ts";
 import { formatDiags } from "./lint.ts";
 import { describe } from "./render.ts";
-import { fontCss, renderGif, renderPng } from "./node.ts";
+import { fileAssetResolver, fontCss, renderGif, renderPng } from "./node.ts";
 
 const USAGE = `scrawl <command> <file.scrawl> [options]
 
@@ -27,6 +28,8 @@ const USAGE = `scrawl <command> <file.scrawl> [options]
                                                       exports end with a line linking to the Scrawl repo unless --no-credit
   import   FILE --from scene.excalidraw [--write]     write moved node positions from Excalidraw back into FILE
 
+  --asset-root DIR   image files must lie inside DIR (default: the folder of FILE)
+
 FILE may be - to read standard input.`;
 
 export async function main(argv: string[]): Promise<number> {
@@ -38,9 +41,12 @@ export async function main(argv: string[]): Promise<number> {
   const src = readFileSync(file === "-" ? 0 : file, "utf8");
   const base = file === "-" ? "diagram" : file.replace(/\.scrawl$/, "");
   const write = (out: string, data: string | Buffer) => { writeFileSync(out, data); console.error(`wrote ${out}`); };
+  // Image srcs resolve against the file's folder. One resolver per run: every compile shares its bytes.
+  const files = { baseDir: file === "-" ? process.cwd() : dirname(resolve(file)), assetRoot: opt("--asset-root") };
+  const resolveAsset = fileAssetResolver(files);
   switch (cmd) {
     case "render": {
-      const c = compile(src, { mode: flag("--static") ? "static" : undefined, player: flag("--player"), fontCss: flag("--no-font") ? undefined : fontCss() });
+      const c = compile(src, { mode: flag("--static") ? "static" : undefined, player: flag("--player"), fontCss: flag("--no-font") ? undefined : fontCss(), resolveAsset });
       const errs = c.diags.filter((d) => d.severity === "error");
       if (errs.length) console.error(formatDiags(file, errs));
       const out = opt("-o");
@@ -49,17 +55,17 @@ export async function main(argv: string[]): Promise<number> {
     }
     case "png": {
       const t = opt("--time");
-      write(opt("-o") ?? `${base}.png`, await renderPng(src, { scale: Number(opt("--scale") ?? 2), time: t === undefined ? undefined : Number(t), allowErrors: flag("--allow-errors") }));
+      write(opt("-o") ?? `${base}.png`, await renderPng(src, { scale: Number(opt("--scale") ?? 2), time: t === undefined ? undefined : Number(t), allowErrors: flag("--allow-errors"), resolveAsset }));
       return 0;
     }
     case "gif": {
       const out = opt("-o") ?? `${base}.gif`;
-      const r = await renderGif(src, out, { fps: Number(opt("--fps") ?? 12), scale: Number(opt("--scale") ?? 1), allowErrors: flag("--allow-errors") });
+      const r = await renderGif(src, out, { fps: Number(opt("--fps") ?? 12), scale: Number(opt("--scale") ?? 1), allowErrors: flag("--allow-errors"), resolveAsset });
       console.error(`wrote ${out} (${r.frames} frames, ${r.seconds.toFixed(1)}s)`);
       return 0;
     }
     case "lint": {
-      const c = compile(src);
+      const c = compile(src, { resolveAsset });
       if (flag("--json")) console.log(JSON.stringify(c.diags, null, 2));
       else if (c.diags.length) console.log(formatDiags(file, c.diags));
       const bad = c.diags.filter((d) => d.severity === "error" || (flag("--strict") && d.severity === "warning"));
@@ -87,9 +93,9 @@ export async function main(argv: string[]): Promise<number> {
       if (flag("--write")) write(file, out); else process.stdout.write(out);
       return 0;
     }
-    case "describe": console.log(describe(compile(src).layout)); return 0;
+    case "describe": console.log(describe(compile(src, { resolveAsset }).layout)); return 0;
     case "export": {
-      const to = opt("--to"), c = compile(src, { mode: "static" });
+      const to = opt("--to"), c = compile(src, { mode: "static", resolveAsset });
       let data: string, warnings: string[];
       if (to === "mermaid") {
         if (flag("--bare")) {
@@ -98,7 +104,7 @@ export async function main(argv: string[]): Promise<number> {
           data = withCreditComment(m.diagrams[0], !flag("--no-credit")) + "\n"; warnings = m.warnings;
         } else ({ markdown: data, warnings } = toMermaidMarkdown(c.doc, { credit: !flag("--no-credit") }));
       } else if (to === "excalidraw") {
-        const x = toExcalidraw(c.layout, { credit: !flag("--no-credit") });
+        const x = toExcalidraw(c.layout, { credit: !flag("--no-credit"), assets: c.assets });
         data = JSON.stringify(x.scene, null, 2) + "\n"; warnings = x.warnings;
       } else { console.error("usage: scrawl export FILE --to mermaid|excalidraw [-o out]"); return 2; }
       for (const w of warnings) console.error(`${file}: export to ${to} loses: ${w}`);

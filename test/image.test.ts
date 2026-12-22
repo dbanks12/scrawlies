@@ -135,3 +135,17 @@ test("lint: an image without alt text warns, and an image label never counts as 
   const c = codes(`image s "A very long alt text that would never fit in the box" src="a.png" size 2x2`);
   assert.ok(!c.includes("a11y-alt") && !c.includes("text-overflow"));
 });
+
+test("mermaid: an image becomes a labelled box, with a warning", async () => {
+  const { toMermaid } = await import("../src/index.ts");
+  const m = toMermaid(parse(`image s "Deposit form" src="a.png" size 4x4\nbox b\ns -> b`));
+  assert.match(m.diagrams[0], /s\["Deposit form"\]/);
+  assert.ok(m.warnings.includes("images become labelled boxes"));
+});
+
+test("the browser bundle imports no Node modules", async () => {
+  const { build } = await import("esbuild");
+  const r = await build({ entryPoints: [new URL("../src/web.ts", import.meta.url).pathname], bundle: true, write: false, platform: "browser", format: "esm", logLevel: "silent", metafile: true });
+  const inputs = Object.keys(r.metafile!.inputs);
+  assert.ok(!inputs.some((f) => f.startsWith("node:") || f.includes("image-file") || f.endsWith("src/node.ts")), inputs.join("\n"));
+});

@@ -11,6 +11,8 @@ import { hash } from "./render.ts";
 import { parse } from "./parse.ts";
 import { setPlacement } from "./edit.ts";
 import { CREDIT_TEXT, SCRAWL_URL } from "./export-mermaid.ts";
+import { timeline } from "./anim.ts";
+import type { AssetResult } from "./types.ts";
 
 const B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 const frac = (n: number) => (n < 62 ? "a" + B62[n] : "b" + B62[Math.floor(n / 62)] + B62[n % 62]);
@@ -20,10 +22,21 @@ const strokeW = (w: number) => (w <= 1.2 ? 1 : w <= 2.4 ? 2 : 4);
 const UPDATED = 1700000000000;
 
 type El = Record<string, unknown> & { id: string; type: string; boundElements?: { id: string; type: string }[] | null };
-export interface ExcalidrawScene { type: "excalidraw"; version: 2; source: string; elements: El[]; appState: Record<string, unknown>; files: Record<string, never> }
+export interface ExcalidrawFile { id: string; mimeType: string; dataURL: string; created: number; lastRetrieved: number }
+export interface ExcalidrawScene { type: "excalidraw"; version: 2; source: string; elements: El[]; appState: Record<string, unknown>; files: Record<string, ExcalidrawFile> }
 
-export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { scene: ExcalidrawScene; warnings: string[] } {
+/** `opts.assets` are the resolved images (Compiled.assets). Images become Excalidraw image
+ *  elements when their href is a data: URI. Excalidraw has no visibility, so only the images
+ *  that the final view shows are exported; edges to the others are dropped. `opts.credit: false`
+ *  leaves out the line that links to the Scrawl repo. */
+export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map<string, AssetResult> } = {}): { scene: ExcalidrawScene; warnings: string[] } {
+  const assets = opts.assets;
   const warnings = new Set<string>();
+  const files: Record<string, ExcalidrawFile> = {};
+  const fileIds = new Map<string, string>(); // href -> file id, in order of first use
+  const tl = timeline(lay.doc, lay);
+  const omitted = new Set([...lay.nodes.values()].filter((n) => n.decl.shape === "image" && tl && (tl.final.get(n.id) ?? 1) <= 0).map((n) => n.id));
+  if (omitted.size) warnings.add(`images hidden in the final view are left out (${[...omitted].join(", ")})`);
   const els: El[] = [];
   const byScrawl = new Map<string, El>();
   const common = (id: string) => ({
@@ -56,6 +69,38 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { sc
       if (d.label) els.push(textEl(`${n.id}-title`, n.id, d.label, b.x + b.w / 2, 0, 18, "#1e1e1e", "hand", null, b.y + 6));
       continue;
     }
+    if (omitted.has(n.id)) continue;
+    if (d.shape === "image") {
+      const a = assets?.get(d.props.src ?? ""), href = a?.href;
+      if (!href?.startsWith("data:")) {
+        warnings.add("images without embedded data become labelled boxes");
+        const el = base(n.id, n.id, "rectangle", b.x, b.y, b.w, b.h, { ...s, fill: "none", dash: "dashed" });
+        byScrawl.set(n.id, el); els.push(el);
+        const t = textEl(`${n.id}-label`, n.id, n.lines.join("\n"), b.x + b.w / 2, b.y + b.h / 2, s.fontsize, s.color, s.font, n.id);
+        els.push(t); bind(el, t);
+        continue;
+      }
+      let fid = fileIds.get(href);
+      if (!fid) {
+        fid = `scrawl-img-${fileIds.size + 1}`;
+        fileIds.set(href, fid);
+        files[fid] = { id: fid, mimeType: href.slice(5, href.indexOf(";")), dataURL: href, created: UPDATED, lastRetrieved: UPDATED };
+      }
+      // Excalidraw stretches an image to its element, so fit the element to the picture.
+      const fit = d.props.fit ?? "contain";
+      if (fit === "cover") warnings.add("fit=cover becomes contain");
+      let { x, y, w, h } = b;
+      if (fit !== "fill" && a!.width && a!.height) {
+        const k = Math.min(b.w / a!.width, b.h / a!.height);
+        w = a!.width * k; h = a!.height * k; x = b.x + (b.w - w) / 2; y = b.y + (b.h - h) / 2;
+      }
+      const el = base(n.id, n.id, "image", x, y, w, h, { ...s, stroke: "none", fill: "none" });
+      Object.assign(el, { fileId: fid, status: "saved", scale: [1, 1], crop: null });
+      // The element sits inside the node's box; import subtracts this offset to find the box.
+      if (x !== b.x || y !== b.y) el.customData = { scrawlId: n.id, dx: +(x - b.x).toFixed(1), dy: +(y - b.y).toFixed(1) };
+      byScrawl.set(n.id, el); els.push(el);
+      continue;
+    }
     if (d.shape === "text") { const t = textEl(n.id, n.id, n.lines.join("\n"), b.x + b.w / 2, b.y + b.h / 2, s.fontsize, s.color, s.font, null); byScrawl.set(n.id, t); els.push(t); continue; }
     const type = TYPE[d.shape] ?? "rectangle";
     const el = base(n.id, n.id, type, b.x, b.y, b.w, b.h, s);
@@ -82,8 +127,10 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { sc
     els.push(l);
   }
 
+  const dropped: string[] = [];
   for (const e of lay.edges as LEdge[]) {
     if (e.pts.length < 2) continue;
+    if (omitted.has(e.decl.from) || omitted.has(e.decl.to)) { dropped.push(e.id); continue; }
     const [x0, y0] = e.pts[0], s = e.style;
     const xs = e.pts.map((p) => p[0]), ys = e.pts.map((p) => p[1]);
     const aid = `e-${e.id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
@@ -102,6 +149,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { sc
       els.push(t); bind(a, t);
     }
   }
+  if (dropped.length) warnings.add(`edges to left-out images are dropped (${dropped.join(", ")})`);
   if (lay.edges.some((e) => e.style.route === "curve")) warnings.add("curved edges become polylines");
   if (lay.doc.steps.length) warnings.add("animation steps are dropped");
   // credit line under the diagram, linking to the Scrawl repo (Excalidraw elements carry a `link`)
@@ -114,7 +162,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { sc
   }
   els.forEach((e, i) => { e.index = frac(i); });
   return {
-    scene: { type: "excalidraw", version: 2, source: "https://github.com/dbanks12/scrawl", elements: els, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files: {} },
+    scene: { type: "excalidraw", version: 2, source: "https://github.com/dbanks12/scrawl", elements: els, appState: { viewBackgroundColor: "#ffffff", gridSize: null }, files },
     warnings: [...warnings],
   };
 }
@@ -125,9 +173,9 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean } = {}): { sc
 export function importExcalidraw(src: string, scene: { elements?: Record<string, unknown>[] }): { source: string; moved: string[]; skipped: string[] } {
   const shapes = new Map<string, { x: number; y: number }>();
   for (const el of scene.elements ?? []) {
-    const cd = el.customData as { scrawlId?: string } | undefined;
+    const cd = el.customData as { scrawlId?: string; dx?: number; dy?: number } | undefined;
     if (el.isDeleted || !cd?.scrawlId || el.id !== cd.scrawlId) continue; // the node's own element, not a label
-    shapes.set(cd.scrawlId, { x: Number(el.x), y: Number(el.y) });
+    shapes.set(cd.scrawlId, { x: Number(el.x) - (cd.dx ?? 0), y: Number(el.y) - (cd.dy ?? 0) });
   }
   let source = src;
   const moved: string[] = [], skipped: string[] = [];

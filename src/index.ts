@@ -15,7 +15,7 @@ export { frameOf } from "./layout.ts";
 export type { Diag, Doc, Layout, RenderOptions, AssetResult, ResolveAsset };
 export type { Severity, NodeDecl, EdgeDecl, StepDecl } from "./types.ts";
 
-export interface Compiled { doc: Doc; layout: Layout; svg: string; diags: Diag[] }
+export interface Compiled { doc: Doc; layout: Layout; svg: string; diags: Diag[]; assets: Map<string, AssetResult> }
 
 export function compile(src: string, opts: RenderOptions = {}): Compiled {
   const doc = parse(src);
@@ -23,5 +23,5 @@ export function compile(src: string, opts: RenderOptions = {}): Compiled {
   const assets = opts.assets ?? resolveAssets(doc, opts.resolveAsset);
   const svg = render(lay, { idPrefix: `scrawl-${hash(src).toString(36)}`, ...opts, assets });
   const diags = lint(doc, lay, assets);
-  return { doc, layout: lay, svg, diags };
+  return { doc, layout: lay, svg, diags, assets };
 }
