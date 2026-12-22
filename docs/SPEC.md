@@ -175,11 +175,16 @@ Node and the CLI embed each image as a `data:` URI, so every SVG, PNG and GIF is
 - **One read per export:** each export reads every file once, keyed by its real path, so `a.png` and `./a.png` are one image. All frames and views use the same bytes. A view embeds only the images it can show, and the animated SVG leaves out images that no step shows.
 - **Output size:** each SVG holds one `<image>` per distinct picture, size and fit, and a `<use>` per copy. One file used at three sizes is embedded three times, so an SVG can be larger than the 16 MB input limit. Use one size per screenshot.
 
-Browsers are different. `<scrawl-diagram>`, `mountPlayer` and the markdown-it plugin link images instead of embedding them:
+Browsers are different. `<scrawl-diagram>`, `mountPlayer` and the markdown-it plugin link images instead of embedding them. They load **same-origin relative images only**:
+
+- An image URL must have the same origin as the diagram's base URL and as the page (`location.origin`). Any other image is refused and never fetched. It draws as its placeholder, and the element dispatches `scrawl-asset-error` with `reason: "cross-origin image refused"`. So a diagram fetched from another site, or an `asset-base` that points at one, shows placeholders.
+- The same check applies to the output of a custom `resolveAsset`. A `data:` URI or a relative href passes.
+- The markdown-it plugin runs at build time and cannot know the page's origin. It accepts only a path `assetBase`, such as `/docs/diagrams/` or `../img/`, and throws on a URL. It refuses any absolute href from a custom resolver.
+- Node and the CLI never fetch: they embed files from inside the asset root.
 
 - `<scrawl-diagram src="d/flow.scrawl">` resolves image paths against the fetched file's URL, after redirects. Inline source resolves against the page. The `asset-base` attribute overrides both.
 - `mountPlayer(el, source, { assetBase })` and the markdown-it option `assetBase` set the base. A relative base resolves against the page. In markdown-it, a path base joins as a path, so `"../img/"` keeps its `..`. A custom `resolveAsset(src) => { href }` replaces the base.
-- The page trusts these images. Lint cannot see them. When one fails to load, its placeholder appears and the element dispatches a `scrawl-asset-error` event with `{ src, href }`, once per failure. Each new view (a redraw, a new source, or the player's switch to or from the final view) tries a failed image again.
+- The page trusts these images. Lint cannot see them. When one fails to load, its placeholder appears and the element dispatches a `scrawl-asset-error` event with `{ src, href, reason: "load failed" }`, once per failure. Each new view (a redraw, a new source, or the player's switch to or from the final view) tries a failed image again.
 - **SVG ids:** each `<scrawl-diagram>` and each `mountPlayer` call gets its own id prefix, so two copies of one diagram on a page never share ids. `idPrefix` (the `id-prefix` attribute) sets it. The markdown-it plugin numbers the fences on each page. `compile()` derives its default prefix from the source and the resolved image hrefs.
 
 ### Screens in step

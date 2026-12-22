@@ -1,6 +1,6 @@
 // markdown-it plugin: turns ```scrawl fences into inline SVG at build time.
 // Works with VitePress (`markdown: { config: (md) => md.use(scrawl) }`) and any markdown-it pipeline.
-import { compile, urlAssetResolver } from "./index.ts";
+import { compile, sameOriginOnly } from "./index.ts";
 import { hash } from "./render.ts";
 import type { RenderOptions } from "./render.ts";
 import type { ResolveAsset } from "./types.ts";
@@ -31,7 +31,9 @@ interface MD { renderer: { rules: { fence?: (tokens: { info: string; content: st
  *  a path: "/docs/diagrams/" stays site-relative, and "../img/" stays page-relative, with its
  *  leading ".." kept. A base without a trailing slash names a file, as in URLs. */
 function baseResolver(base: string): ResolveAsset {
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(base) || base.startsWith("//")) return urlAssetResolver(base);
+  // The page origin is unknown at build time, so only same-site path bases are allowed.
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(base) || base.startsWith("//"))
+    throw new Error(`scrawl markdown-it: assetBase "${base}" is a URL; use a path on this site, such as "/docs/diagrams/" (browsers load only same-origin images)`);
   const rooted = base.startsWith("/");
   const dir = base.slice(0, base.lastIndexOf("/") + 1);
   return (src) => {
@@ -49,13 +51,16 @@ function baseResolver(base: string): ResolveAsset {
 const fenceCount = new WeakMap<object, number>();
 
 export default function scrawlPlugin(md: MD, opts: MarkdownItScrawlOptions = {}): void {
+  // Checked once, at setup: a URL assetBase throws here. Any resolver's output must be a data:
+  // URI or a same-site path, because the page that shows it may be on any origin.
+  const custom = opts.resolveAsset ?? (opts.assetBase ? baseResolver(opts.assetBase) : undefined);
+  const resolveAsset = custom ? sameOriginOnly(custom, undefined) : undefined;
   const langs = new Set(opts.langs ?? ["scrawl"]);
   const fallback = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, idx, ...rest) => {
     const t = tokens[idx];
     const lang = t.info.trim().split(/\s+/)[0];
     if (!langs.has(lang)) return fallback ? fallback(tokens, idx, ...rest) : `<pre><code>${t.content}</code></pre>`;
-    const resolveAsset = opts.resolveAsset ?? (opts.assetBase ? baseResolver(opts.assetBase) : undefined);
     // n-th scrawl fence of this render: the token array is new for every page
     const k = (fenceCount.get(tokens) ?? 0) + 1;
     fenceCount.set(tokens, k);

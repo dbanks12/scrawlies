@@ -79,6 +79,10 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface AssetDiag { severity: Severity; code: string; message: string }
 /** What a resolver returns for one `src`. No `href` means the asset failed; the renderer then
  *  draws a placeholder. `width` and `height` are the pixel size, when the resolver knows it. */
-export interface AssetResult { href?: string; width?: number; height?: number; diags?: AssetDiag[] }
+export interface AssetResult {
+  href?: string; width?: number; height?: number; diags?: AssetDiag[];
+  /** A browser resolver refused this asset (it never fetches it): the URL and the reason. */
+  refused?: { href: string; reason: string };
+}
 /** Maps an image node's relative `src` to an href. Called once per distinct src per compile. */
 export type ResolveAsset = (src: string) => AssetResult;

@@ -30,10 +30,40 @@ export interface RenderOptions {
   assets?: Map<string, AssetResult>;
 }
 
-/** Browser resolver: each src is a URL relative to `base` (the diagram's own URL). The page
- *  trusts these assets; a failed load shows the placeholder (see watchAssets in player.ts). */
-export function urlAssetResolver(base: string): ResolveAsset {
-  return (src) => ({ href: new URL(src, base).href });
+export const CROSS_ORIGIN = "cross-origin image refused";
+
+/** Browser resolver: each src is a URL relative to `base` (the diagram's own URL). Browsers fetch
+ *  only same-origin images: the resolved URL's origin must equal the base's origin and the page's
+ *  origin (`origin`, default `location.origin` where there is one). Any other image is refused,
+ *  never fetched: it draws as a placeholder, and watchAssets reports it. A failed load also shows
+ *  the placeholder. */
+export function urlAssetResolver(base: string, origin: string | undefined = pageOrigin()): ResolveAsset {
+  const baseOrigin = new URL(base).origin;
+  return (src) => {
+    const url = new URL(src, base);
+    if (url.origin !== baseOrigin || (origin !== undefined && url.origin !== origin)) return refuse(src, url.href, url.origin, origin);
+    return { href: url.href };
+  };
+}
+
+const pageOrigin = () => (typeof location !== "undefined" ? location.origin : undefined);
+function refuse(src: string, href: string, from: string, origin: string | undefined): AssetResult {
+  const page = origin === undefined ? "" : ` on a page at ${origin}`;
+  return { refused: { href, reason: CROSS_ORIGIN }, diags: [{ severity: "error", code: "image-src", message: `image "${src}": ${CROSS_ORIGIN}: ${from}${page}; browsers load only images from the page's own origin` }] };
+}
+
+/** Wraps any resolver for browser use: a data: URI or a relative href passes; an absolute href
+ *  passes only when its origin is the page's (`origin`, default `location.origin`). Without a
+ *  known page origin (a build step), every absolute href is refused. */
+export function sameOriginOnly(resolve: ResolveAsset, origin: string | undefined = pageOrigin()): ResolveAsset {
+  return (src) => {
+    const r = resolve(src);
+    if (!r.href || r.href.startsWith("data:")) return r;
+    if (!/^[A-Za-z][A-Za-z0-9+.-]*:/.test(r.href) && !r.href.startsWith("//")) return r;
+    let from = "an unknown origin";
+    try { from = new URL(r.href).origin; } catch { /* keep the fallback */ }
+    return origin !== undefined && from === origin ? r : refuse(src, r.href, from, origin);
+  };
 }
 
 /** Resolve each distinct image src once. Without a resolver, the href is the src. */
@@ -262,7 +292,11 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
   const defs = new Map<string, { id: string; svg: string }>();
   const drawImage = (n: LNode): string => {
     const href = assets.get(n.decl.props.src ?? "")?.href;
-    if (!href) return imagePlaceholder(lay, n);
+    if (!href) {
+      // A refused image is marked, so the page can report it (watchAssets) without fetching it.
+      const r = assets.get(n.decl.props.src ?? "")?.refused;
+      return r ? `<g data-scrawl-refused="${esc(n.decl.props.src!)}" data-href="${esc(r.href)}" data-reason="${esc(r.reason)}">${imagePlaceholder(lay, n)}</g>` : imagePlaceholder(lay, n);
+    }
     const b = n.box, fit = n.decl.props.fit ?? "contain";
     const key = JSON.stringify([href, b.w, b.h, fit]);
     let d = defs.get(key);

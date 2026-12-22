@@ -162,7 +162,7 @@ test("browser resolvers: URLs resolve against the diagram's URL, and markdown-it
   const fence = "```scrawl\nimage s \"S\" src=\"screens/a.png\" size 4x4\n```\n";
   assert.match(new MarkdownIt().use(scrawl, { assetBase: "/docs/diagrams/" }).render(fence), /href="\/docs\/diagrams\/screens\/a\.png"/);
   assert.match(new MarkdownIt().use(scrawl).render(fence), /href="screens\/a\.png"/);
-  assert.match(new MarkdownIt().use(scrawl, { assetBase: "https://cdn.example/x/" }).render(fence), /href="https:\/\/cdn\.example\/x\/screens\/a\.png"/);
+  assert.throws(() => new MarkdownIt().use(scrawl, { assetBase: "https://cdn.example/x/" }), /is a URL; use a path on this site/);
 });
 
 test("image: a view embeds only the images it can show", () => {
@@ -226,4 +226,29 @@ test("image: the animated SVG leaves out an image that is never visible", () => 
   assert.equal(svg.match(/<image /g)!.length, 1, "b is hidden from step 1, and step 1 starts at time 0");
   assert.doesNotMatch(svg, /data-id="b"/);
   assert.match(svg, /data-id="c"/, "a box that fades out during step 1 is still drawn");
+});
+
+test("browser resolvers: same-origin images only", async () => {
+  const { urlAssetResolver, sameOriginOnly } = await import("../src/index.ts");
+  const page = "https://docs.test";
+  // same origin: the base and the page agree
+  assert.deepEqual(urlAssetResolver("https://docs.test/d/x.scrawl", page)("screens/a.png"), { href: "https://docs.test/d/screens/a.png" });
+  // a cross-origin base (a diagram fetched from elsewhere, or asset-base pointing elsewhere)
+  const r = urlAssetResolver("https://cdn.other/d/x.scrawl", page)("screens/a.png");
+  assert.equal(r.href, undefined, "never fetched");
+  assert.deepEqual(r.refused, { href: "https://cdn.other/d/screens/a.png", reason: "cross-origin image refused" });
+  assert.equal(r.diags![0].code, "image-src");
+  // the render marks the refused placeholder, so the page can report it
+  const c = compile(`image s "S" src="screens/a.png" size 4x4`, { resolveAsset: urlAssetResolver("https://cdn.other/d/x.scrawl", page) });
+  assert.doesNotMatch(c.svg, /<image /);
+  assert.match(c.svg, /data-scrawl-refused="screens\/a\.png" data-href="https:\/\/cdn\.other\/d\/screens\/a\.png" data-reason="cross-origin image refused"/);
+  // any resolver's output is checked: a custom one cannot point at another origin
+  const custom = sameOriginOnly(() => ({ href: "https://tracker.test/p.png" }), page);
+  assert.equal(custom("a.png").refused?.reason, "cross-origin image refused");
+  assert.equal(sameOriginOnly(() => ({ href: "https://docs.test/a.png" }), page)("a.png").href, "https://docs.test/a.png");
+  assert.equal(sameOriginOnly(() => ({ href: "//tracker.test/p.png" }), page)("a.png").href, undefined);
+  assert.equal(sameOriginOnly(() => ({ href: "data:image/png;base64,AA" }), page)("a.png").href, "data:image/png;base64,AA");
+  assert.equal(sameOriginOnly(() => ({ href: "img/a.png" }), page)("a.png").href, "img/a.png");
+  // at build time (no page origin) every absolute href is refused
+  assert.equal(sameOriginOnly(() => ({ href: "https://docs.test/a.png" }), undefined)("a.png").href, undefined);
 });

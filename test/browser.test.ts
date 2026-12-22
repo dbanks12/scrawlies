@@ -22,7 +22,7 @@ function png(): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(Buffer.alloc(14, 0x80))), chunk("IEND", Buffer.alloc(0))]);
 }
 
-test("browser: watchAssets reveals the placeholder, reports a failure once, retries on redraw; two identical players share no ids", { skip: !CHROME && "no Chrome", timeout: 60_000 }, async () => {
+test("browser: watchAssets reveals the placeholder, reports a failure once, retries on redraw; refuses a cross-origin image; two identical players share no ids", { skip: !CHROME && "no Chrome", timeout: 60_000 }, async () => {
   const { build } = await import("esbuild");
   const bundle = (await build({
     stdin: { contents: `import "./src/web.ts"; export { watchAssets, assetWatch } from "./src/player.ts";`, resolveDir: new URL("..", import.meta.url).pathname, loader: "ts" },
@@ -34,12 +34,19 @@ test("browser: watchAssets reveals the placeholder, reports a failure once, retr
 <script>window.errs = []; document.addEventListener("scrawl-asset-error", (e) => errs.push(e.detail));</script>
 <script src="/bundle.js" defer></script>
 <scrawl-diagram id="a" static asset-base="/d/x.scrawl">${src}</scrawl-diagram>
+<scrawl-diagram id="c" static asset-base="http://localhost:OTHER/d/x.scrawl">title "C"\nimage s "Elsewhere" src="img/x.png" size 4x4</scrawl-diagram>
 <scrawl-diagram id="p1" controls start="final">box a\nbox b\na -> b\nstep "x" 1s\n  focus a</scrawl-diagram>
 <scrawl-diagram id="p2" controls start="final">box a\nbox b\na -> b\nstep "x" 1s\n  focus a</scrawl-diagram>
 </body></html>`;
+  // A second server on another port is another origin (localhost vs 127.0.0.1, too).
+  const hits: string[] = [], otherHits: string[] = [];
+  const other: Server = createServer((req, res) => { otherHits.push(req.url!); res.writeHead(200, { "content-type": "image/png" }); res.end(png()); });
+  await new Promise<void>((r) => other.listen(0, "127.0.0.1", r));
+  const otherPort = (other.address() as { port: number }).port;
   const server: Server = createServer((req, res) => {
+    hits.push(req.url!);
     const h = { "cache-control": "no-store" };
-    if (req.url === "/") { res.writeHead(200, { ...h, "content-type": "text/html" }); res.end(page); }
+    if (req.url === "/") { res.writeHead(200, { ...h, "content-type": "text/html" }); res.end(page.replace("OTHER", String(otherPort))); }
     else if (req.url === "/bundle.js") { res.writeHead(200, { ...h, "content-type": "text/javascript" }); res.end(bundle); }
     else if (req.url === "/d/img/late.png" && available) { res.writeHead(200, { ...h, "content-type": "image/png" }); res.end(png()); }
     else { res.writeHead(404, h); res.end(); }
@@ -77,18 +84,25 @@ test("browser: watchAssets reveals the placeholder, reports a failure once, retr
     // 1. a missing image: placeholder shown, one event, with the resolved href
     assert.equal(await ev<string>(`document.querySelector("#a image").getAttribute("href")`), `http://127.0.0.1:${port}/d/img/late.png`);
     await until(placeholderShown, "the placeholder");
-    assert.deepEqual(await ev(`errs`), [{ src: "img/late.png", href: `http://127.0.0.1:${port}/d/img/late.png` }]);
+    assert.deepEqual(await ev(`errs.filter((e) => e.src === "img/late.png")`), [{ src: "img/late.png", href: `http://127.0.0.1:${port}/d/img/late.png`, reason: "load failed" }]);
     // 2. a redraw while it still fails: placeholder again, no second event
     await ev(`document.querySelector("#a").setAttribute("asset-base", "/d/x.scrawl?1"), document.querySelector("#a").setAttribute("asset-base", "/d/x.scrawl")`);
     await sleep(500);
     await until(placeholderShown, "the placeholder after a redraw");
-    assert.equal(await ev<number>(`errs.length`), 1, "the same failure is reported once");
+    assert.equal(await ev<number>(`errs.filter((e) => e.src === "img/late.png").length`), 1, "the same failure is reported once");
     // 3. the file appears; the next redraw retries it, and the placeholder stays hidden
     available = true;
     await ev(`document.querySelector("#a").source = document.querySelector("#a").source`);
     await sleep(800);
     assert.equal(await ev<boolean>(placeholderShown), false);
-    assert.equal(await ev<number>(`errs.length`), 1);
+    assert.equal(await ev<number>(`errs.filter((e) => e.src === "img/late.png").length`), 1);
+    assert.ok(hits.includes("/d/img/late.png"), "a same-origin image is fetched");
+    // 5. a cross-origin base: refused, placeholder shown, one event with the reason, no request
+    const x = await ev<{ src: string; href: string; reason: string }[]>(`errs.filter((e) => e.src === "img/x.png")`);
+    assert.deepEqual(x, [{ src: "img/x.png", href: `http://localhost:${otherPort}/d/img/x.png`, reason: "cross-origin image refused" }]);
+    assert.equal(await ev<number>(`document.querySelectorAll("#c image").length`), 0);
+    assert.equal(await ev<boolean>(`!!document.querySelector('#c [data-scrawl-refused="img/x.png"]')`), true, "the placeholder shows");
+    assert.deepEqual(otherHits, [], "nothing was fetched from the other origin");
     // 4. two players of the same diagram share no ids
     const ids = await ev<string[]>(`[...document.querySelectorAll("#p1 [id], #p2 [id]")].map((e) => e.id)`);
     assert.ok(ids.length >= 4, ids.join(","));
@@ -97,6 +111,7 @@ test("browser: watchAssets reveals the placeholder, reports a failure once, retr
   } finally {
     if (chrome?.pid) { chrome.kill("SIGTERM"); await new Promise((r) => chrome!.once("exit", r)); }
     server.close();
+    other.close();
     rmSync(profile, { recursive: true, force: true });
   }
 });

@@ -7,7 +7,7 @@
 // (elapsed × speed), so playback speed works and Prev/Next stop exactly at a step's end. What you
 // see in every mode is the same timeline the GIF exporter samples. Images use discrete SMIL
 // tracks, so setting the time switches screens exactly at step boundaries.
-import { compile, parse, resolveAssets, urlAssetResolver } from "./index.ts";
+import { compile, parse, resolveAssets, sameOriginOnly, urlAssetResolver } from "./index.ts";
 import { hash } from "./render.ts";
 import { iconSvg, RATES } from "./icons.ts";
 import type { AssetResult, Diag, ResolveAsset } from "./types.ts";
@@ -34,7 +34,9 @@ export function browserAssets(source: string, opts: { assetBase?: string; resolv
   const page = typeof document !== "undefined" ? document.baseURI : undefined;
   // a relative assetBase ("/docs/x.scrawl", "../d/") is relative to the page
   const base = opts.assetBase !== undefined && page ? new URL(opts.assetBase, page).href : opts.assetBase ?? page;
-  return resolveAssets(parse(source), opts.resolveAsset ?? (base ? urlAssetResolver(base) : undefined));
+  const resolve = opts.resolveAsset ?? (base ? urlAssetResolver(base) : undefined);
+  // Browsers fetch only same-origin images, whatever resolver the page passes.
+  return resolveAssets(parse(source), resolve ? sameOriginOnly(resolve) : undefined);
 }
 
 /** Image load state that outlives one view: hrefs that failed, and hrefs with a probe in flight. */
@@ -51,6 +53,14 @@ export function watchAssets(host: HTMLElement, root: ParentNode, state: AssetWat
   const images = (href: string) => [...root.querySelectorAll("image[data-src]")].filter((img) => img.getAttribute("href") === href);
   const placeholders = (href: string) => images(href).flatMap((img) => [...root.querySelectorAll(`[data-scrawl-placeholder="${img.id}"]`)]);
   const seen = new Set<string>();
+  // Refused images (cross-origin) were never fetched: report each once, with the reason.
+  for (const g of root.querySelectorAll("[data-scrawl-refused]")) {
+    const href = g.getAttribute("data-href")!, src = g.getAttribute("data-scrawl-refused")!, reason = g.getAttribute("data-reason")!;
+    const key = `refused:${href}`;
+    if (state.failed.has(key)) continue;
+    state.failed.add(key);
+    host.dispatchEvent(new CustomEvent("scrawl-asset-error", { bubbles: true, detail: { src, href, reason } }));
+  }
   for (const img of root.querySelectorAll("image[data-src]")) {
     const href = img.getAttribute("href")!, src = img.getAttribute("data-src")!;
     if (seen.has(href)) continue;
@@ -71,7 +81,7 @@ export function watchAssets(host: HTMLElement, root: ParentNode, state: AssetWat
       for (const ph of placeholders(href)) ph.removeAttribute("display");
       if (state.failed.has(href)) return; // still failing: already reported
       state.failed.add(href);
-      host.dispatchEvent(new CustomEvent("scrawl-asset-error", { bubbles: true, detail: { src, href } }));
+      host.dispatchEvent(new CustomEvent("scrawl-asset-error", { bubbles: true, detail: { src, href, reason: "load failed" } }));
     };
     probe.src = href;
   }
