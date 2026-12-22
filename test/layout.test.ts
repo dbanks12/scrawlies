@@ -128,3 +128,54 @@ test("routing avoid is a header default that route= overrides", () => {
   assert.equal(l.edges[0].style.route, "avoid");
   assert.equal(l.edges[1].pts.length, 2);
 });
+
+// ---- report #1: elbow waypoints never leave a dead-end stub ------------------------------
+const elbowPts = (src: string, id?: string) => { const l = lay(src); return (id ? l.edges.find((e) => e.id === id)! : l.edges[0]).pts.map((p) => p.map((v) => +(v / 20).toFixed(2))); };
+const isOrthogonal = (pts: number[][]) => pts.slice(1).every((p, i) => Math.abs(p[0] - pts[i][0]) < 0.05 || Math.abs(p[1] - pts[i][1]) < 0.05);
+const noUTurn = (pts: number[][]) => { for (let i = 2; i < pts.length; i++) { const d1 = [Math.sign(pts[i - 1][0] - pts[i - 2][0]), Math.sign(pts[i - 1][1] - pts[i - 2][1])], d2 = [Math.sign(pts[i][0] - pts[i - 1][0]), Math.sign(pts[i][1] - pts[i - 1][1])]; if ((d1[0] || d1[1]) && d1[0] === -d2[0] && d1[1] === -d2[1]) return false; } return true; };
+
+test("elbow via: the target port slides to the last waypoint, so no stub sticks out (report #1)", () => {
+  const pts = elbowPts(`box a at 30,0\nbox b at 0,0 size 10x3\na.left -> b.bottom route=elbow via 25,8 3,8`);
+  assert.deepEqual(pts.slice(-3), [[25, 8], [3, 8], [3, 3.2]]);
+  assert.ok(isOrthogonal(pts) && noUTurn(pts));
+  assert.ok(!compile(`box a at 30,0\nbox b at 0,0 size 10x3\na.left -> b.bottom route=elbow via 25,8 3,8`).diags.some((d) => d.code === "edge-backtrack"));
+});
+
+test("elbow via: an aligned waypoint leaves the path unchanged", () => {
+  assert.deepEqual(elbowPts(`box a at 30,0\nbox b at 0,0 size 10x3\na.left -> b.bottom route=elbow via 25,8 5,8`).slice(-3), [[25, 8], [5, 8], [5, 3.2]]);
+});
+
+test("elbow via: a narrow node or a nearby port blocks the slide, and the path jogs instead", () => {
+  for (const src of [
+    `box a at 30,0\nbox b at 0,0 size 1x3\na.left -> b.bottom route=elbow via 25,8 3,8`,
+    `box a at 30,0\nbox b at 0,0 size 10x3\nbox c at 2,12\na.left -> b.bottom route=elbow via 25,8 3,8\nc.top -> b.bottom route=elbow via 3.2,10`,
+  ]) {
+    const pts = elbowPts(src, "a->b");
+    assert.ok(isOrthogonal(pts) && noUTurn(pts), JSON.stringify(pts));
+    assert.ok(!compile(src).diags.some((d) => d.code === "edge-backtrack" && d.ids?.includes("a->b")), src);
+  }
+});
+
+test("elbow via: a waypoint on the wrong side of the port still enters from outside", () => {
+  const pts = elbowPts(`box a at 30,10\nbox b at 0,0 size 10x3\na.left -> b.bottom route=elbow via 25,1 12,1`);
+  const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1];
+  assert.ok(x0 === x1 && y0 > y1, `enters the bottom side moving up: ${JSON.stringify(pts)}`);
+  assert.ok(isOrthogonal(pts) && noUTurn(pts));
+});
+
+test("elbow via: every side combination stays orthogonal, leaves and enters the right way", () => {
+  const sides = ["top", "bottom", "left", "right"];
+  for (const a of sides) for (const b of sides) {
+    const src = `box p at 0,0\nbox q at 30,20\np.${a} -> q.${b} route=elbow via 15,-6 18,30`;
+    const c = compile(src);
+    const pts = c.layout.edges[0].pts.map((p) => [p[0], p[1]]);
+    assert.ok(isOrthogonal(pts.map((p) => p.map((v) => v / 20))) && noUTurn(pts), `${a}->${b} ${JSON.stringify(pts)}`);
+    assert.ok(!c.diags.some((d) => d.code === "edge-backtrack"), `${a}->${b}`);
+  }
+});
+
+test("edge-backtrack lint flags a straight via path that doubles back", () => {
+  const d = compile(`box a at 0,0\nbox b at 20,0\na -> b via 30,1.5 25,1.5`).diags.find((x) => x.code === "edge-backtrack");
+  assert.ok(d);
+  assert.equal(d!.line, 3);
+});

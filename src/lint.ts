@@ -4,6 +4,7 @@ import type { AssetResult, Diag, Doc, Rect } from "./types.ts";
 import { timeline } from "./anim.ts";
 import type { Layout, LEdge, LNode, P } from "./layout.ts";
 import { contrast, isColour, lineHeight, PALETTE, textWidth } from "./style.ts";
+import { backtracks } from "./route.ts";
 
 const CONTAINERS = new Set(["zone", "sequence", "legend"]);
 
@@ -100,6 +101,17 @@ export function lint(doc: Doc, lay: Layout, assets?: Map<string, AssetResult>): 
       if (n.id === e.decl.from || n.id === e.decl.to || isAncestor(doc, n.id, e.decl.from) || isAncestor(doc, n.id, e.decl.to)) continue;
       if (segs(e).some(([p, q]) => segHitsRect(p, q, shrink(n.box, 3)))) w("edge-through-node", e.decl.line, `edge ${e.id} passes through ${nm(n)}; add \`via X,Y\`, a side such as ${e.decl.from}.bottom, or move a node`, [e.id, n.id]);
     }
+  }
+  // edges that double back on themselves, or leave/enter a port the wrong way
+  const NORM: Record<string, P> = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
+  for (const e of lay.edges) {
+    if (e.decl.seq || e.pts.length < 2 || e.decl.from === e.decl.to) continue;
+    const p = e.pts, n = p.length;
+    const orth = e.style.route === "elbow" || e.style.route === "avoid";
+    const out0 = (p[1][0] - p[0][0]) * NORM[e.fromSide][0] + (p[1][1] - p[0][1]) * NORM[e.fromSide][1];
+    const in1 = (p[n - 1][0] - p[n - 2][0]) * -NORM[e.toSide][0] + (p[n - 1][1] - p[n - 2][1]) * -NORM[e.toSide][1];
+    if (backtracks(p)) w("edge-backtrack", e.decl.line, `edge ${e.id} doubles back on itself; move a via point so the path keeps going forward`, [e.id]);
+    else if (orth && (out0 <= 0 || in1 <= 0)) w("edge-backtrack", e.decl.line, `edge ${e.id} ${out0 <= 0 ? `leaves ${e.decl.from} against its ${e.fromSide} side` : `enters ${e.decl.to} against its ${e.toSide} side`}; move a via point or pick another side`, [e.id]);
   }
   // crossings between edges
   let crossings = 0;

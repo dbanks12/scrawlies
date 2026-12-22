@@ -101,6 +101,8 @@ The place block wins over inline placement. The linter warns when a node has bot
   - `route=straight|elbow|curve|avoid` picks the shape. `bend=0.25` sets a curve's bulge.
   - `route=avoid` routes orthogonally around every other node and legend. The router pads each obstacle by `margin=14` px and finds the shortest path with a penalty per bend. Afterwards it spreads edges that share a channel apart. The path leaves and enters along the port sides. If no path exists, it falls back to `elbow`. `via` waypoints take precedence over `avoid`.
   - `via X,Y ...` adds waypoints in grid units. With `route=elbow`, the path reaches each waypoint by horizontal and vertical segments only. It leaves along the from-side and enters along the to-side.
+    - The path never doubles back. Each leg first continues in its current direction, then turns. A leg that would reverse turns first, or jogs through a midpoint. Waypoints are always visited exactly.
+    - An end's port slides along its side to line up with the neighbouring waypoint. That removes a corner and any stub. The slide happens only when the waypoint lies within the side, 6 px clear of the corners, the side is at least 24 px long, the shape is not round, and no other port on that side is within 10 px.
   - `out=40` is the detour in px for an elbow between two same-side ports. It also sets a self-loop's size.
   - `labelat=0.5` places the label along the edge.
 - **Self-loops:** `a.top -> a.left` leaves by one side, turns one corner, and comes back by the other side. Without sides, a self-loop leaves right and comes back at the top.
@@ -291,5 +293,5 @@ Every command takes `--asset-root DIR`. Image files must lie inside it. The defa
 The linter reports these codes:
 
 - **Errors:** `syntax`, `unknown-id`, `duplicate-id`, `bad-colour`, `rel-scope`, `rel-cycle`, `image-src`, `image-size`, `image-missing`, `image-type` and `image-too-large`.
-- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `text-overflow`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
+- **Warnings:** `overlap`, `zone-intrusion`, `zone-overlap`, `outside-zone`, `edge-through-node` (nodes and legends), `label-collision` (nodes, legends, other labels and zone titles), `parallel-edge`, `edge-backtrack` (an edge doubles back, or leaves or enters a port the wrong way), `text-overflow`, `contrast`, `double-placement`, `sequence-place`, `empty-sequence`, `image-large` and `a11y-alt`.
 - **Info:** `crossing`, `a11y-title`, `a11y-desc` and `image-class`.

@@ -142,3 +142,80 @@ export function nudge(paths: P[][], gap = 7): void {
     });
   }
 }
+
+const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1]];
+const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1];
+const unit = (v: P): P => (Math.abs(v[0]) > Math.abs(v[1]) ? [Math.sign(v[0]), 0] : Math.abs(v[1]) > 0.5 ? [0, Math.sign(v[1])] : [0, 0]);
+
+/** Orthogonal path through explicit waypoints (`route=elbow` + `via`). Rules:
+ *  - it leaves p0 along the source side's outward normal and enters p1 against the target's;
+ *  - each leg first continues along the current heading, then turns (the classic elbow);
+ *  - a leg that would reverse the previous segment turns first instead, or jogs through a
+ *    midpoint, so the path never doubles back on itself;
+ *  - waypoints are always visited exactly. */
+export function orthoRoute(p0: P, s0: Side, via: P[], p1: P, s1: Side, stub = 20): P[] {
+  const n0 = NORMAL[s0], d1: P = [-NORMAL[s1][0], -NORMAL[s1][1]];
+  const pts: P[] = [p0];
+  let heading: P = n0;
+  const push = (p: P) => { const a = pts[pts.length - 1]; if (Math.abs(a[0] - p[0]) > 0.5 || Math.abs(a[1] - p[1]) > 0.5) { const d = unit(sub(p, a)); if (d[0] || d[1]) heading = d; pts.push(p); } };
+  const reverses = (from: P, to: P) => { const d = unit(sub(to, from)); return d[0] === -heading[0] && d[1] === -heading[1] && (d[0] || d[1]); };
+  // corner that continues along `axis` (0 = x, 1 = y) first
+  const corner = (a: P, b: P, axis: 0 | 1): P => (axis === 0 ? [b[0], a[1]] : [a[0], b[1]]);
+  const axisOf = (v: P): 0 | 1 => (v[0] !== 0 ? 0 : 1);
+  const targets = [...via, p1];
+  targets.forEach((b, i) => {
+    let a = pts[pts.length - 1];
+    const last = i === targets.length - 1;
+    if (i === 0 && dot(sub(b, a), n0) <= 0.5) {
+      // the first target is not ahead of the port: leave along the normal before turning
+      push([a[0] + n0[0] * stub, a[1] + n0[1] * stub]); a = pts[pts.length - 1];
+    }
+    if (!last) {
+      const h = axisOf(heading), c1 = corner(a, b, h), c2 = corner(a, b, (1 - h) as 0 | 1);
+      const c = !reverses(a, c1) ? c1 : c2;
+      push(c); push(b);
+      return;
+    }
+    // final leg: the last segment must run along d1 into p1
+    const ax = axisOf(d1), alongB = b[ax], alongA = a[ax], before = (alongB - alongA) * d1[ax] > 0.5;
+    const c: P = ax === 1 ? [b[0], a[1]] : [a[0], b[1]];      // turn onto the approach line, then run along d1
+    if (before && !reverses(a, c)) { push(c); push(b); return; }
+    // jog: move along the approach axis to m, cross over to the approach line, then enter
+    const m = before ? (alongA + alongB) / 2 : alongB - d1[ax] * stub;
+    const j1: P = ax === 1 ? [a[0], m] : [m, a[1]], j2: P = ax === 1 ? [b[0], m] : [m, b[1]];
+    if (reverses(a, j1)) {
+      // the approach axis points back the way we came: step sideways first
+      const side: P = ax === 1 ? [Math.sign(b[0] - a[0]) || 1, 0] : [0, Math.sign(b[1] - a[1]) || 1];
+      push([a[0] + side[0] * stub, a[1] + side[1] * stub]);
+      const a2 = pts[pts.length - 1];
+      push(ax === 1 ? [a2[0], m] : [m, a2[1]]);
+    } else push(j1);
+    push(j2); push(b);
+  });
+  return simplifyCollinearForward(pts);
+}
+
+/** Merge straight runs (same direction) but never a reversal, so explicit points stay visible. */
+function simplifyCollinearForward(pts: P[]): P[] {
+  const out: P[] = [];
+  for (const p of pts) {
+    if (out.length >= 2) {
+      const a = out[out.length - 2], b = out[out.length - 1];
+      const d1 = unit(sub(b, a)), d2 = unit(sub(p, b));
+      if (d1[0] === d2[0] && d1[1] === d2[1] && (d1[0] || d1[1])) { out[out.length - 1] = p; continue; }
+    }
+    out.push(p);
+  }
+  return out;
+}
+
+/** True when a polyline reverses on itself somewhere (a collinear U-turn). */
+export function backtracks(pts: P[]): boolean {
+  for (let i = 2; i < pts.length; i++) {
+    const d1 = unit(sub(pts[i - 1], pts[i - 2])), d2 = unit(sub(pts[i], pts[i - 1]));
+    const straight1 = pts[i - 1][0] === pts[i - 2][0] || pts[i - 1][1] === pts[i - 2][1];
+    const straight2 = pts[i][0] === pts[i - 1][0] || pts[i][1] === pts[i - 1][1];
+    if (straight1 && straight2 && (d1[0] || d1[1]) && d1[0] === -d2[0] && d1[1] === -d2[1]) return true;
+  }
+  return false;
+}

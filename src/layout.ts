@@ -2,7 +2,7 @@
 // port assignment and edge routing. Deterministic: depends only on the parsed document.
 import type { Diag, Doc, EdgeDecl, NodeDecl, Rect, Side } from "./types.ts";
 import { lineHeight, resolveStyle, textWidth, type Style } from "./style.ts";
-import { avoidRoute, nudge } from "./route.ts";
+import { avoidRoute, nudge, orthoRoute } from "./route.ts";
 
 export type P = [number, number];
 export interface LNode {
@@ -368,6 +368,21 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       port.set(`${x.e.id}|${x.which}`, [p[0] + nrm[0] * 4, p[1] + nrm[1] * 4]);
     });
   }
+  // Slide an elbow edge's port along its side to a waypoint's coordinate, but only when the
+  // waypoint is within the side (6 px clear of the corners), the side is at least 24 px long,
+  // the shape is not round, and no other port on that side is within 10 px.
+  const slidePort = (e: EdgeDecl, which: 0 | 1, p: P, side: Side, w: P): P => {
+    const ln = nodes.get(which === 0 ? e.from : e.to)!, b = ln.box;
+    if (ROUND_SHAPES.has(ln.decl.shape)) return p;
+    const horiz = side === "top" || side === "bottom";            // the port moves along x
+    const k = horiz ? 0 : 1, lo = horiz ? b.x : b.y, len = horiz ? b.w : b.h, want = w[k];
+    if (Math.abs(want - p[k]) <= 0.5 || len < 24 || want < lo + 6 || want > lo + len - 6) return p;
+    const others = (groups.get(`${ln.id}|${side}`) ?? []).filter((x) => !(x.e === e && x.which === which));
+    if (others.some((x) => Math.abs(port.get(`${x.e.id}|${x.which}`)![k] - want) < 10)) return p;
+    const q: P = [p[0], p[1]]; q[k] = want;
+    port.set(`${e.id}|${which}`, q);
+    return q;
+  };
   const out: LEdge[] = [];
   const routed: { e: EdgeDecl; style: Style; pts: P[]; headStart: boolean; headEnd: boolean; s: [Side, Side] }[] = [];
   const avoided: P[][] = [];
@@ -403,17 +418,10 @@ function routeEdges(doc: Doc, nodes: Map<string, LNode>, styles: Map<string, Sty
       const corner: P = n0[0] === 0 ? [c[0], a[1]] : [a[0], c[1]];
       pts = [p0, a, corner, c, p1];
     } else if (via.length && style.route === "elbow") {
-      // orthogonal waypoints: leave along the from-side, alternate turns, enter along the to-side
-      const raw: P[] = [p0, ...via, p1];
-      pts = [p0];
-      let horiz = s[0] === "left" || s[0] === "right";
-      for (let i = 1; i < raw.length; i++) {
-        const a = pts[pts.length - 1], b = raw[i];
-        if (i === raw.length - 1) horiz = !(s[1] === "left" || s[1] === "right");
-        if (Math.abs(a[0] - b[0]) > 0.5 && Math.abs(a[1] - b[1]) > 0.5) pts.push(horiz ? [b[0], a[1]] : [a[0], b[1]]);
-        pts.push(b);
-        horiz = !horiz;
-      }
+      // orthogonal waypoints: slide each end's port to line up with its neighbouring waypoint
+      // when that is clean, then route without ever doubling back (see orthoRoute)
+      const q0 = slidePort(e, 0, p0, s[0], via[0]), q1 = slidePort(e, 1, p1, s[1], via[via.length - 1]);
+      pts = orthoRoute(q0, s[0], via, q1, s[1]);
     } else if (via.length) pts = [p0, ...via, p1];
     else if (style.route === "avoid" && (pts = avoidAround(e, p0, s[0], p1, s[1])!)) {
       avoided.push(pts);
