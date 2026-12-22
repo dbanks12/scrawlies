@@ -1,0 +1,53 @@
+title "Oxide deposit, with the wallet screen at each step"
+desc "The deposit sequence beside the wallet. Each step shows the screen the user sees while that message runs."
+
+sequence deposit at 0,0
+  actor u "User"
+  box p "OxidePortal" sub="Ethereum" .yellow
+  box a "OxideToken" sub="Aztec" .blue
+  box e "Enclave" sub="AWS Nitro" .orange
+  u -> p "deposit(recipientCommitment, amount)"
+  p -> a "L1-to-L2 message" .yellow
+  u -> u "store_deposit (local)"
+  u -> e "spend: message inclusion proof" .orange
+  e --> u "signatures for the new notes" .orange
+  u -> a "tx: consume message, create notes" .blue
+
+# One phone frame; the five screens stack inside it, and the steps swap them.
+zone phone "Wallet" at 40,0
+  image form "Deposit form: 250 USDC from Ethereum" src="screens/deposit-1-form.png" at 0,0 size 12x24
+  image bridging "Bridging: waiting for the L1-to-L2 message" src="screens/deposit-2-message.png" at 0,0 size 12x24
+  image recorded "Recorded: deposit saved on the device" src="screens/deposit-3-recorded.png" at 0,0 size 12x24
+  image signing "Signing: the enclave checks the message proof" src="screens/deposit-4-signing.png" at 0,0 size 12x24
+  image ready "Ready: 250 USDC in the private balance" src="screens/deposit-5-ready.png" at 0,0 size 12x24
+
+# Each step shows its screen, so the screen stays in focus while the step dims the rest.
+step "Deposit" 1.6s
+  show form
+  focus u p
+  token u->p
+  say "The user approves the portal and calls deposit"
+step "Message" 1.6s
+  hide form
+  show bridging
+  focus p a
+  token p->a
+  say "The portal holds the ERC-20 and sends an L1-to-L2 message"
+step "Record" 1.4s
+  hide bridging
+  show recorded
+  focus u
+  flash u->u
+  say "The wallet records the deposit locally; no transaction yet"
+step "Sign" 2s
+  hide recorded
+  show signing
+  focus u e
+  token u->e e->u
+  say "The enclave checks the message proof and signs the new notes"
+step "Spend" 1.6s
+  hide signing
+  show ready
+  focus u a
+  token u->a
+  say "The user's transaction consumes the message and creates the notes"

@@ -162,3 +162,11 @@ test("browser resolvers: URLs resolve against the diagram's URL, and markdown-it
   assert.match(new MarkdownIt().use(scrawl).render(fence), /href="screens\/a\.png"/);
   assert.match(new MarkdownIt().use(scrawl, { assetBase: "https://cdn.example/x/" }).render(fence), /href="https:\/\/cdn\.example\/x\/screens\/a\.png"/);
 });
+
+test("image: a view embeds only the images it can show", () => {
+  const resolveAsset = (src: string) => ({ href: `data:image/png;base64,${src.replace(/\W/g, "")}` });
+  const fin = compile(SWAP, { mode: "static", resolveAsset }).svg;
+  assert.deepEqual([...fin.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["data:image/png;base64,screenstwopng"]);
+  const frame = compile(SWAP, { mode: "frame", time: 0.5, resolveAsset }).svg;
+  assert.deepEqual([...frame.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["data:image/png;base64,screensonepng"]);
+});

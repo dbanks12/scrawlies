@@ -296,8 +296,9 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
       const vis = tl.final.get(id) ?? 1, last = track[track.length - 1];
       return last > 0 ? vis : 0;
     };
-    const group = (id: string, cls: string, inner: string, track?: number[]) => {
-      if (!inner) return "";
+    // `inner` may be lazy, so an element that this view never shows is never drawn (and an
+    // image that is never shown adds no <image> def to the file).
+    const group = (id: string, cls: string, lazy: string | (() => string), track?: number[]) => {
       let a: { attr: string; inner: string } | undefined;
       if (mode === "static") {
         const v = finalOf(id, track);
@@ -305,15 +306,17 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
         a = { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
       } else a = anim(track, !!tl?.discrete.has(id) && cls === "node");
       if (!a) return "";
+      const inner = typeof lazy === "string" ? lazy : lazy();
+      if (!inner) return "";
       return `<g class="${cls}" data-id="${esc(id)}"${a.attr}>${a.inner}${inner}</g>`;
     };
     // Each element is drawn once per style variant (`set`); the variant's track gates which shows.
     const element = (id: string, cls: string, shape: string, draw: (st?: Style) => string, base: Style): string[] => {
       const op = tl?.opacity.get(id);
       const vars = tl?.variants.get(id), at = tl?.variantAt.get(id);
-      if (!vars || !at || !op) return [group(id, cls, draw(), op)];
-      const out = [group(id, cls, draw(), op.map((o, k) => (at[k] === 0 ? o : 0)))];
-      vars.forEach((v, i) => out.push(group(id, cls, draw(restyle(doc, base, shape, v.classes, v.props)), op.map((o, k) => (at[k] === i + 1 ? o : 0)))));
+      if (!vars || !at || !op) return [group(id, cls, () => draw(), op)];
+      const out = [group(id, cls, () => draw(), op.map((o, k) => (at[k] === 0 ? o : 0)))];
+      vars.forEach((v, i) => out.push(group(id, cls, () => draw(restyle(doc, base, shape, v.classes, v.props)), op.map((o, k) => (at[k] === i + 1 ? o : 0)))));
       return out;
     };
     const out: string[] = [];
