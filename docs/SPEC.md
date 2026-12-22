@@ -161,22 +161,26 @@ An image is an ordinary leaf node. It is placed, linted and routed around like a
 
 ### Image files
 
-`src` is a path relative to the `.scrawl` file. It cannot have a scheme (`http:`, `data:`, `file:`), start with `/`, or contain a backslash or NUL. The parser reports `image-src` for these.
+`src` is a path relative to the `.scrawl` file. It cannot have a scheme (`http:`, `data:`, `file:`), start with `/`, or contain a backslash, a space, or a control character. Rename a file such as `Screen Shot 1.png` to `screen-shot-1.png`. The parser reports `image-src` for these. (URL parsers drop spaces and control characters, so ` https://x` would otherwise become an absolute URL.)
 
 Node and the CLI embed each image as a `data:` URI, so every SVG, PNG and GIF is self-contained:
 
 - **Asset root:** the file's real path, after symlinks, must lie inside the asset root. The root is the `.scrawl` file's folder. `--asset-root DIR` (or `assetRoot` in the Node API) widens it, for example to `docs/` when diagrams sit in `docs/diagrams/` and screenshots in `docs/images/`.
-- **Formats:** static PNG and JPEG only, detected from the bytes. SVG, GIF, WebP, animated PNG and malformed files are `image-type` errors.
-- **Metadata:** Scrawl removes PNG `tEXt`, `iTXt`, `zTXt` and `eXIf` chunks and JPEG APP1 to APP15 and COM segments before it embeds a file. The pixels do not change. JPEG EXIF orientation is removed too, so rotate photos before you use them.
+- **Containment after open:** on Linux, Scrawl checks the real path of the opened file through `/proc/self/fd`. Without `/proc` (macOS, Windows), it only checks that the device and inode numbers of the opened file match the checked path. That check is weaker: a folder that someone swaps for a symlink between the check and the open can go unnoticed. Do not build diagrams from folders that other users can write to.
+- **Formats:** static PNG and JPEG only, detected from the bytes. SVG, GIF, WebP and animated PNG are `image-type` errors. So are malformed files: a PNG chunk with a bad length or CRC, or no IHDR first, no IDAT, or data after IEND; a JPEG without a frame header, a scan or an end marker, or with a bad segment length. The message names the reason.
+- **Metadata:** Scrawl removes PNG `tEXt`, `iTXt`, `zTXt` and `eXIf` chunks before it embeds a file. In JPEG it walks every segment and scan, removes APP1, APP3 to APP13, APP15 and COM wherever they occur, and drops everything after the first end marker (phone cameras append previews, depth maps and video there). It keeps APP0, APP2 (the ICC colour profile) and APP14 (the Adobe colour transform), because removing them can change colours. The pixels do not change.
+- **JPEG orientation is lost:** the EXIF orientation tag sits in APP1, so a photo that relies on it shows unrotated. Rotate photos before you use them. Screenshots are not affected.
 - **Limits:** `image-large` warns over 1 MB per image. `image-too-large` is an error over 4 MB per image, 16 MB for all of a diagram's images, or 40 megapixels.
-- **Failures:** a missing or unreadable file is an `image-missing` error with the system's message. The image draws as a crossed placeholder box with its alt text. `scrawl png` and `scrawl gif` refuse a source with errors unless you pass `--allow-errors`.
-- **One read per export:** each export reads every file once. All frames and views use the same bytes. Each SVG holds one `<image>` per distinct picture, size and fit, and a `<use>` per copy. A view embeds only the images it can show.
+- **Failures:** a missing or unreadable file is an `image-missing` error with the system's message. The image draws as a crossed placeholder box with its alt text. `scrawl png`, `scrawl gif` and `scrawl export` refuse a source with errors unless you pass `--allow-errors`.
+- **One read per export:** each export reads every file once, keyed by its real path, so `a.png` and `./a.png` are one image. All frames and views use the same bytes. A view embeds only the images it can show, and the animated SVG leaves out images that no step shows.
+- **Output size:** each SVG holds one `<image>` per distinct picture, size and fit, and a `<use>` per copy. One file used at three sizes is embedded three times, so an SVG can be larger than the 16 MB input limit. Use one size per screenshot.
 
 Browsers are different. `<scrawl-diagram>`, `mountPlayer` and the markdown-it plugin link images instead of embedding them:
 
 - `<scrawl-diagram src="d/flow.scrawl">` resolves image paths against the fetched file's URL, after redirects. Inline source resolves against the page. The `asset-base` attribute overrides both.
-- `mountPlayer(el, source, { assetBase })` and the markdown-it option `assetBase` set the base. A custom `resolveAsset(src) => { href }` replaces it.
-- The page trusts these images. Lint cannot see them. When one fails to load, its placeholder appears and the element dispatches a `scrawl-asset-error` event with `{ src, href }`.
+- `mountPlayer(el, source, { assetBase })` and the markdown-it option `assetBase` set the base. A relative base resolves against the page. In markdown-it, a path base joins as a path, so `"../img/"` keeps its `..`. A custom `resolveAsset(src) => { href }` replaces the base.
+- The page trusts these images. Lint cannot see them. When one fails to load, its placeholder appears and the element dispatches a `scrawl-asset-error` event with `{ src, href }`, once per failure. Each new view (a redraw, a new source, or the player's switch to or from the final view) tries a failed image again.
+- **SVG ids:** each `<scrawl-diagram>` and each `mountPlayer` call gets its own id prefix, so two copies of one diagram on a page never share ids. `idPrefix` (the `id-prefix` attribute) sets it. The markdown-it plugin numbers the fences on each page. `compile()` derives its default prefix from the source and the resolved image hrefs.
 
 ### Screens in step
 
@@ -271,7 +275,9 @@ step "Deposit" 2.4s
 | `scrawl move f.scrawl ID X,Y` | Changes one line. |
 | `scrawl rename f.scrawl OLD NEW` | Renames in declarations, edges, ports, placements and steps. Strings and comments do not change. |
 | `scrawl export f.scrawl --to mermaid [--bare] [--strict] [--no-credit]` | Markdown with a Mermaid fence per diagram, then a line linking to the Scrawl repo. Losses go to stderr. `--bare` gives raw `.mmd` text, with the credit as a `%%` comment. |
-| `scrawl export f.scrawl --to excalidraw [--no-credit]` | An editable `.excalidraw` scene with the same geometry. Each element carries `customData.scrawlId`. A linked credit line sits below the diagram. |
+| `scrawl export f.scrawl --to excalidraw [--no-credit]` | An editable `.excalidraw` scene with the same geometry. Each element carries `customData.scrawlId`. A linked credit line sits below the diagram. Image file ids come from the image (`scrawl-{hash}`). |
+
+`scrawl export` refuses a source with errors, like `png` and `gif`. `--allow-errors` exports it anyway, and `--strict` then still exits 1 for a lost image.
 | `scrawl import f.scrawl --from x.excalidraw [--write]` | Writes moved node positions back as `at` lines, parents first, snapped to half grid units. |
 | `scrawl describe f.scrawl` | The plain-text description that screen readers get. |
 

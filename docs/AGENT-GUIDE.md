@@ -68,7 +68,7 @@ zone phone "Wallet" at 40,0
 4. Run `scrawl lint FILE`. An `image-missing` or `image-src` error names the file. Paths are relative to the `.scrawl` file. If the images sit outside its folder, add `--asset-root` with a folder that holds both.
 5. Run `scrawl png FILE --time S` at a few step times, and look at each screen.
 
-Use PNG or JPEG screenshots under 1 MB. Do not use real user data in a screenshot: every output embeds it.
+Use PNG or JPEG screenshots under 1 MB, with no spaces in their file names. Do not use real user data in a screenshot: every output embeds it.
 
 ## Use it from code
 
