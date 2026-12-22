@@ -285,6 +285,10 @@ export function render(lay: Layout, opts: RenderOptions = {}): string {
         if (v <= 0.001) return undefined; // invisible in this frame: skip it (GIF frames get cheaper)
         return { attr: v >= 0.999 ? "" : ` opacity="${+v.toFixed(3)}"`, inner: "" };
       }
+      // Never visible at any moment: leave it out (an image then adds no def). A discrete track
+      // never shows state 0, because step 1 starts at time 0; a fading track shows it while
+      // step 1 fades in.
+      if ((discrete ? track.slice(1) : track).every((v) => v <= 0)) return undefined;
       const final = track[track.length - 1];
       const attr = final >= 0.999 ? "" : ` opacity="${+final.toFixed(3)}"`;
       const sm = smil(tl, track, discrete);

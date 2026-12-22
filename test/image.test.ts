@@ -218,3 +218,12 @@ test("markdown-it: a relative assetBase keeps its leading .. segments", async ()
   assert.equal(href("/docs/", "../../x.png"), "/x.png");
   assert.equal(href("../img/page.html"), "../img/x.png", "a base without a slash names a file");
 });
+
+test("image: the animated SVG leaves out an image that is never visible", () => {
+  const resolveAsset = (src: string) => ({ href: `data:image/png;base64,${src.replace(/\W/g, "")}` });
+  const src = `image a "A" src="a.png" size 4x4\nimage b "B" src="b.png" size 6x6 at 20,0\nbox c\nstep "s"\n  hide b c`;
+  const { svg } = compile(src, { resolveAsset });
+  assert.equal(svg.match(/<image /g)!.length, 1, "b is hidden from step 1, and step 1 starts at time 0");
+  assert.doesNotMatch(svg, /data-id="b"/);
+  assert.match(svg, /data-id="c"/, "a box that fades out during step 1 is still drawn");
+});
