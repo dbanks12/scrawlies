@@ -1,0 +1,130 @@
+# Scrawl
+
+Scrawl is a small diagram language with Mermaid-style text and Excalidraw-style drawings. Agents and people write it. Git diffs it line by line. It renders to SVG, animated SVG, PNG and GIF.
+
+```scrawl
+title "Oxide: where the tokens are"
+
+box depositor "Depositor"
+cylinder portal "OxidePortal" sub="escrow" .yellow
+box executor "Executor" sub="named in the withdrawal"
+box recipient "Recipient"
+depositor -> portal "deposit()"
+portal -> executor "amount - proverTip" .green
+executor -> recipient "per user payload" .green
+```
+
+![Oxide escrow](examples/out/oxide-escrow.png)
+
+## Install
+
+```sh
+npm install @dbanks12/scrawl
+```
+
+The package needs Node 20 or later. PNG and GIF export use the optional dependencies `@resvg/resvg-js` and `wawoff2`. GIF export also needs `ffmpeg` on `PATH`.
+
+## Use it
+
+### Command line
+
+```sh
+npx scrawl lint diagram.scrawl            # findings with line numbers; exit 1 on errors
+npx scrawl render diagram.scrawl          # diagram.svg, animated when the file has steps
+npx scrawl render diagram.scrawl --static # end state only
+npx scrawl png diagram.scrawl --scale 2   # look at it
+npx scrawl gif diagram.scrawl --fps 12
+npx scrawl move diagram.scrawl portal 30,15 --write
+npx scrawl rename diagram.scrawl portal oxidePortal --write
+npx scrawl fmt diagram.scrawl --check
+```
+
+### JavaScript, in Node or a browser bundler
+
+```js
+import { compile, format, setPlacement, rename } from "@dbanks12/scrawl";
+
+const { svg, diags, layout } = compile(source);              // mode: "animated" | "static" | "frame"
+const still = compile(source, { mode: "frame", time: 2.5 }); // one moment of the animation
+```
+
+### Node-only export
+
+```js
+import { renderPng, renderGif, renderSvg } from "@dbanks12/scrawl/node";
+
+await renderPng(source, { scale: 2 });         // Buffer
+await renderGif(source, "out.gif", { fps: 12 });
+renderSvg(source).svg;                         // SVG with Virgil embedded
+```
+
+### Markdown: VitePress or any markdown-it pipeline
+
+```js
+// .vitepress/config.ts
+import scrawl from "@dbanks12/scrawl/markdown-it";
+export default { markdown: { config: (md) => md.use(scrawl) } };
+```
+
+A ` ```scrawl ` fence then becomes an inline SVG at build time. Copy `node_modules/@dbanks12/scrawl/fonts/Virgil.woff2` into your public folder, and add the font once in your theme CSS:
+
+```css
+@font-face { font-family: Virgil; src: url("/Virgil.woff2") format("woff2"); }
+```
+
+### HTML without a build step
+
+```html
+<script type="module" src="https://unpkg.com/@dbanks12/scrawl/dist/scrawl.js"></script>
+<scrawl-diagram src="flows.scrawl"></scrawl-diagram>
+<scrawl-diagram static>box a
+box b
+a -> b</scrawl-diagram>
+```
+
+`dist/scrawl.iife.js` exposes the same API as a global `Scrawl`.
+
+### Agents
+
+`docs/AGENT-GUIDE.md` describes the loop: write, `scrawl lint`, `scrawl png`, look, then fix the named line.
+
+## Properties
+
+- **Readable relations.** Each node and each edge is one line with a stable, author-chosen ID.
+- **Exact or automatic layout.** Pin with `at X,Y`. Place beside a sibling with `right-of portal 3`. Leave a node out of both to use auto-layout. You can mix all three, and pinned nodes never move when others are added.
+- **A separate layout layer.** An optional `place` block holds positions keyed by ID. `scrawl move` and GUI drags change one line there.
+- **Excalidraw look.** roughjs strokes, the Virgil font, the open-color palette, zones, notes, legends and sequence lifelines. `look clean` and `font sans` give a plain style.
+- **Determinism.** Each element's stroke seed is `hash(id)`. The same source gives the same bytes.
+- **Animation.** `step` blocks show, hide, focus, flash, move tokens along edges, and caption. One timeline drives the SMIL SVG and the GIF frames.
+- **Lint.** It reports overlaps, edges through nodes, crossings, label collisions, text overflow, low contrast, and a missing title or description.
+
+## Develop
+
+```sh
+npm install
+npm test              # 43 tests, run from the TypeScript sources (Node 23.6+ strips types)
+npm run typecheck
+npm run build         # lib/ (ESM + .d.ts) and dist/ (browser bundles)
+npm run examples      # examples/out/
+npm run site          # the demo page in site/dist/
+```
+
+| Path | Contents |
+|---|---|
+| `docs/SPEC.md` | Language reference. |
+| `docs/AGENT-GUIDE.md` | How agents should write, check and edit diagrams. |
+| `docs/RESEARCH.md` | Tool survey, practitioner research and the design decision. |
+| `src/` | Parser, layout, renderer, animation, lint, edits, CLI, Node export, markdown-it plugin and custom element. |
+| `examples/` | Five Oxide diagrams. Their outputs are in `examples/out/`. |
+| `examples/compare/` | Oxide's own Excalidraw flows-of-funds diagram and a Mermaid version, for comparison. |
+
+## Limits
+
+- Auto-layout is a simple layered layout. It does not route around obstacles. The linter reports clashes, and you fix them with a side, `route=elbow via X,Y` or a move.
+- Relative placement works only between siblings in the same zone.
+- Scrawl has no images, icons, free-hand paths or rich text.
+- Nodes cannot move or morph between animation steps.
+
+## Licence
+
+MIT. See `LICENSE` and, for third-party material, `NOTICE`. The Virgil font is under the SIL Open Font License 1.1. Scrawl ships the original WOFF2 only. For PNG and GIF export, it converts the font to TrueType in a private per-user cache (`~/.cache/scrawl`) and never redistributes that copy.

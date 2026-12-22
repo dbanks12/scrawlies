@@ -1,0 +1,73 @@
+// Shared types for the Scrawl compiler.
+
+export type Severity = "error" | "warning" | "info";
+export interface Diag { severity: Severity; code: string; line: number; message: string; ids?: string[] }
+
+export type Side = "top" | "bottom" | "left" | "right";
+export type RelDir = "right-of" | "left-of" | "below" | "above";
+export type Placement =
+  | { kind: "at"; x: number; y: number }
+  | { kind: "rel"; dir: RelDir; ref: string; gap?: number };
+
+export type Props = Record<string, string>;
+
+export interface LegendItem { kind: "edge" | "swatch"; op: string; label: string; classes: string[]; props: Props }
+
+export interface NodeDecl {
+  shape: string;            // box, round, pill, ellipse, circle, diamond, cylinder, note, text, actor, zone, sequence, legend
+  id: string;
+  label?: string;
+  classes: string[];
+  props: Props;
+  place?: Placement;
+  placeLine?: number;       // line of the placement (inline or place block)
+  size?: { w: number; h: number };
+  parent?: string;          // enclosing zone / sequence / legend id
+  children: string[];
+  line: number;
+  items?: LegendItem[];     // legend entries
+}
+
+export interface EdgeDecl {
+  id: string;               // explicit name or "from->to" (+ "#n" for repeats)
+  from: string; to: string;
+  fromSide?: Side; toSide?: Side;
+  op: string;               // ->, -->, ..>, ==>, <->, <-->, --, ..
+  label?: string;
+  classes: string[];
+  props: Props;
+  via?: { x: number; y: number }[];
+  seq?: string;             // sequence block that owns this message
+  line: number;
+}
+
+export type Action =
+  | { verb: "show" | "hide" | "focus" | "flash"; ids: string[]; line: number }
+  | { verb: "token"; edges: string[]; classes: string[]; props: Props; line: number }
+  | { verb: "say"; text: string; line: number };
+
+export interface StepDecl { name: string; dur: number; line: number; actions: Action[] }
+
+export interface Header {
+  title?: string; desc?: string;
+  look: "hand" | "clean";
+  flow: "right" | "down";
+  grid: number;             // px per unit
+  seed: number;
+  font: "hand" | "sans" | "mono";
+  gap: number;              // default spacing in units
+}
+
+export interface StyleDef { props: Props; classes: string[]; line: number }
+
+export interface Doc {
+  header: Header;
+  styles: Record<string, StyleDef>;
+  nodes: Map<string, NodeDecl>;   // insertion order = source order
+  roots: string[];                 // top-level node ids
+  edges: EdgeDecl[];
+  steps: StepDecl[];
+  diags: Diag[];
+}
+
+export interface Rect { x: number; y: number; w: number; h: number }

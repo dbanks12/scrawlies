@@ -1,0 +1,36 @@
+%% Written for the comparison. Mermaid cannot pin positions, so the layout is automatic.
+flowchart LR
+  subgraph l1["L1"]
+    depositor(("Depositor"))
+    portal["Oxide Portal"]
+    unprocessed["Unprocessed deposit refund<br/>rollup froze before the L1-to-L2 message<br/>was included in a proven block"]
+  end
+  subgraph l2["L2"]
+    msg["L2 message"]
+    subgraph claimed["Happy scenario: message claimed"]
+      note1["Token Note 1"]
+      note2["Token Note 2"]
+      note3["Token Note 3"]
+    end
+    frozendep["Frozen deposit refund<br/>the user did not claim the message<br/>on L2 before the rollup froze"]
+    frozennotes["Frozen notes refund<br/>the user held notes on L2 but the rollup<br/>froze before they withdrew to L1"]
+    frozenwd["Frozen withdrawal refund<br/>the withdrawal message reached the Outbox<br/>within the epoch that froze"]
+  end
+  depositor -->|deposit| portal
+  portal -->|L1-to-L2 message| msg
+  msg -->|"Token::claim(...)"| note1
+  note1 -->|"Token::transfer(...)"| note2
+  note1 --> note3
+  portal -->|unprocessed deposit refund| portal
+  msg -->|frozen deposit refund| portal
+  note3 -->|frozen notes refund| portal
+  note2 -->|"withdraw (happy path)"| portal
+  note2 -->|frozen withdrawal refund| portal
+  linkStyle 0,1,2,3,4,8 stroke:#2f9e44,stroke-width:2px
+  linkStyle 5,6,7,9 stroke:#e03131
+  classDef blue fill:#a5d8ff,stroke:#1971c2
+  classDef yellow fill:#ffec99,stroke:#f08c00
+  classDef flow fill:none,stroke:#868e96,stroke-dasharray:2 3
+  class msg,note1,note2,note3 blue
+  class portal yellow
+  class unprocessed,frozendep,frozennotes,frozenwd flow

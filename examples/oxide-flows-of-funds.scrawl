@@ -1,0 +1,72 @@
+title "Oxide flows of funds: the happy paths and the refunds after a freeze"
+desc "Re-expression of engineering-design-docs/flows_of_funds.svg from the Oxide repo. Funds enter the portal, become an L2 message and token notes, and leave either by a normal withdrawal or by one of the refund flows after the rollup freezes."
+
+style flow dash=dotted fill=none stroke=gray
+style refund .red
+style happy .green width=2
+
+zone l1 "L1" .gray
+  actor depositor "Depositor"
+  box portal "Oxide Portal" .yellow
+  round unprocessed "Unprocessed deposit refund" sub="Rollup froze before the L1-to-L2 message\nwas included in a proven block" .flow w=22
+zone l2 "L2" .blue
+  box msg "L2 message" .blue
+  zone claimed "Happy scenario: message claimed" .flow
+    box note1 "Token Note 1" .blue
+    box note2 "Token Note 2" .blue
+    box note3 "Token Note 3" .blue
+  round frozendep "Frozen deposit refund" sub="the user did not claim the message\non L2 before the rollup froze" .flow w=20
+  round frozennotes "Frozen notes refund" sub="the user held notes on L2 but the rollup\nfroze before they withdrew to L1" .flow w=22
+  round frozenwd "Frozen withdrawal refund" sub="the withdrawal message reached the Outbox\nwithin the epoch that froze" .flow w=22
+
+depositor -> portal "deposit" .happy
+portal -> msg "L1-to-L2 message" .happy
+msg -> note1 "Token::claim(...)" .happy
+note1 -> note2 "Token::transfer(...)" .happy
+note1 -> note3 .happy
+portal.top -> portal.left "unprocessed deposit refund" .refund out=40
+msg.bottom -> portal.right "frozen deposit refund" .refund route=elbow
+note3.bottom -> portal.bottom "frozen notes refund" .refund route=elbow via 77,23
+note2.right -> portal.bottom "withdraw (happy path)" .happy route=elbow via 86,33
+note2.right -> portal.bottom "frozen withdrawal refund" .refund route=elbow via 89,44
+
+place
+  depositor at 19,15
+  portal at 29,15
+  unprocessed at 6,4
+  msg at 44,10
+  note1 at 57,10
+  note2 at 73,7.5
+  note3 at 73,11.5
+  frozendep at 42,17
+  frozennotes at 42,25
+  frozenwd at 46,37
+
+step "Deposit" 1.8s
+  focus depositor portal msg
+  token depositor->portal portal->msg
+  say "Happy path: a deposit becomes an L1-to-L2 message"
+step "Claim and transfer" 2s
+  focus msg note1 note2 note3
+  token msg->note1 note1->note2
+  say "The user claims the message as a note, then transfers"
+step "Withdraw" 2s
+  focus note2 portal
+  token note2->portal
+  say "Happy path: the user withdraws through the L2-to-L1 message"
+step "Unprocessed deposit" 2s
+  focus portal unprocessed
+  flash portal->portal
+  say "Refund: the rollup froze before the message reached a proven block"
+step "Frozen deposit" 2s
+  focus msg portal frozendep
+  token msg->portal
+  say "Refund: the message was never claimed on L2"
+step "Frozen notes" 2s
+  focus note3 portal frozennotes
+  token note3->portal
+  say "Refund: notes on L2 that were never withdrawn"
+step "Frozen withdrawal" 2s
+  focus note2 portal frozenwd
+  token note2->portal#2
+  say "Refund: a withdrawal stuck in the Outbox of the frozen epoch"

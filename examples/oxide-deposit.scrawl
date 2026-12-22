@@ -1,0 +1,35 @@
+title "Oxide deposit: from Ethereum to a spendable private note"
+desc "A user deposits on L1; the portal sends an L1-to-L2 message; the enclave signs the new notes; the user's transaction consumes the message and creates them."
+
+sequence deposit
+  actor u "User"
+  box p "OxidePortal" sub="Ethereum" .yellow
+  box a "OxideToken" sub="Aztec" .blue
+  box e "Enclave" sub="AWS Nitro" .orange
+  u -> p "deposit(recipientCommitment, amount)"
+  p -> a "L1-to-L2 message" .yellow
+  u -> u "store_deposit (local)"
+  u -> e "spend: message inclusion proof" .orange
+  e --> u "signatures for the new notes" .orange
+  u -> a "tx: consume message, create notes" .blue
+
+step "Deposit" 1.6s
+  focus u p
+  token u->p
+  say "The user approves the portal and calls deposit"
+step "Message" 1.6s
+  focus p a
+  token p->a
+  say "The portal holds the ERC-20 and sends an L1-to-L2 message"
+step "Record" 1.4s
+  focus u
+  flash u->u
+  say "The wallet records the deposit locally; no transaction yet"
+step "Sign" 2s
+  focus u e
+  token u->e e->u
+  say "The enclave checks the message proof and signs the new notes"
+step "Spend" 1.6s
+  focus u a
+  token u->a
+  say "The user's transaction consumes the message and creates the notes"

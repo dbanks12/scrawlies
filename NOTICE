@@ -1,0 +1,31 @@
+Scrawl
+Copyright (c) 2026 David Banks. Licensed under the MIT License (see LICENSE).
+
+Scrawl includes or uses the following third-party material.
+
+Virgil font (fonts/Virgil.woff2)
+  Copyright (c) 2021 - Present, Ellinor Rapp, with Reserved Font Name Virgil.
+  Licensed under the SIL Open Font License 1.1 (see fonts/Virgil-LICENSE.md).
+  Scrawl ships the original, unmodified WOFF2 file. For PNG and GIF export, Scrawl
+  converts it to TrueType on the user's machine, in a private cache. That converted
+  copy is a Modified Version under the OFL and is never distributed. SVG output
+  embeds the original WOFF2, which the OFL allows for documents.
+
+roughjs (runtime dependency), MIT License, Copyright (c) 2019 Preet Shihn.
+  Scrawl draws its hand-drawn strokes with roughjs.
+
+open-color palette, MIT License, Copyright (c) 2016 heeyeun.
+  The palette classes (.blue, .green, ...) use open-color values, as Excalidraw does.
+
+@resvg/resvg-js (optional dependency, PNG and GIF export), Mozilla Public License 2.0.
+wawoff2 (optional dependency, font conversion), MIT License.
+
+Example content: examples/oxide-*.scrawl describe Oxide, the Ethereum-to-Aztec token
+bridge (https://github.com/aztec-labs-eng/oxide, Apache License 2.0), from its public
+documentation. examples/compare/oxide-flows-of-funds.excalidraw.svg is an unmodified
+copy of engineering-design-docs/flows_of_funds.svg from that repository, under the
+Apache License 2.0. examples/compare/oxide-flows-of-funds.excalidraw is the Excalidraw
+scene decoded from that SVG's embedded metadata. Both are included for comparison.
+
+"Excalidraw", "Mermaid", "D2" and other product names are used only to compare tools.
+Scrawl is not affiliated with those projects.

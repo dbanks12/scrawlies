@@ -1,0 +1,15 @@
+title "Oxide: where the tokens are"
+desc "Every Oxide token on Aztec is backed one to one by ERC-20 held in the OxidePortal. Tokens leave the portal only to an executor or as a prover tip."
+
+box depositor "Depositor"
+cylinder portal "OxidePortal" sub="escrow" .yellow
+box executor "Executor" sub="named in the withdrawal"
+box recipient "Recipient"
+box prover "First prover"
+box subsidy "ProverSubsidy" sub="owner-funded" .gray
+
+depositor -> portal "deposit()"
+portal -> executor "amount - proverTip" .green
+executor -> recipient "per user payload" .green
+portal -> prover "claimProverTips"
+subsidy --> prover "subsidy"

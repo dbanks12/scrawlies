@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrawl: a diagram language for agents and reviewers</title>
+<style>
+@font-face { font-family: Virgil; src: url(Virgil.woff2) format("woff2"); font-display: swap; }
+:root {
+  --ink: #1e1e1e; --muted: #5c636a; --line: #e3e5e8; --paper: #fdfcf9; --card: #ffffff;
+  --blue: #1971c2; --blue-bg: #e7f5ff; --green: #2f9e44; --orange: #e8590c; --purple: #6741d9; --yellow-bg: #fff9db;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.6 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 0 28px 80px; }
+header.hero { padding: 56px 0 18px; }
+h1, h2, h3 { font-family: Virgil, "Segoe Print", cursive; font-weight: 400; line-height: 1.2; }
+h1 { font-size: 46px; margin: 0 0 10px; }
+h2 { font-size: 32px; margin: 72px 0 12px; padding-top: 8px; border-top: 2px dashed var(--line); }
+h3 { font-size: 22px; margin: 32px 0 8px; }
+.lede { font-size: 19px; max-width: 820px; color: #343a40; }
+p, li { max-width: 860px; }
+a { color: var(--blue); }
+code { font-family: var(--mono); font-size: 0.88em; background: #f1f3f5; padding: 1px 5px; border-radius: 4px; }
+pre code { background: none; padding: 0; font-size: inherit; color: inherit; border-radius: 0; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; font-size: 15px; }
+nav.toc a { text-decoration: none; border-bottom: 1px dashed var(--blue); }
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 26px 0 8px; }
+.verdict div { background: var(--card); border: 1.5px solid var(--ink); border-radius: 6px; padding: 14px 16px; box-shadow: 3px 3px 0 #1e1e1e14; }
+.verdict b { display: block; font-family: Virgil, cursive; font-weight: 400; font-size: 19px; margin-bottom: 4px; }
+.frame { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 18px 0; }
+.frame svg, .dia svg, .pg-out svg { width: 100%; height: auto; display: block; }
+.player { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0; font-size: 13px; color: var(--muted); }
+.player button { border: 1.5px solid var(--ink); background: #fff; border-radius: 5px; min-width: 64px; height: 28px; cursor: pointer; font-size: 13px; }
+.player input { flex: 1; accent-color: var(--blue); }
+.player .time { font-family: var(--mono); width: 48px; text-align: right; }
+.hint { font-size: 13px; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 14px 0; background: var(--card); }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { font-weight: 600; background: #f8f9fa; position: sticky; top: 0; }
+tr.us td { background: var(--blue-bg); font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cols > *, figure.ex > *, .compare > *, #playground .pg > * { min-width: 0; }
+@media (max-width: 900px) { .cols, figure.ex { grid-template-columns: 1fr !important; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+.card h3 { margin-top: 4px; }
+ol.findings-list li { margin-bottom: 8px; }
+figure.ex.wide { grid-template-columns: 1fr; } figure.ex.wide .dia { order: -1; } figure.ex.wide pre { max-height: 300px; }
+figure.ex { display: grid; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 18px; margin: 18px 0 34px; align-items: start; }
+.src { background: #1f2328; color: #e6edf3; border-radius: 8px; overflow: hidden; }
+.src-head { display: flex; justify-content: space-between; font: 12px var(--mono); color: #9aa4ae; padding: 8px 12px; border-bottom: 1px solid #30363d; }
+pre { margin: 0; padding: 12px 14px; overflow: auto; max-height: 640px; font: 12.8px/1.55 var(--mono); }
+[data-source] pre, .excerpt pre { background: #1f2328; color: #e6edf3; border-radius: 8px; max-height: 420px; }
+.t-com { color: #8b949e; font-style: italic; } .t-str { color: #a5d6ff; } .t-op { color: #ffa657; font-weight: 600; }
+.t-cls { color: #7ee787; } .t-kw { color: #d2a8ff; } .t-place { color: #ff7b72; } .t-num { color: #79c0ff; } .t-prop { color: #e3b341; }
+.dia { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+ul.findings { list-style: none; margin: 8px 4px 2px; padding: 0; font-size: 13px; }
+ul.findings li { padding: 2px 0; }
+li.ok { color: var(--green); } li.sev-warning { color: #b35c00; } li.sev-error { color: #c92a2a; }
+.caption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare img { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.tag { display: inline-block; font: 12px var(--mono); padding: 2px 7px; border-radius: 10px; background: #f1f3f5; margin-right: 6px; }
+#playground .pg { display: grid; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 18px; }
+#playground textarea { width: 100%; min-height: 560px; font: 12.8px/1.55 var(--mono); background: #1f2328; color: #e6edf3; border: 0; border-radius: 8px; padding: 12px 14px; resize: vertical; }
+#playground .bar { display: flex; gap: 10px; align-items: center; margin: 8px 0 12px; flex-wrap: wrap; }
+#playground select, #playground button { font: inherit; font-size: 14px; padding: 5px 10px; border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; cursor: pointer; }
+.pg-out { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; touch-action: none; }
+.pg-out g.node { cursor: grab; } .pg-out g.node.dragging { cursor: grabbing; opacity: .8; }
+.pg-diff { font: 13px var(--mono); background: var(--yellow-bg); border: 1px solid #ffe066; border-radius: 6px; padding: 8px 10px; margin-top: 10px; min-height: 40px; }
+.pg-diff del { color: #c92a2a; display: block; } .pg-diff ins { color: #2b8a3e; text-decoration: none; display: block; }
+.pg-diff .ln { float: left; color: var(--muted); margin-right: 10px; }
+.cando { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cando ul { padding-left: 20px; } .cando li { margin-bottom: 6px; }
+footer { margin-top: 70px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <h1>Scrawl: diagrams that agents write and reviewers can diff</h1>
+  <p class="lede">I surveyed 20 diagram tools and searched practitioner reports on agent-drawn diagrams. No existing tool combines Mermaid's readable relations, Excalidraw's free placement and look, and real animation. So I built a small language and renderer, <b>Scrawl</b>. Every diagram on this page is compiled in your browser from the <code>.scrawl</code> source shown beside it.</p>
+  <div class="verdict">
+    <div><b>Decision</b>Build a minimal language and keep the strong parts of existing tools: D2's line syntax, Pikchr's relative placement, Structurizr's split between model and layout, and roughjs with the Virgil font.</div>
+    <div><b>What it does</b>Nodes and edges are one line each, with stable IDs. Nodes can be pinned, placed next to a sibling, or left to auto-layout, in any mix. The renderer uses a hand-drawn look and a seed per element. Steps compile to animated SVG and GIF. The linter names the source line of each problem.</div>
+    <div><b>Where it lives</b><code>~/projects/agent-diagrams</code>, packaged as <code>@dbanks12/scrawl</code> under MIT. It has a CLI, a library, a markdown-it plugin, a <code>&lt;scrawl-diagram&gt;</code> element, 43 tests and 5 Oxide examples. The browser bundle on this page is the same code.</div>
+  </div>
+  <nav class="toc">
+    <a href="#research">Practitioner findings</a><a href="#survey">Tool survey</a><a href="#decision">Decision</a><a href="#language">The language</a><a href="#gallery">Gallery</a><a href="#compare">Same diagram, three sources</a><a href="#use">Use it</a><a href="#play">Playground</a><a href="#limits">Limits</a><a href="#sources">Sources</a>
+  </nav>
+</header>
+
+<div class="frame" data-diagram="oxide-architecture"></div>
+<p class="caption">Oxide, the Ethereum-to-Aztec token bridge, compiled from <code>examples/oxide-architecture.scrawl</code>. Six <code>step</code> blocks focus each stage and move tokens along the flow of funds. Drag the slider to scrub. The same file renders a static diagram with <code>--static</code> and a GIF with <code>scrawl gif</code>.</p>
+
+<h2 id="research">Practitioner findings</h2>
+<p>I searched Hacker News threads, GitHub issues and discussions, release notes and engineering blogs, with weight on 2024–2026. Most of the evidence is anecdotal. Treat the points below as recurring reports, not as measured consensus.</p>
+<ol class="findings-list">
+  <li><b>LLMs write topology well and place things badly.</b> Users report good D2, Graphviz and Mermaid output. Layout is where agent diagrams fail (<a href="https://news.ycombinator.com/item?id=43398434">HN: diagrams AI can and cannot generate</a>). An agent should state relations, then use a layout engine or a lint-and-look loop for geometry.</li>
+  <li><b>An intermediate text form beats raw SVG.</b> SVG mixes geometry and meaning into too few tokens. tldraw's agent harness also emits structured shapes, and it sends the model a screenshot, because the model cannot see a canvas.</li>
+  <li><b>Auto-layout reshuffles diagrams when the input changes.</b> Graphviz documents that its <a href="https://www.graphviz.org/pdf/dotguide.pdf">layouts are not stable</a>. Mermaid 12 <a href="https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0">made ELK the default</a> and re-laid out every existing flowchart, so downstream repos pinned <code>layout: dagre</code>.</li>
+  <li><b>Separate layout layers lose work when IDs drift.</b> Structurizr's layout keys come from creation order. A LikeC4 user <a href="https://github.com/likec4/likec4/discussions/343">lost 45 minutes of manual layout</a> after adding one description.</li>
+  <li><b>GUI formats are noisy to diff.</b> Excalidraw rewrites <code>version</code> and <code>versionNonce</code> on every edit (<a href="https://github.com/excalidraw/excalidraw/discussions/2672">discussion #2672</a>). draw.io diffs only as uncompressed XML.</li>
+  <li><b>Canvas-to-text is rare and lossy.</b> <a href="https://github.com/excalidraw/mermaid-to-excalidraw">mermaid-to-excalidraw</a> converts in one direction only.</li>
+  <li><b>A screen reader needs the diagram's point in words.</b> Mermaid's <code>accTitle</code> and <code>accDescr</code> help. The SVG structure cannot convey node-to-node relations (<a href="https://pulibrary.github.io/2023-03-29-accessible-mermaid">Princeton guide</a>).</li>
+</ol>
+<p>Practitioners disagree on one point: auto-layout or pinned coordinates. Auto-layout keeps edits small but can move everything. Pinned coordinates make every move visible in a diff, but authors must think in coordinates. <a href="https://www.eraser.io/blog/open-sourcing-eraser-diagrams">Eraser</a> claims that models now handle coordinates well. That is a vendor's claim, and no independent benchmark supports it. Scrawl takes both sides: it accepts any mix of the two, and it guarantees that pinned nodes never move.</p>
+
+<h3>How Scrawl answers each challenge</h3>
+<div class="table-wrap"><table>
+<tr><th>Challenge</th><th>Scrawl's answer</th></tr>
+<tr><td>Stable IDs</td><td>The author chooses every ID. Edges get <code>a-&gt;b</code> IDs, and repeats get <code>#2</code>. <code>scrawl rename</code> updates declarations, edges, ports, placements and steps. It leaves strings and comments alone.</td></tr>
+<tr><td>Layout drift</td><td>Pinned and relative nodes never move. Auto nodes go beside their placed neighbours. Coordinates never depend on other elements, because the viewBox grows instead. A test checks this.</td></tr>
+<tr><td>Diff noise</td><td>One statement per line, a canonical <code>scrawl fmt</code>, and a stroke seed of <code>hash(id)</code>. Moving one box is a one-line source diff. An unchanged element's SVG group stays byte-identical.</td></tr>
+<tr><td>Semantic vs visual source</td><td>Relations come first. An optional <code>place</code> block holds positions keyed by ID, which is the layout layer the research recommends.</td></tr>
+<tr><td>GUI round-trip</td><td><code>setPlacement</code> turns a drag into a one-line edit. Try it in the <a href="#play">playground</a>.</td></tr>
+<tr><td>Linting</td><td><code>scrawl lint</code> reports overlap, edge-through-node, crossing, label-collision, text-overflow, contrast and a11y. Each finding has a line number and element IDs.</td></tr>
+<tr><td>Agent blindness</td><td><code>scrawl png</code> renders a picture to look at. <code>scrawl describe</code> prints the scene as text.</td></tr>
+<tr><td>Accessibility</td><td><code>title</code> and <code>desc</code> go into <code>&lt;title&gt;</code> and <code>&lt;desc&gt;</code>, followed by a generated sentence for every relation and step. Animations respect <code>prefers-reduced-motion</code>, and the static render is the complete end state.</td></tr>
+</table></div>
+
+<h2 id="survey">Tool survey</h2>
+<p>The scores run from 1 to 5. Most come from documentation. Graphviz was run, and the licences were checked on npm and GitHub. The Scrawl row was measured in this repo.</p>
+<div class="table-wrap"><table>
+<tr><th>Tool</th><th>Readable</th><th>Diffable</th><th>Layout control</th><th>Style</th><th>Hand-drawn</th><th>Relations</th><th>Animation</th><th>Licence</th></tr>
+<tr><td>Mermaid</td><td>5</td><td>5</td><td>auto only</td><td>2</td><td><code>look: handDrawn</code></td><td>5</td><td>edge dashes</td><td>MIT</td></tr>
+<tr><td>D2</td><td>5</td><td>5</td><td>auto + near/grid hints</td><td>3–4</td><td><code>--sketch</code></td><td>5</td><td>boards → SVG/GIF</td><td>MPL-2.0</td></tr>
+<tr><td>PlantUML</td><td>3</td><td>4</td><td>auto only</td><td>2</td><td>partial</td><td>4</td><td>none</td><td>LGPL-3.0 +</td></tr>
+<tr><td>Graphviz</td><td>4</td><td>5</td><td>auto, <code>neato -n</code> pins</td><td>3</td><td>none</td><td>5</td><td>none</td><td>EPL</td></tr>
+<tr><td>Structurizr DSL</td><td>5</td><td>5</td><td>auto, manual in GUI</td><td>2</td><td>none</td><td>5</td><td>none</td><td>Apache-2.0</td></tr>
+<tr><td>Pikchr</td><td>4</td><td>4</td><td>relative + exact</td><td>3</td><td>none</td><td>3</td><td>none</td><td>0BSD</td></tr>
+<tr><td>Typst + fletcher</td><td>4</td><td>5</td><td>auto + exact</td><td>4</td><td>none</td><td>4</td><td>none</td><td>MIT</td></tr>
+<tr><td>Nomnoml</td><td>5</td><td>5</td><td>auto only</td><td>2</td><td><code>#.sketch</code></td><td>4</td><td>none</td><td>MIT</td></tr>
+<tr><td>svgbob</td><td>4</td><td>5</td><td>character grid</td><td>1</td><td>none</td><td>1</td><td>none</td><td>Apache-2.0</td></tr>
+<tr><td>Penrose</td><td>3</td><td>4</td><td>constraint solver</td><td>4</td><td>none</td><td>3</td><td>none</td><td>MIT</td></tr>
+<tr><td>Excalidraw JSON</td><td>1</td><td>1</td><td>exact only</td><td>5</td><td>yes</td><td>2</td><td>none</td><td>MIT</td></tr>
+<tr><td>excalidraw-skill <code>place.py</code></td><td>3</td><td>3</td><td>exact + routed arrows</td><td>4</td><td>yes</td><td>4</td><td>none</td><td>—</td></tr>
+<tr><td>tldraw</td><td>1</td><td>1</td><td>exact</td><td>5</td><td>draw style</td><td>3</td><td>none</td><td>production key</td></tr>
+<tr><td>draw.io</td><td>2</td><td>2</td><td>exact</td><td>5</td><td>sketch option</td><td>3</td><td>CSS flow</td><td>Apache-2.0</td></tr>
+<tr><td>React Flow / xyflow</td><td>2</td><td>3</td><td>exact + dagre/ELK</td><td>5</td><td>none</td><td>5</td><td>edge animation</td><td>MIT</td></tr>
+<tr><td>Motion Canvas · Manim · Remotion</td><td>2</td><td>4</td><td>exact (code)</td><td>5</td><td>none</td><td>2</td><td>5</td><td>MIT · MIT · custom</td></tr>
+<tr><td>Kroki</td><td colspan="7">a rendering gateway for about 25 engines, not a language</td><td>MIT</td></tr>
+<tr><td>roughjs + rough-notation</td><td colspan="7">the source of the hand-drawn look, with no diagram model. Scrawl uses roughjs.</td><td>MIT</td></tr>
+<tr class="us"><td>Scrawl</td><td>5</td><td>5</td><td>pinned + relative + auto, mixed</td><td>4</td><td>default</td><td>5</td><td>steps → SMIL + GIF</td><td>this repo</td></tr>
+</table></div>
+
+<h2 id="decision">Decision</h2>
+<div class="cols">
+  <div class="card"><h3>Why not adopt D2</h3><p>D2 is the closest. It has readable text, containers, sketch mode, and animated SVG and GIF output from multiple boards. It cannot pin arbitrary coordinates. Its sketch mode has no per-element seed, so one edit can change every wobble. Its animation switches boards. It cannot move a token along an edge, focus a region, or caption a step. These gaps sit in its layout core, so a plugin cannot fill them.</p></div>
+  <div class="card"><h3>Why not keep Excalidraw with <code>place.py</code></h3><p>The current skill already gets a one-line diff for a move, but only in its Python script. The committed artifact is hundreds to thousands of lines of JSON. The script is imperative code that needs the skill's runtime. It has no auto-layout, relative placement, animation or built-in lint loop. Scrawl keeps the look and the exact placement, and it makes the readable file the artifact.</p></div>
+</div>
+
+<h2 id="language">The language</h2>
+<p>One statement per line, and indentation for nesting. The full reference is in <code>docs/SPEC.md</code>. The pipeline below is itself a Scrawl file, in the <code>look clean</code> and <code>font sans</code> style.</p>
+<div class="frame" data-diagram="scrawl-pipeline"></div>
+<div class="table-wrap"><table>
+<tr><th>Write</th><th>Meaning</th></tr>
+<tr><td><code>box api "API" .blue sub="v2"</code></td><td>A node: shape, ID, label, classes and props. The shapes are <code>box round pill ellipse circle diamond cylinder note text actor</code>.</td></tr>
+<tr><td><code>zone aztec "Aztec contracts" .blue</code> + indented children</td><td>A titled panel. Its children nest by indentation. Use <code>sequence</code> for lifelines and <code>legend</code> for a key.</td></tr>
+<tr><td><code>a.right -&gt; b.left "label" .green via 9,1 98,1</code></td><td>A relation with optional ports, label, style and waypoints. The arrows are <code>-&gt; --&gt; ..&gt; ==&gt; &lt;-&gt; --</code>.</td></tr>
+<tr><td><code>route=elbow</code> · <code>route=curve bend=0.3</code> · <code>labelat=0.3</code></td><td>Routing hints. An elbow between two same-side ports loops outside both nodes.</td></tr>
+<tr><td><code>at 26,10</code> · <code>right-of api 3</code> · <code>below app</code> · <code>size 14x3</code></td><td>Exact grid position, placement next to a sibling, and size. A node without placement goes to auto-layout, and you can mix all three.</td></tr>
+<tr><td><code>place</code> + <code>  app at 2,3</code></td><td>The layout layer: positions keyed by ID, kept apart from the relations. GUI drags write here.</td></tr>
+<tr><td><code>style funds .green width=2</code> · <code>.funds</code></td><td>Reusable styles. Excalidraw's palette is built in, and the props are <code>fill stroke color width dash fillstyle rough font fontsize opacity</code>.</td></tr>
+<tr><td><code>step "Deposit" 2.4s</code> + <code>show</code> · <code>hide</code> · <code>focus</code> · <code>flash</code> · <code>token a-&gt;b b-&gt;c</code> · <code>say "…"</code></td><td>An animation step. Each step is a state, and one timeline exports SMIL SVG and GIF frames.</td></tr>
+</table></div>
+
+<h2 id="gallery">Gallery</h2>
+<p>Each diagram below is compiled live from the source on its left. The line under each diagram is the browser's lint result for that file.</p>
+<h3>Animated flowchart with auto-layout</h3>
+<p>The checks <code>OxidePortal.withdraw</code> makes before it pays. Only the revert box is placed, with <code>right-of cosig 8</code>. Auto-layout ranks the rest along <code>flow down</code>. The "no" edges use elbow routes into different sides of the revert box. The steps reveal one check at a time.</p>
+<figure class="ex" data-example="oxide-withdraw-checks"></figure>
+<p class="caption">The same file exported with <code>scrawl gif examples/oxide-withdraw-checks.scrawl</code>:</p>
+<div class="frame" style="max-width:560px"><img src="examples/oxide-withdraw-checks.gif" alt="GIF of the withdrawal checks: outbox, enclave co-signature, proven checkpoint, replay, then pay" style="width:100%"></div>
+
+<h3>Animated sequence diagram</h3>
+<p>An Oxide deposit, from <a href="https://oxide.aztec-labs.com/guide/how-it-works">How Oxide works</a>. Message spacing grows to fit each label. A self-message loops back to its own lifeline. Tokens travel along each message in turn.</p>
+<figure class="ex wide" data-example="oxide-deposit"></figure>
+
+<h3>Small auto-laid graph</h3>
+<p>Where Oxide's tokens sit, from the <a href="https://oxide.aztec-labs.com/guide/escrow">escrow guide</a>. The file has no coordinates.</p>
+<figure class="ex" data-example="oxide-escrow"></figure>
+
+<h2 id="compare">Same diagram, three sources</h2>
+<p>Oxide's design docs include <code>flows_of_funds.svg</code>, drawn in Excalidraw: the portal, the L2 message, the token notes, two happy paths and four refund flows. <code>examples/oxide-flows-of-funds.scrawl</code> re-expresses it, and its <code>place</code> block keeps the original positions, divided by 20. The Scrawl version also animates each flow in turn.</p>
+<div class="compare">
+  <figure style="margin:0"><img src="examples/compare/oxide-flows-of-funds.excalidraw.svg" alt="Oxide's Excalidraw flows-of-funds diagram" style="background:#121212"><figcaption class="caption">Oxide's Excalidraw export (dark theme), 54 KB SVG with a 1,792-line scene embedded</figcaption></figure>
+  <figure style="margin:0"><div class="dia" data-diagram="oxide-flows-of-funds"></div><figcaption class="caption">Scrawl, 25 KB SVG without the font and 107 KB with Virgil embedded</figcaption></figure>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Source</th><th>Lines</th><th>Diff for moving the portal</th><th>Can pin positions</th><th>Animates</th></tr>
+<tr class="us"><td><code>oxide-flows-of-funds.scrawl</code> (without steps)</td><td>45</td><td>1 line in the <code>place</code> block</td><td>yes, mixed with auto</td><td>yes, same file</td></tr>
+<tr><td><code>compare/oxide-flows-of-funds.mmd</code> (written for this comparison)</td><td>36</td><td>impossible: no coordinates</td><td>no</td><td>edge dashes only</td></tr>
+<tr><td>Excalidraw scene in <code>flows_of_funds.svg</code></td><td>1,792</td><td>9 elements: the box, its label and 7 bound arrows, each with a new version, nonce and timestamp</td><td>yes, all exact</td><td>no</td></tr>
+</table></div>
+<div class="cols">
+  <div><h3>Scrawl</h3><div data-source="oxide-flows-of-funds"></div></div>
+  <div><h3>Mermaid</h3><div data-source="compare/oxide-flows-of-funds.mmd"></div><h3>Excalidraw JSON (1 of 42 elements)</h3><div data-source="compare/excalidraw-excerpt"></div></div>
+</div>
+
+<h2 id="use">Use it in a project</h2>
+<div class="table-wrap"><table>
+<tr><th>Where</th><th>How</th></tr>
+<tr><td>Command line</td><td><code>npx scrawl lint f.scrawl</code> · <code>render</code> · <code>png</code> · <code>gif</code> · <code>fmt</code> · <code>move</code> · <code>rename</code> · <code>describe</code></td></tr>
+<tr><td>Node or a bundler</td><td><code>import { compile } from "@dbanks12/scrawl"</code>. The core is browser-safe and does no I/O.</td></tr>
+<tr><td>PNG and GIF</td><td><code>import { renderPng, renderGif } from "@dbanks12/scrawl/node"</code></td></tr>
+<tr><td>VitePress and markdown-it</td><td><code>md.use(scrawl)</code> from <code>@dbanks12/scrawl/markdown-it</code>. A <code>```scrawl</code> fence then becomes an inline SVG at build time.</td></tr>
+<tr><td>Plain HTML</td><td>Load <code>dist/scrawl.js</code>, then write <code>&lt;scrawl-diagram src="flows.scrawl"&gt;</code> or inline source. It honours <code>prefers-reduced-motion</code>.</td></tr>
+<tr><td>Agents</td><td><code>docs/AGENT-GUIDE.md</code>: write, <code>scrawl lint</code>, <code>scrawl png</code>, look, fix the named line.</td></tr>
+</table></div>
+<p>Licence: MIT. Virgil is under the SIL OFL 1.1, and Scrawl ships only the original WOFF2. PNG and GIF export convert it to TrueType in a private per-user cache. The first conversion takes about 20 ms, and the converted copy is never redistributed.</p>
+
+<h2 id="play">Playground</h2>
+<p>Edit the source, or drag any box in the diagram. A drag calls the same <code>setPlacement</code> as <code>scrawl move</code>. It rewrites one line: the node's inline <code>at</code>, its <code>place</code> entry, or a new sorted <code>place</code> entry. The yellow box shows the changed line. The lint findings update as you type, so dragging a box onto another one reports an <code>overlap</code>.</p>
+<div id="playground">
+  <div class="bar"><label>Example <select>
+    <option value="oxide-flows-of-funds">oxide-flows-of-funds</option><option value="oxide-architecture">oxide-architecture</option><option value="oxide-escrow">oxide-escrow</option><option value="oxide-withdraw-checks">oxide-withdraw-checks</option><option value="oxide-deposit">oxide-deposit</option><option value="scrawl-pipeline">scrawl-pipeline</option>
+  </select></label><button type="button" class="pg-fmt">Format</button></div>
+  <div class="pg">
+    <div><textarea spellcheck="false" wrap="off" aria-label="Scrawl source"></textarea></div>
+    <div><div class="pg-out"></div><div class="pg-diff" aria-live="polite"></div><ul class="findings pg-findings"></ul></div>
+  </div>
+</div>
+
+<h2 id="limits">Limits</h2>
+<div class="cando">
+  <div class="card"><h3>The prototype can</h3><ul>
+    <li>Parse the full language and report errors with line numbers. That covers nodes, zones, sequences, legends, edges with ports and waypoints, styles, the place block and steps.</li>
+    <li>Mix pinned, relative and auto placement. Pinned nodes stay put when the graph grows.</li>
+    <li>Render hand-drawn or clean SVG that is deterministic to the byte, with per-element seeds, the embedded Virgil font and an accessible title and description.</li>
+    <li>Animate with show, hide, focus, flash, tokens along edge paths, and captions. It exports SMIL SVG, GIF, and PNG frames at any time.</li>
+    <li>Lint overlaps, edges through nodes, crossings, label collisions, text overflow, contrast and missing a11y text.</li>
+    <li>Format, move and rename by editing the source. The playground turns a drag into a one-line change.</li>
+    <li>Run from the CLI, a library, a markdown-it plugin or a custom element.</li>
+  </ul></div>
+  <div class="card"><h3>It cannot yet</h3><ul>
+    <li>Route edges around obstacles. The linter reports the clash, and the author fixes it with a side, a <code>via</code> point or a move.</li>
+    <li>Match ELK or TALA. Auto-layout is a simple layered layout that suits flows and small graphs.</li>
+    <li>Place a node relative to one in another zone.</li>
+    <li>Draw images, icons, free-hand paths or rich text.</li>
+    <li>Move or morph nodes between animation steps.</li>
+    <li>Act as a full GUI editor. Drag-to-move works, but resize, draw and connect do not.</li>
+    <li>Measure sans and mono text exactly. It uses Virgil's real widths and estimates for the others.</li>
+  </ul></div>
+</div>
+
+<h2 id="sources">Sources</h2>
+<ul>
+  <li>Hacker News: <a href="https://news.ycombinator.com/item?id=43398434">Diagrams AI can, and cannot, generate</a>, and <a href="https://news.ycombinator.com/item?id=47826920">agent-made Mermaid and TikZ</a>.</li>
+  <li><a href="https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0">Mermaid 12.0.0 release notes</a>, <a href="https://mermaid.ai/open-source/config/accessibility.html">Mermaid accessibility</a>, and the <a href="https://pulibrary.github.io/2023-03-29-accessible-mermaid">Princeton accessible Mermaid guide</a>.</li>
+  <li><a href="https://d2lang.com/tour/tala/">D2 TALA docs</a>, the <a href="https://www.graphviz.org/pdf/dotguide.pdf">Graphviz dot guide</a>, and the <a href="https://github.com/jgraph/drawio/wiki/File-Format">draw.io file format</a>.</li>
+  <li><a href="https://github.com/likec4/likec4/discussions/343">LikeC4 discussion #343</a>, <a href="https://github.com/excalidraw/excalidraw/discussions/2672">Excalidraw discussion #2672</a>, and <a href="https://github.com/excalidraw/mermaid-to-excalidraw">mermaid-to-excalidraw</a>.</li>
+  <li><a href="https://www.eraser.io/blog/open-sourcing-eraser-diagrams">Eraser: open-sourcing Eraser diagrams</a> (a vendor claim) and the <a href="https://penrose.cs.cmu.edu/media/Penrose_SIGGRAPH2020a.pdf">Penrose SIGGRAPH paper</a>.</li>
+  <li>Tools: <a href="https://github.com/rough-stuff/rough">roughjs</a>, <a href="https://github.com/excalidraw/virgil">Virgil</a> (SIL OFL 1.1), <a href="https://github.com/yisibl/resvg-js">resvg-js</a>, <a href="https://typst.app/universe/package/fletcher/">fletcher</a>, <a href="https://pikchr.org">Pikchr</a> and <a href="https://kroki.io">Kroki</a>.</li>
+</ul>
+<p class="caption">Limits of the research: the survey scores are estimates from documentation. HN reports are anecdotes. I found no independent benchmark of agent diagram quality, and I did not read Reddit or tldraw's issues.</p>
+<footer>Built on 2026-12-22. Source: <code>~/projects/agent-diagrams</code>. Rebuild the page with <code>node scripts/build-site.ts</code>.</footer>
+</main>
+<script src="scrawl.web.js"></script>
+<script src="examples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

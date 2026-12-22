@@ -1,0 +1,23 @@
+// Public API: compile Scrawl source to SVG plus diagnostics.
+import { parse } from "./parse.ts";
+import { layout, type Layout } from "./layout.ts";
+import { render, describe, type RenderOptions } from "./render.ts";
+import { lint } from "./lint.ts";
+import type { Diag, Doc } from "./types.ts";
+
+export { parse, layout, render, lint, describe };
+export { formatDiags } from "./lint.ts";
+export { format, setPlacement, rename } from "./edit.ts";
+export { timeline } from "./anim.ts";
+export type { Diag, Doc, Layout, RenderOptions };
+export type { Severity, NodeDecl, EdgeDecl, StepDecl } from "./types.ts";
+
+export interface Compiled { doc: Doc; layout: Layout; svg: string; diags: Diag[] }
+
+export function compile(src: string, opts: RenderOptions = {}): Compiled {
+  const doc = parse(src);
+  const lay = layout(doc);
+  const svg = render(lay, opts);
+  const diags = lint(doc, lay);
+  return { doc, layout: lay, svg, diags };
+}

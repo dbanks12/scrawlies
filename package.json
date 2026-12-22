@@ -1,0 +1,82 @@
+{
+  "name": "@dbanks12/scrawl",
+  "version": "0.1.0",
+  "description": "A diagram language with Mermaid-style readable source, Excalidraw-style hand-drawn rendering, exact or automatic layout, lint, and animation to SVG and GIF.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "diagram",
+    "diagrams-as-code",
+    "excalidraw",
+    "mermaid",
+    "svg",
+    "animation",
+    "roughjs",
+    "agents"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "scrawl": "lib/cli.js"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./node": {
+      "types": "./lib/node.d.ts",
+      "default": "./lib/node.js"
+    },
+    "./markdown-it": {
+      "types": "./lib/markdown-it.d.ts",
+      "default": "./lib/markdown-it.js"
+    },
+    "./element": {
+      "types": "./lib/element.d.ts",
+      "default": "./lib/element.js"
+    },
+    "./browser": {
+      "types": "./lib/web.d.ts",
+      "default": "./dist/scrawl.js"
+    },
+    "./browser.iife.js": "./dist/scrawl.iife.js",
+    "./fonts/Virgil.woff2": "./fonts/Virgil.woff2",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "dist",
+    "fonts/Virgil.woff2",
+    "fonts/Virgil-LICENSE.md",
+    "docs/SPEC.md",
+    "docs/AGENT-GUIDE.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node scripts/build-lib.ts",
+    "prepack": "node scripts/build-lib.ts",
+    "test": "node --test test/",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "examples": "node scripts/build-examples.ts",
+    "site": "node scripts/build-site.ts"
+  },
+  "dependencies": {
+    "roughjs": "^4.6.6"
+  },
+  "optionalDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "wawoff2": "^2.0.1"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "markdown-it": "^15.2.0",
+    "typescript": "^7.1.2"
+  }
+}

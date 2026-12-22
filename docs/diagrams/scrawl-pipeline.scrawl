@@ -1,0 +1,32 @@
+title "Inside scrawl: one source, four outputs"
+desc "The .scrawl file is parsed into nodes, edges and steps; layout places pinned, relative and auto nodes; the renderer and the linter read the same layout."
+look clean
+font sans
+
+note src "diagram.scrawl" sub="nodes, edges, place, steps"
+zone core "src/" .blue
+  box parse "parse.ts" sub="line-oriented, ids + lines" .blue
+  box layout "layout.ts" sub="pinned > relative > auto" .blue
+  box render "render.ts" sub="roughjs, seed = hash(id)" .blue
+  box lint "lint.ts" sub="geometry + a11y" .yellow
+  box anim "anim.ts" sub="steps -> tracks" .blue
+zone outs "outputs" .green
+  round findings "findings" sub="file:line: code message" .yellow
+  round svg "SVG" sub="static or SMIL-animated" .green
+  round gif "GIF" sub="frames via resvg + ffmpeg" .green
+  round edit "source edits" sub="fmt, move, rename" .gray
+
+src -> parse
+parse -> layout "Doc"
+layout -> render "Layout"
+layout -> lint
+anim -> render "tracks"
+layout -> anim
+render -> svg
+render -> gif
+lint -> findings
+edit.bottom --> src.bottom "rewrites one line" route=elbow
+
+legend key "Key" below outs 2
+  swatch "compiler stage" .blue
+  swatch "agent feedback" .yellow

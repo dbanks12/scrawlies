@@ -1,0 +1,108 @@
+// Geometry and accessibility lint. Every finding names the element ids and a source line,
+// so an agent can fix the exact statement.
+import type { Diag, Doc, Rect } from "./types.ts";
+import type { Layout, LEdge, LNode, P } from "./layout.ts";
+import { contrast, textWidth } from "./style.ts";
+
+const CONTAINERS = new Set(["zone", "sequence", "legend"]);
+
+function overlap(a: Rect, b: Rect, slack = 0): boolean {
+  return a.x < b.x + b.w - slack && b.x < a.x + a.w - slack && a.y < b.y + b.h - slack && b.y < a.y + a.h - slack;
+}
+function inside(a: Rect, b: Rect): boolean { return a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5; }
+
+function segHitsRect(p: P, q: P, r: Rect): boolean {
+  // Liang-Barsky clip of segment against the rectangle
+  let t0 = 0, t1 = 1;
+  const dx = q[0] - p[0], dy = q[1] - p[1];
+  const checks: [number, number][] = [[-dx, p[0] - r.x], [dx, r.x + r.w - p[0]], [-dy, p[1] - r.y], [dy, r.y + r.h - p[1]]];
+  for (const [pp, qq] of checks) {
+    if (pp === 0) { if (qq < 0) return false; continue; }
+    const t = qq / pp;
+    if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t1 - t0 > 1e-6;
+}
+
+function segCross(a: P, b: P, c: P, d: P): boolean {
+  const o = (p: P, q: P, r: P) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+const shrink = (r: Rect, k: number): Rect => ({ x: r.x + k, y: r.y + k, w: r.w - 2 * k, h: r.h - 2 * k });
+const isAncestor = (doc: Doc, anc: string, id: string): boolean => {
+  let p = doc.nodes.get(id)?.parent;
+  while (p) { if (p === anc) return true; p = doc.nodes.get(p)?.parent; }
+  return false;
+};
+
+export function lint(doc: Doc, lay: Layout): Diag[] {
+  const out: Diag[] = [...doc.diags, ...lay.diags];
+  const w = (code: string, line: number, message: string, ids: string[], severity: Diag["severity"] = "warning") => out.push({ severity, code, line, message, ids });
+  const nodes = [...lay.nodes.values()];
+  const leaves = nodes.filter((n) => !CONTAINERS.has(n.decl.shape));
+  const zones = nodes.filter((n) => CONTAINERS.has(n.decl.shape));
+  const nm = (n: LNode) => `${n.decl.shape} "${n.id}"`;
+
+  // overlaps between leaves
+  for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
+    const a = leaves[i], b = leaves[j];
+    if (overlap(a.box, b.box, 1)) w("overlap", b.decl.placeLine ?? b.decl.line, `${nm(b)} overlaps ${nm(a)}`, [a.id, b.id]);
+  }
+  // leaves crossing into zones they do not belong to; zones overlapping each other
+  for (const z of zones) {
+    for (const n of leaves) {
+      if (isAncestor(doc, z.id, n.id)) { if (!inside(n.box, z.box)) w("outside-zone", n.decl.placeLine ?? n.decl.line, `${nm(n)} sticks out of ${nm(z)}`, [n.id, z.id]); continue; }
+      if (overlap(n.box, z.box, 1)) w("zone-intrusion", n.decl.placeLine ?? n.decl.line, `${nm(n)} overlaps ${nm(z)} but is not inside it`, [n.id, z.id]);
+    }
+    for (const z2 of zones) if (z.id < z2.id && !isAncestor(doc, z.id, z2.id) && !isAncestor(doc, z2.id, z.id) && overlap(z.box, z2.box, 1))
+      w("zone-overlap", z2.decl.placeLine ?? z2.decl.line, `${nm(z2)} overlaps ${nm(z)}`, [z.id, z2.id]);
+  }
+  // edges through nodes
+  const segs = (e: LEdge) => e.pts.slice(1).map((p, i) => [e.pts[i], p] as [P, P]);
+  for (const e of lay.edges) {
+    if (e.decl.seq) continue;
+    for (const n of leaves) {
+      if (n.id === e.decl.from || n.id === e.decl.to || isAncestor(doc, n.id, e.decl.from) || isAncestor(doc, n.id, e.decl.to)) continue;
+      if (segs(e).some(([p, q]) => segHitsRect(p, q, shrink(n.box, 3)))) w("edge-through-node", e.decl.line, `edge ${e.id} passes through ${nm(n)}; add \`via X,Y\`, a side such as ${e.decl.from}.bottom, or move a node`, [e.id, n.id]);
+    }
+  }
+  // crossings between edges
+  let crossings = 0;
+  for (let i = 0; i < lay.edges.length; i++) for (let j = i + 1; j < lay.edges.length; j++) {
+    const a = lay.edges[i], b = lay.edges[j];
+    const shared = [a.decl.from, a.decl.to].some((x) => x === b.decl.from || x === b.decl.to);
+    if (shared) continue;
+    if (segs(a).some(([p, q]) => segs(b).some(([r, s]) => segCross(p, q, r, s)))) {
+      crossings++;
+      w("crossing", b.decl.line, `edge ${b.id} crosses edge ${a.id}`, [a.id, b.id], "info");
+    }
+  }
+  // label collisions
+  const labelled = lay.edges.filter((e) => e.label);
+  for (let i = 0; i < labelled.length; i++) {
+    const a = labelled[i];
+    for (const n of leaves) if (overlap(a.label!, n.box, 2)) w("label-collision", a.decl.line, `label of ${a.id} ("${a.decl.label}") overlaps ${nm(n)}; try labelat=0.3 or move a node`, [a.id, n.id]);
+    for (let j = i + 1; j < labelled.length; j++) { const b = labelled[j]; if (overlap(a.label!, b.label!, 2)) w("label-collision", b.decl.line, `label of ${b.id} overlaps label of ${a.id}`, [a.id, b.id]); }
+  }
+  // text overflow in fixed-size nodes, and low-contrast text
+  for (const n of leaves) {
+    const s = n.style;
+    if (n.decl.size) {
+      const tw = Math.max(0, ...n.lines.map((l) => textWidth(l, s.font, s.fontsize)));
+      if (tw + 12 > n.box.w) w("text-overflow", n.decl.line, `label of ${nm(n)} is ${Math.round(tw)}px wide but the box is ${n.box.w}px`, [n.id]);
+    }
+    const bg = s.fill === "none" ? "#ffffff" : s.fill;
+    const c = contrast(s.color, bg);
+    if (c !== undefined && c < 4.5) w("contrast", n.decl.line, `text in ${nm(n)} has contrast ${c.toFixed(1)}:1 (want 4.5:1)`, [n.id]);
+  }
+  if (!doc.header.title) w("a11y-title", 1, "add `title \"...\"`: screen readers announce it, and it names the diagram's point", [], "info");
+  if (!doc.header.desc) w("a11y-desc", 1, "add `desc \"...\"` stating what the diagram shows; it goes into the SVG <desc>", [], "info");
+  void crossings;
+  return out.sort((a, b) => a.line - b.line || a.code.localeCompare(b.code));
+}
+
+export function formatDiags(file: string, diags: Diag[]): string {
+  return diags.map((d) => `${file}:${d.line}: ${d.severity} ${d.code}: ${d.message}`).join("\n");
+}

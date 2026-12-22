@@ -1,0 +1,324 @@
+// Line-oriented parser. One statement per line; indentation nests zones, sequences,
+// legends, place blocks and animation steps.
+import type { Action, Diag, Doc, EdgeDecl, Header, LegendItem, NodeDecl, Placement, Props, RelDir, Side } from "./types.ts";
+
+export const SHAPES = new Set(["box", "round", "pill", "ellipse", "circle", "diamond", "cylinder", "note", "text", "actor", "zone", "sequence", "legend"]);
+export const CONTAINERS = new Set(["zone", "sequence", "legend"]);
+export const OPS = ["<-->", "<->", "-->", "==>", "..>", "->", "--", ".."];
+const OP_RE = /(<-->|<->|-->|==>|\.\.>|->|--|\.\.)/;
+const SIDES: Record<string, Side> = { top: "top", bottom: "bottom", left: "left", right: "right", n: "top", s: "bottom", w: "left", e: "right" };
+const RELS = new Set(["right-of", "left-of", "below", "above"]);
+export const ID_RE = /^[A-Za-z_][A-Za-z0-9_]*(-[A-Za-z0-9_]+)*$/;
+
+export interface Token { v: string; quoted: boolean; key?: string; col: number }
+export interface Line { no: number; indent: number; toks: Token[]; comment?: string; raw: string }
+
+/** Split one source line into tokens. Strings keep escapes; `key="x y"` becomes one token. */
+export function tokenize(raw: string, no: number, diags: Diag[]): Line {
+  let indent = 0;
+  while (indent < raw.length && (raw[indent] === " " || raw[indent] === "\t")) indent += raw[indent] === "\t" ? 2 : 1;
+  const toks: Token[] = [];
+  let i = raw.search(/\S|$/), comment: string | undefined;
+  while (i < raw.length) {
+    const c = raw[i];
+    if (c === " " || c === "\t") { i++; continue; }
+    if (c === "#") { comment = raw.slice(i); break; }
+    const col = i;
+    let key: string | undefined;
+    let j = i;
+    if (c !== '"') {
+      while (j < raw.length && !/\s/.test(raw[j]) && raw[j] !== '"') j++;
+      const word = raw.slice(i, j);
+      if (raw[j] === '"' && word.endsWith("=")) { key = word.slice(0, -1); i = j; }
+      else { toks.push({ v: word, quoted: false, col }); i = j; continue; }
+    }
+    // quoted string at raw[i]
+    let s = "", k = i + 1, closed = false;
+    while (k < raw.length) {
+      const ch = raw[k];
+      if (ch === "\\" && k + 1 < raw.length) { const n = raw[k + 1]; s += n === "n" ? "\n" : n; k += 2; continue; }
+      if (ch === '"') { closed = true; k++; break; }
+      s += ch; k++;
+    }
+    if (!closed) diags.push({ severity: "error", code: "syntax", line: no, message: "unterminated string" });
+    toks.push(key !== undefined ? { v: s, quoted: true, key, col } : { v: s, quoted: true, col });
+    i = k;
+  }
+  return { no, indent, toks, comment, raw };
+}
+
+/** Split arrow operators out of unquoted tokens ("a->b" -> "a", "->", "b"). */
+function splitOps(toks: Token[]): Token[] {
+  const out: Token[] = [];
+  for (const t of toks) {
+    if (t.quoted || t.key !== undefined || t.v.includes("=") || t.v.startsWith(".")) { out.push(t); continue; }
+    const parts = t.v.split(OP_RE).filter((p) => p !== "");
+    for (const p of parts) out.push({ v: p, quoted: false, col: t.col });
+  }
+  return out;
+}
+
+/** Canonical key of an edge reference such as "a->b", "a --> b#2" or a named edge. */
+export function edgeRefKey(ref: string): string {
+  const m = ref.replace(/\s+/g, "").split(OP_RE);
+  if (m.length === 3) return `${m[0]}->${m[2]}`;
+  return ref;
+}
+
+function num(s: string): number | undefined { const n = Number(s); return s !== "" && Number.isFinite(n) ? n : undefined; }
+
+function parsePair(s: string, sep: string): [number, number] | undefined {
+  const p = s.split(sep);
+  if (p.length !== 2) return undefined;
+  const a = num(p[0]), b = num(p[1]);
+  return a === undefined || b === undefined ? undefined : [a, b];
+}
+
+interface Items { classes: string[]; props: Props; place?: Placement; size?: { w: number; h: number }; via?: { x: number; y: number }[]; label?: string; rest: string[] }
+
+/** Parse trailing items shared by nodes and edges: "label", .class, key=value, at, size, rel, via. */
+function parseItems(toks: Token[], line: number, diags: Diag[]): Items {
+  const it: Items = { classes: [], props: {}, rest: [] };
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (t.key !== undefined) { it.props[t.key] = t.v; continue; }
+    if (t.quoted) { if (it.label === undefined) it.label = t.v; else it.rest.push(t.v); continue; }
+    const v = t.v;
+    if (v.startsWith(".") && v.length > 1) { it.classes.push(v.slice(1)); continue; }
+    const eq = v.indexOf("=");
+    if (eq > 0) { it.props[v.slice(0, eq)] = v.slice(eq + 1); continue; }
+    if (v === "at") {
+      const p = toks[i + 1] && parsePair(toks[i + 1].v, ",");
+      if (!p) diags.push({ severity: "error", code: "syntax", line, message: "expected `at X,Y`" });
+      else it.place = { kind: "at", x: p[0], y: p[1] };
+      i++; continue;
+    }
+    if (v === "size") {
+      const p = toks[i + 1] && parsePair(toks[i + 1].v, "x");
+      if (!p) diags.push({ severity: "error", code: "syntax", line, message: "expected `size WxH`" });
+      else it.size = { w: p[0], h: p[1] };
+      i++; continue;
+    }
+    if (RELS.has(v)) {
+      const ref = toks[i + 1]?.v;
+      if (!ref) { diags.push({ severity: "error", code: "syntax", line, message: `expected an id after ${v}` }); continue; }
+      const g = toks[i + 2] ? num(toks[i + 2].v) : undefined;
+      it.place = { kind: "rel", dir: v as RelDir, ref, gap: g };
+      i += g === undefined ? 1 : 2; continue;
+    }
+    if (v === "via") {
+      it.via = [];
+      while (toks[i + 1] && parsePair(toks[i + 1].v, ",")) { const p = parsePair(toks[++i].v, ",")!; it.via.push({ x: p[0], y: p[1] }); }
+      if (!it.via.length) diags.push({ severity: "error", code: "syntax", line, message: "expected `via X,Y [X,Y ...]`" });
+      continue;
+    }
+    it.rest.push(v);
+  }
+  return it;
+}
+
+function endpoint(s: string): { id: string; side?: Side; bad?: string } {
+  const dot = s.lastIndexOf(".");
+  if (dot > 0) {
+    const side = SIDES[s.slice(dot + 1)];
+    if (side) return { id: s.slice(0, dot), side };
+    return { id: s, bad: `unknown side "${s.slice(dot + 1)}" (use top, bottom, left, right)` };
+  }
+  return { id: s };
+}
+
+function parseDuration(s: string): number | undefined {
+  const m = /^(\d+(?:\.\d+)?)(ms|s)?$/.exec(s);
+  if (!m) return undefined;
+  return m[2] === "ms" ? Number(m[1]) / 1000 : Number(m[1]);
+}
+
+type Ctx = { indent: number; kind: "root" | "zone" | "sequence" | "legend" | "place" | "step"; id?: string };
+
+export function parse(src: string): Doc {
+  const diags: Diag[] = [];
+  const header: Header = { look: "hand", flow: "right", grid: 20, seed: 1, font: "hand", gap: 4 };
+  const doc: Doc = { header, styles: {}, nodes: new Map(), roots: [], edges: [], steps: [], diags };
+  const edgeCount = new Map<string, number>();
+  const placeBlock = new Map<string, { place: Placement; line: number; size?: { w: number; h: number } }>();
+  const stack: Ctx[] = [{ indent: -1, kind: "root" }];
+  const rawLines = src.split(/\r?\n/);
+
+  rawLines.forEach((raw, idx) => {
+    const ln = tokenize(raw, idx + 1, diags);
+    if (!ln.toks.length) return;
+    while (stack.length > 1 && ln.indent <= stack[stack.length - 1].indent) stack.pop();
+    const ctx = stack[stack.length - 1];
+    const toks = ln.toks, head = toks[0].v, line = ln.no;
+    const err = (code: string, message: string, ids?: string[]) => diags.push({ severity: "error", code, line, message, ids });
+
+    // ---- place block: "<id> at X,Y" / "<id> right-of other 2" -------------------
+    if (ctx.kind === "place") {
+      const it = parseItems(toks.slice(1), line, diags);
+      if (!it.place && !it.size) { err("syntax", "place lines look like `id at X,Y` or `id below other`"); return; }
+      if (placeBlock.has(head)) err("duplicate-place", `"${head}" is placed twice in the place block`, [head]);
+      placeBlock.set(head, { place: it.place!, line, size: it.size });
+      return;
+    }
+
+    // ---- animation step body -----------------------------------------------------
+    if (ctx.kind === "step") {
+      const step = doc.steps[doc.steps.length - 1];
+      if (head === "say") {
+        if (!toks[1]?.quoted) { err("syntax", 'expected `say "text"`'); return; }
+        step.actions.push({ verb: "say", text: toks[1].v, line }); return;
+      }
+      if (head === "show" || head === "hide" || head === "focus" || head === "flash") {
+        const ids = joinRefs(toks.slice(1).map((t) => t.v));
+        if (!ids.length) err("syntax", `expected ids after ${head}`);
+        step.actions.push({ verb: head, ids, line }); return;
+      }
+      if (head === "token") {
+        const words: string[] = [], classes: string[] = [], props: Props = {};
+        for (const t of toks.slice(1)) {
+          if (t.key !== undefined) props[t.key] = t.v;
+          else if (t.v.startsWith(".")) classes.push(t.v.slice(1));
+          else if (t.v.includes("=") && !OP_RE.test(t.v.split("=")[0] ?? "")) { const e = t.v.indexOf("="); props[t.v.slice(0, e)] = t.v.slice(e + 1); }
+          else words.push(t.v);
+        }
+        const edges = joinRefs(words);
+        if (!edges.length) err("syntax", "expected edge ids after token, e.g. `token a->b b->c`");
+        step.actions.push({ verb: "token", edges, classes, props, line }); return;
+      }
+      err("syntax", `unknown step action "${head}" (use show, hide, focus, flash, token, say)`); return;
+    }
+
+    // ---- legend entries ----------------------------------------------------------
+    if (ctx.kind === "legend") {
+      const legend = doc.nodes.get(ctx.id!)!;
+      const sp = splitOps(toks);
+      const isEdge = OPS.includes(sp[0].v);
+      if (!isEdge && sp[0].v !== "swatch") { err("syntax", 'legend entries look like `-> "label" .class` or `swatch "label" .class`'); return; }
+      const it = parseItems(sp.slice(1), line, diags);
+      const item: LegendItem = { kind: isEdge ? "edge" : "swatch", op: isEdge ? sp[0].v : "", label: it.label ?? "", classes: it.classes, props: it.props };
+      legend.items!.push(item); return;
+    }
+
+    // ---- header ------------------------------------------------------------------
+    const sp0 = splitOps(toks);
+    const edgeLike = sp0.length > 2 && (OPS.includes(sp0[1].v) || (sp0[0].v.endsWith(":") && OPS.includes(sp0[2]?.v)));
+    if (ctx.kind === "root" && !edgeLike) {
+      switch (head) {
+        case "title": case "desc":
+          if (!toks[1]?.quoted) err("syntax", `expected ${head} "text"`); else header[head] = toks[1].v;
+          return;
+        case "look": if (toks[1]?.v === "hand" || toks[1]?.v === "clean") header.look = toks[1].v; else err("syntax", "look is hand or clean"); return;
+        case "flow": if (toks[1]?.v === "right" || toks[1]?.v === "down") header.flow = toks[1].v; else err("syntax", "flow is right or down"); return;
+        case "font": if (["hand", "sans", "mono"].includes(toks[1]?.v)) header.font = toks[1].v as Header["font"]; else err("syntax", "font is hand, sans or mono"); return;
+        case "grid": case "seed": case "gap": {
+          const n = num(toks[1]?.v ?? "");
+          if (n === undefined || n <= 0) err("syntax", `${head} needs a positive number`); else header[head] = n;
+          return;
+        }
+        case "style": {
+          const name = toks[1]?.v?.replace(/^\./, "").replace(/:$/, "");
+          if (!name) { err("syntax", "expected `style name key=value ...`"); return; }
+          const it = parseItems(toks.slice(2), line, diags);
+          doc.styles[name] = { props: it.props, classes: it.classes, line }; return;
+        }
+        case "place": stack.push({ indent: ln.indent, kind: "place" }); return;
+        case "step": {
+          const name = toks[1]?.quoted ? toks[1].v : `step ${doc.steps.length + 1}`;
+          const durTok = toks.find((t, i) => i > 0 && !t.quoted);
+          const dur = durTok ? parseDuration(durTok.v) : 1.6;
+          if (dur === undefined) err("syntax", `bad duration "${durTok!.v}" (use 2s or 1500ms)`);
+          doc.steps.push({ name, dur: dur ?? 1.6, line, actions: [] });
+          stack.push({ indent: ln.indent, kind: "step" }); return;
+        }
+      }
+    }
+
+    // ---- node --------------------------------------------------------------------
+    if (SHAPES.has(head) && toks[1] && !toks[1].quoted && !OPS.includes(toks[1].v) && !OP_RE.test(toks[1].v)) {
+      const id = toks[1].v;
+      if (!ID_RE.test(id)) { err("bad-id", `bad id "${id}": use letters, digits, _ and single hyphens`); return; }
+      if (doc.nodes.has(id)) { err("duplicate-id", `duplicate id "${id}" (first defined on line ${doc.nodes.get(id)!.line})`, [id]); return; }
+      if (ctx.kind === "sequence" && CONTAINERS.has(head)) { err("syntax", `a ${head} cannot sit inside a sequence`); return; }
+      const it = parseItems(toks.slice(2), line, diags);
+      for (const r of it.rest) err("syntax", `unexpected "${r}"`);
+      const n: NodeDecl = { shape: head, id, label: it.label, classes: it.classes, props: it.props, place: it.place, placeLine: it.place ? line : undefined, size: it.size, children: [], line };
+      if (head === "legend") n.items = [];
+      if (ctx.kind !== "root") { n.parent = ctx.id; doc.nodes.get(ctx.id!)!.children.push(id); } else doc.roots.push(id);
+      doc.nodes.set(id, n);
+      if (CONTAINERS.has(head)) stack.push({ indent: ln.indent, kind: head as Ctx["kind"], id });
+      return;
+    }
+
+    // ---- edge --------------------------------------------------------------------
+    const sp = splitOps(toks);
+    let name: string | undefined, k = 0;
+    if (sp[0].v.endsWith(":") && sp.length > 1) { name = sp[0].v.slice(0, -1); k = 1; }
+    if (sp[k + 1] && OPS.includes(sp[k + 1].v) && sp[k + 2]) {
+      const a = endpoint(sp[k].v), b = endpoint(sp[k + 2].v);
+      if (a.bad) err("syntax", a.bad); if (b.bad) err("syntax", b.bad);
+      const it = parseItems(sp.slice(k + 3), line, diags);
+      for (const r of it.rest) err("syntax", `unexpected "${r}"`);
+      if (it.place) err("syntax", "edges cannot be placed; use `via X,Y` to route them");
+      let id = name ?? `${a.id}->${b.id}`;
+      if (!name) { const c = (edgeCount.get(id) ?? 0) + 1; edgeCount.set(id, c); if (c > 1) id = `${id}#${c}`; }
+      else if (doc.edges.some((e) => e.id === id)) err("duplicate-id", `duplicate edge name "${id}"`, [id]);
+      const e: EdgeDecl = { id, from: a.id, to: b.id, fromSide: a.side, toSide: b.side, op: sp[k + 1].v, label: it.label, classes: it.classes, props: it.props, via: it.via, line };
+      if (ctx.kind === "sequence") e.seq = ctx.id;
+      doc.edges.push(e);
+      return;
+    }
+
+    if (SHAPES.has(head)) err("syntax", `expected \`${head} <id> "label"\``);
+    else err("syntax", `cannot read this line (unknown statement "${head}")`);
+  });
+
+  // apply the place block (it wins over inline placement)
+  for (const [id, p] of placeBlock) {
+    const n = doc.nodes.get(id);
+    if (!n) { diags.push({ severity: "error", code: "unknown-id", line: p.line, message: `place: no node "${id}"`, ids: [id] }); continue; }
+    if (n.placeLine !== undefined && n.placeLine !== p.line && n.place)
+      diags.push({ severity: "warning", code: "double-placement", line: p.line, message: `"${id}" is placed inline (line ${n.placeLine}) and in the place block; the place block wins`, ids: [id] });
+    if (p.place) { n.place = p.place; n.placeLine = p.line; }
+    if (p.size) n.size = p.size;
+  }
+  checkRefs(doc);
+  return doc;
+}
+
+/** Re-join animation refs written with spaces: ["a","->","b"] -> ["a->b"]. */
+function joinRefs(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i].replace(/,$/, "");
+    if (OPS.includes(w) && out.length && words[i + 1]) { out[out.length - 1] = `${out[out.length - 1]}->${words[++i].replace(/,$/, "")}`; continue; }
+    if (w) out.push(edgeRefKey(w));
+  }
+  return out;
+}
+
+function checkRefs(doc: Doc) {
+  const d = doc.diags;
+  const edgeIds = new Set(doc.edges.map((e) => e.id));
+  for (const e of doc.edges) {
+    for (const end of [e.from, e.to]) if (!doc.nodes.has(end)) d.push({ severity: "error", code: "unknown-id", line: e.line, message: `edge ${e.id}: no node "${end}"`, ids: [end] });
+    if (e.seq) for (const end of [e.from, e.to]) { const n = doc.nodes.get(end); if (n && n.parent !== e.seq) d.push({ severity: "error", code: "sequence", line: e.line, message: `message ${e.id}: "${end}" is not a participant of sequence "${e.seq}"`, ids: [end] }); }
+    for (const c of e.classes) if (!doc.styles[c] && !PALETTE_NAMES.has(c)) d.push({ severity: "warning", code: "unknown-style", line: e.line, message: `unknown style ".${c}"` });
+  }
+  for (const n of doc.nodes.values()) {
+    if (n.place?.kind === "rel") {
+      const r = doc.nodes.get(n.place.ref);
+      if (!r) d.push({ severity: "error", code: "unknown-id", line: n.placeLine ?? n.line, message: `${n.place.dir}: no node "${n.place.ref}"`, ids: [n.place.ref] });
+      else if (r.parent !== n.parent) d.push({ severity: "error", code: "rel-scope", line: n.placeLine ?? n.line, message: `"${n.id}" is ${n.place.dir} "${r.id}", but they are in different zones; relative placement needs siblings`, ids: [n.id, r.id] });
+    }
+    for (const c of n.classes) if (!doc.styles[c] && !PALETTE_NAMES.has(c)) d.push({ severity: "warning", code: "unknown-style", line: n.line, message: `unknown style ".${c}"` });
+  }
+  for (const s of doc.steps) for (const a of s.actions) {
+    const refs = a.verb === "token" ? a.edges : a.verb === "say" ? [] : a.ids;
+    for (const r of refs) {
+      const ok = a.verb === "token" ? edgeIds.has(r) : doc.nodes.has(r) || edgeIds.has(r);
+      if (!ok) d.push({ severity: "error", code: "unknown-id", line: a.line, message: `${a.verb}: no ${a.verb === "token" ? "edge" : "node or edge"} "${r}"`, ids: [r] });
+    }
+  }
+}
+
+export const PALETTE_NAMES = new Set(["blue", "green", "orange", "purple", "red", "yellow", "gray", "teal", "pink", "black", "white"]);

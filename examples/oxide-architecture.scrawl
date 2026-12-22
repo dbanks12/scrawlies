@@ -1,0 +1,86 @@
+title "Oxide: tokens move (green), signatures and proofs flow (dashed)"
+desc "Oxide bridges an ERC-20 from Ethereum to private notes on Aztec and back. The OxidePortal escrows every token; a stateless enclave signs each note; the portal pays a withdrawal only with a proven outbox message and an enclave co-signature."
+
+style card w=13
+style funds .green width=2
+style proof dash=dashed
+
+# --- Ethereum (L1) -----------------------------------------------------
+zone l1 "Ethereum (L1)" .gray
+  box depositor "Depositor" .card
+  cylinder portal "OxidePortal" sub="escrow for every L2 note" .card .yellow
+  box registry "TeeRegistry" sub="registered enclaves" .card .gray
+  box rollup "Rollup + Outbox" sub="proven checkpoints" .card .gray
+  box executor "Executor" sub="named in the message" .card
+  box recipient "Recipient" .card
+  box prover "First prover" .card
+  box subsidy "ProverSubsidy" sub="owner-funded" .card .gray
+
+# --- Aztec (L2) --------------------------------------------------------
+zone l2 "Aztec (L2): OxideToken" .blue
+  round alice "Alice's notes" .card .blue
+  round bob "Bob's notes" .card .blue
+
+# --- AWS Nitro -----------------------------------------------------------
+zone nitro "AWS Nitro" .orange
+  box enclave "Enclave" sub="stateless: amounts balance,\nsigns validity conditions" .card .orange
+
+# --- funds ---------------------------------------------------------------
+depositor -> portal "1 deposit()" .funds
+portal -> alice "2 L1-to-L2 message" .funds
+alice -> bob "3 transfer" .funds
+bob.bottom -> rollup.right "4 withdraw: L2-to-L1 message" .funds route=elbow
+portal -> executor "5 amount - proverTip" .funds
+executor -> recipient "6 per user payload" .funds
+portal -> prover "7 claimProverTips" .funds
+subsidy -> prover "subsidy" .funds
+
+# --- signatures and proofs ----------------------------------------------------
+enclave.top --> l2.bottom "signs new notes" .proof labelat=0.75
+enclave.left --> rollup.right "co-signs the withdrawal" .proof
+rollup --> portal "outbox + proven archive" .proof
+registry --> portal "enclave keys" .proof
+
+legend key "Key" at 62,30
+  -> "tokens move" .funds
+  --> "signature or proof" .proof
+
+place
+  depositor at 2,3
+  portal at 24,3
+  registry at 2,12
+  rollup at 44,13
+  prover at 2,24
+  executor at 24,24
+  recipient at 47,24
+  subsidy at 2,32
+  alice at 62,3
+  bob at 80,3
+  enclave at 62,21
+
+# --- animation: one deposit, transfer and withdrawal -----------------------------
+step "Deposit" 2.2s
+  focus depositor portal alice
+  token depositor->portal portal->alice
+  say "The depositor locks ERC-20 in the portal; an L1-to-L2 message backs a new note"
+step "Sign" 1.8s
+  focus enclave l2
+  flash enclave->l2
+  say "The enclave checks that amounts balance and signs each new note"
+step "Transfer" 1.6s
+  focus alice bob
+  token alice->bob
+  say "Alice transfers privately to Bob"
+step "Initiate" 2s
+  focus bob rollup
+  token bob->rollup
+  say "Bob's withdrawal sends an L2-to-L1 message, proven on L1 later"
+step "Finalize" 2.6s
+  focus rollup enclave portal executor recipient
+  flash rollup->portal enclave->rollup
+  token portal->executor executor->recipient
+  say "With a proven message and a co-signature, the portal pays the executor"
+step "Prover tip" 1.8s
+  focus portal prover subsidy
+  token portal->prover subsidy->prover
+  say "The first prover claims the tip, plus any subsidy"

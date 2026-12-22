@@ -1,0 +1,52 @@
+title "Oxide: what the portal checks before it pays a withdrawal"
+desc "OxidePortal.withdraw pays the executor only if four checks pass. If any check fails, the call reverts and the withdrawal stays pending."
+flow down
+gap 3
+
+pill call "withdraw() on L1" .blue
+diamond outbox "L2-to-L1 message\nin the outbox?" .yellow
+diamond cosig "co-signed by a\nregistered enclave?" .yellow
+diamond proven "archive root from a\nproven checkpoint?" .yellow
+diamond fresh "withdrawalId\nnever used?" .yellow
+box pay "pay amount - proverTip\nto the executor" .green
+box execute "executor pays\nthe recipient" .green
+box revert "revert: the withdrawal\nstays pending" .red right-of cosig 8
+
+call -> outbox
+outbox -> cosig "yes"
+cosig -> proven "yes"
+proven -> fresh "yes"
+fresh -> pay "yes"
+pay -> execute
+outbox.right -> revert.top "no" route=elbow
+cosig.right -> revert.left "no"
+proven.right -> revert.left "no" route=elbow
+fresh.right -> revert.bottom "no" route=elbow
+
+step "Call" 1.2s
+  show call
+  say "Anyone can call withdraw once a proven checkpoint covers the initiation"
+step "Outbox" 1.4s
+  show outbox call->outbox
+  token call->outbox
+  say "The L2-to-L1 message must be in the rollup's outbox"
+step "Enclave" 1.4s
+  show cosig outbox->cosig
+  token outbox->cosig
+  say "A registered enclave must have co-signed the withdrawal"
+step "Proven" 1.4s
+  show proven cosig->proven
+  token cosig->proven
+  say "The archive root must come from a proven checkpoint"
+step "Replay" 1.4s
+  show fresh proven->fresh
+  token proven->fresh
+  say "Nobody may have used this withdrawalId before"
+step "Revert" 1.6s
+  show revert outbox->revert cosig->revert proven->revert fresh->revert
+  flash revert
+  say "Any failed check reverts the whole call"
+step "Pay" 1.8s
+  show pay execute fresh->pay pay->execute
+  token fresh->pay pay->execute
+  say "All checks pass: the portal pays the executor, which pays the recipient"
