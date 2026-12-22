@@ -53,9 +53,9 @@ test("image: bad fit, images in a sequence, and set on an image are errors; a cl
 
 test("image: without a resolver the href is the src, and the alt text goes into <desc>", () => {
   const { svg } = compile(SWAP);
-  assert.match(svg, /<image id="scrawl-[a-z0-9]+-img-1" width="120" height="200" preserveAspectRatio="xMidYMid meet" href="screens\/one\.png" data-src="screens\/one\.png"\/>/);
+  assert.match(svg, /<image id="scrawl-[a-z0-9-]+-img-1" width="120" height="200" preserveAspectRatio="xMidYMid meet" href="screens\/one\.png" data-src="screens\/one\.png"\/>/);
   assert.match(svg, /<desc[^>]*>Screens swap\. Images: Deposit form; Confirm\. Animation/);
-  assert.match(svg, /data-scrawl-placeholder="scrawl-[a-z0-9]+-img-1" display="none"/);
+  assert.match(svg, /data-scrawl-placeholder="scrawl-[a-z0-9-]+-img-1" display="none"/);
 });
 
 test("image: defs dedupe by href, size and fit, and are named in order of first use", () => {
@@ -181,4 +181,24 @@ test("image: whitespace and control characters cannot smuggle in an absolute URL
     assert.ok(c.diags.some((d) => d.code === "image-src"), JSON.stringify(bad));
     assert.doesNotMatch(c.svg, /<image /, JSON.stringify(bad));
   }
+});
+
+test("ids: the same source with different images gets different ids; markdown-it numbers identical fences", async () => {
+  const { urlAssetResolver } = await import("../src/index.ts");
+  const src = `image s "S" src="a.png" size 4x4`;
+  const ids = (svg: string) => [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  const a = compile(src, { resolveAsset: urlAssetResolver("https://one.test/d/x.scrawl") }).svg;
+  const b = compile(src, { resolveAsset: urlAssetResolver("https://two.test/d/x.scrawl") }).svg;
+  assert.equal(compile(src, { resolveAsset: urlAssetResolver("https://one.test/d/x.scrawl") }).svg, a, "still deterministic");
+  const shared = ids(a).filter((x) => ids(b).includes(x));
+  assert.deepEqual(shared, [], `shared ids: ${shared}`);
+  assert.equal(compile(`box a`).svg, compile(`box a`).svg);
+  const MarkdownIt = (await import("markdown-it")).default;
+  const scrawl = (await import("../src/markdown-it.ts")).default;
+  const fence = "```scrawl\nimage s \"S\" src=\"a.png\" size 4x4\n```\n";
+  const html = new MarkdownIt().use(scrawl).render(fence + "\n" + fence);
+  const all = ids(html);
+  assert.ok(all.length >= 6);
+  assert.equal(new Set(all).size, all.length, `duplicate ids: ${all}`);
+  assert.equal(new MarkdownIt().use(scrawl).render(fence + "\n" + fence), html, "the same page renders the same bytes");
 });

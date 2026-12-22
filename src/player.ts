@@ -8,6 +8,7 @@
 // see in every mode is the same timeline the GIF exporter samples. Images use discrete SMIL
 // tracks, so setting the time switches screens exactly at step boundaries.
 import { compile, parse, resolveAssets, urlAssetResolver } from "./index.ts";
+import { hash } from "./render.ts";
 import { iconSvg, RATES } from "./icons.ts";
 import type { AssetResult, Diag, ResolveAsset } from "./types.ts";
 
@@ -21,6 +22,9 @@ export interface PlayerOptions {
   assetBase?: string;
   /** Custom image resolver. Replaces assetBase. */
   resolveAsset?: ResolveAsset;
+  /** Prefix for the SVG's internal ids. Default: unique per mounted player, so two players of
+   *  the same diagram on one page never share ids. */
+  idPrefix?: string;
   /** @internal Image hrefs already probed or failed; <scrawl-diagram> keeps them across redraws. */
   failed?: Set<string>;
   probed?: Set<string>;
@@ -73,10 +77,13 @@ const BTN = "display:grid;place-items:center;color:#1e1e1e;border:1.5px solid #1
 const SEL = "font:inherit;color:#1e1e1e;border:1.5px solid #1e1e1e;background:#fff;border-radius:6px;height:30px;width:4.6em;flex:none;cursor:pointer";
 const LABEL = "flex:0 1 22ch;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 
+let instances = 0;
+
 export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptions = {}): Player {
   const assets = browserAssets(source, opts);
   const failed = opts.failed ?? new Set<string>(), probed = opts.probed ?? new Set<string>();
-  const animated = compile(source, { mode: "animated", assets });
+  const idPrefix = opts.idPrefix ?? `scrawl-p${++instances}-${hash(source).toString(36)}`;
+  const animated = compile(source, { mode: "animated", assets, idPrefix });
   const steps = animated.doc.steps;
   let big = false;   // fullscreen or the CSS "expanded" fallback: the diagram fits the viewport
   const fit = (svg: SVGSVGElement | null) => { if (svg) { svg.removeAttribute("width"); svg.removeAttribute("height"); svg.style.width = "100%"; svg.style.height = big ? "100%" : "auto"; svg.style.display = "block"; } return svg; };
@@ -87,7 +94,7 @@ export function mountPlayer(host: HTMLElement, source: string, opts: PlayerOptio
     const none = () => {};
     return { mode: "final", step: 0, steps: 0, diags: animated.diags, speed: 1, setSpeed: none, play: none, pause: none, next: none, prev: none, final: none, seek: none, destroy: () => { host.innerHTML = ""; } };
   }
-  const finalSvg = compile(source, { mode: "static", assets }).svg;
+  const finalSvg = compile(source, { mode: "static", assets, idPrefix }).svg;
   const starts: number[] = [];
   let acc = 0;
   for (const s of steps) { starts.push(acc); acc += s.dur; }

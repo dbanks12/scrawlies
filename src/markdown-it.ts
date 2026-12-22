@@ -1,6 +1,7 @@
 // markdown-it plugin: turns ```scrawl fences into inline SVG at build time.
 // Works with VitePress (`markdown: { config: (md) => md.use(scrawl) }`) and any markdown-it pipeline.
 import { compile, urlAssetResolver } from "./index.ts";
+import { hash } from "./render.ts";
 import type { RenderOptions } from "./render.ts";
 import type { ResolveAsset } from "./types.ts";
 
@@ -18,6 +19,9 @@ export interface MarkdownItScrawlOptions {
   assetBase?: string;
   /** Custom image resolver, e.g. fileAssetResolver from "@dbanks12/scrawl/node" to embed files. */
   resolveAsset?: ResolveAsset;
+  /** Prefix for SVG ids. Each fence adds its position in the page, so two identical diagrams
+   *  on one page never share ids. Default: "scrawl". */
+  idPrefix?: string;
 }
 
 // Minimal structural type so we do not depend on markdown-it's types.
@@ -35,6 +39,8 @@ function baseResolver(base: string): ResolveAsset {
   };
 }
 
+const fenceCount = new WeakMap<object, number>();
+
 export default function scrawlPlugin(md: MD, opts: MarkdownItScrawlOptions = {}): void {
   const langs = new Set(opts.langs ?? ["scrawl"]);
   const fallback = md.renderer.rules.fence;
@@ -43,7 +49,11 @@ export default function scrawlPlugin(md: MD, opts: MarkdownItScrawlOptions = {})
     const lang = t.info.trim().split(/\s+/)[0];
     if (!langs.has(lang)) return fallback ? fallback(tokens, idx, ...rest) : `<pre><code>${t.content}</code></pre>`;
     const resolveAsset = opts.resolveAsset ?? (opts.assetBase ? baseResolver(opts.assetBase) : undefined);
-    const c = compile(t.content, { mode: opts.mode, fontCss: opts.fontCss, resolveAsset });
+    // n-th scrawl fence of this render: the token array is new for every page
+    const k = (fenceCount.get(tokens) ?? 0) + 1;
+    fenceCount.set(tokens, k);
+    const idPrefix = `${opts.idPrefix ?? "scrawl"}-${hash(t.content).toString(36)}-f${k}`;
+    const c = compile(t.content, { mode: opts.mode, fontCss: opts.fontCss, resolveAsset, idPrefix });
     opts.onDiagnostics?.(c.diags, t.content);
     return `<figure class="scrawl-diagram">${c.svg}</figure>\n`;
   };

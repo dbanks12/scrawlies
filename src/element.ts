@@ -9,14 +9,20 @@
 // shows the placeholder and fires `scrawl-asset-error`; lint cannot see it.
 import { compile } from "./index.ts";
 import { browserAssets, mountPlayer, watchAssets, type Player } from "./player.ts";
+import { hash } from "./render.ts";
+
+let elements = 0;
 
 // Outside a browser (Node, SSR) there is no HTMLElement; a stub keeps imports safe.
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 export class ScrawlDiagram extends Base {
-  static observedAttributes = ["src", "static", "controls", "start", "asset-base"];
+  static observedAttributes = ["src", "static", "controls", "start", "asset-base", "id-prefix"];
   #source = "";
   #base?: string;
+  #n = 0;
+  /** SVG id prefix: the `id-prefix` attribute, else unique per element. */
+  #prefix() { return this.getAttribute("id-prefix") ?? `scrawl-e${this.#n ||= ++elements}-${hash(this.#source).toString(36)}`; }
   // Images already probed for this element, so a redraw never reports the same failure twice.
   #failed = new Set<string>();
   #probed = new Set<string>();
@@ -42,7 +48,7 @@ export class ScrawlDiagram extends Base {
     let diags;
     const assetBase = this.getAttribute("asset-base") ?? this.#base;
     if (this.hasAttribute("static")) {
-      const c = compile(this.#source, { mode: "static", assets: browserAssets(this.#source, { assetBase }) });
+      const c = compile(this.#source, { mode: "static", assets: browserAssets(this.#source, { assetBase }), idPrefix: this.#prefix() });
       this.innerHTML = c.svg;
       watchAssets(this, this, this.#failed, this.#probed);
       const svg = this.querySelector("svg");
@@ -54,6 +60,7 @@ export class ScrawlDiagram extends Base {
         controls: this.hasAttribute("controls"),
         start: start === "stepping" || start === "final" ? start : "playing",
         assetBase,
+        idPrefix: this.#prefix(),
         failed: this.#failed,
         probed: this.#probed,
       });
