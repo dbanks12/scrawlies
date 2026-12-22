@@ -86,19 +86,44 @@
 <g class="label" data-id="withdraw"><rect x="1246.4" y="648.5" width="171.3" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#2f9e44" text-anchor="middle"><tspan x="1332" y="665.1">withdraw (happy path)</tspan></text></g>
 <g class="label" data-id="frozenwd-refund"><rect x="1301.4" y="868.5" width="193.2" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#e03131" text-anchor="middle"><tspan x="1398" y="885.1">frozen withdrawal refund</tspan></text></g>
 </g>
-<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-30" y="968" width="1840" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Prev" style="cursor:pointer"><rect x="0" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="31" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Prev</text></g><g data-b="play" role="button" tabindex="0" aria-label="Pause" style="cursor:pointer"><rect x="70" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="101" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e" data-play-label="1">Pause</text></g><g data-b="next" role="button" tabindex="0" aria-label="Next" style="cursor:pointer"><rect x="140" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="171" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Next</text></g><g data-b="final" role="button" tabindex="0" aria-label="Final" style="cursor:pointer"><rect x="210" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="241" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Final</text></g><g data-track="1" style="cursor:pointer"><rect x="284" y="980" width="1244" height="14" fill="transparent"/><rect x="284" y="985" width="1244" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="284" y="985" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-aqovcm-label-clip"><rect x="1540" y="974" width="240" height="26"/></clipPath><text data-label="1" x="1540" y="991.5" font-size="13" fill="#495057" clip-path="url(#scrawl-aqovcm-label-clip)"></text></g>
+<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-30" y="968" width="1840" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Prev" style="cursor:pointer"><rect x="0" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="31" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Prev</text></g><g data-b="play" role="button" tabindex="0" aria-label="Pause" style="cursor:pointer"><rect x="70" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="101" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e" data-play-label="1">Pause</text></g><g data-b="next" role="button" tabindex="0" aria-label="Next" style="cursor:pointer"><rect x="140" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="171" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Next</text></g><g data-b="final" role="button" tabindex="0" aria-label="Final" style="cursor:pointer"><rect x="210" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="241" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Final</text></g><g data-b="full" role="button" tabindex="0" aria-label="Full" style="cursor:pointer" display="none"><rect x="1718" y="974" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="1749" y="991.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Full</text></g><g data-track="1" style="cursor:pointer"><rect x="284" y="980" width="1174" height="14" fill="transparent"/><rect x="284" y="985" width="1174" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="284" y="985" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-aqovcm-label-clip"><rect data-clip="1" x="1470" y="974" width="240" height="26"/></clipPath><text data-label="1" x="1470" y="991.5" font-size="13" fill="#495057" clip-path="url(#scrawl-aqovcm-label-clip)"></text></g>
 <script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
   if (!svg || !svg.pauseAnimations) return;
-  var P = {"S":[0,1.8,3.8,5.8,7.8,9.8,11.8],"D":[1.8,2,2,2,2,2,2],"N":["Deposit","Claim and transfer","Withdraw","Unprocessed deposit","Frozen deposit","Frozen notes","Frozen withdrawal"],"T":13.8,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T;
+  var P = {"S":[0,1.8,3.8,5.8,7.8,9.8,11.8],"D":[1.8,2,2,2,2,2,2],"N":["Deposit","Claim and transfer","Withdraw","Unprocessed deposit","Frozen deposit","Frozen notes","Frozen withdrawal"],"BG":"#ffffff","EX":70,"T":13.8,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
   var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
   var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
+  var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
+  var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
   var vb = svg.viewBox.baseVal; vb.height += P.CH;
   svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
   bar.removeAttribute("display");
+  var fsBtn = q('[data-b="full"]'), fsText = fsBtn.querySelector("text"), saved = null;
+  if (fsOn) fsBtn.removeAttribute("display");
+  else { var cl = q("[data-clip]"); cl.setAttribute("width", +cl.getAttribute("width") + P.EX); }
+  var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+  var fsSync = function () {
+    var on = fsNow() === svg;
+    fsText.textContent = on ? "Exit" : "Full";
+    fsBtn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    if (on && !saved) {
+      saved = [svg.getAttribute("width"), svg.getAttribute("height"), svg.style.background];
+      svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); svg.style.background = P.BG;
+    } else if (!on && saved) {
+      svg.setAttribute("width", saved[0]); svg.setAttribute("height", saved[1]); svg.style.background = saved[2]; saved = null;
+    }
+  };
+  var fsToggle = function () {
+    if (!fsOn) return;
+    if (fsNow()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    var r = (svg.requestFullscreen || svg.webkitRequestFullscreen).call(svg);
+    if (r && r.catch) r.catch(function () {});
+  };
+  document.addEventListener("fullscreenchange", fsSync);
+  document.addEventListener("webkitfullscreenchange", fsSync);
   var mode = "playing", cur = 0, stopAt = -1, raf = 0;
   var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
   var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
@@ -126,7 +151,8 @@
     prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
     next: function () { go((mode === "final" ? 0 : step()) + 1); },
     play: function () { if (mode === "playing") pause(); else play(); },
-    final: fin
+    final: fin,
+    full: fsToggle
   };
   Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
     var f = act[b.getAttribute("data-b")];
@@ -142,7 +168,7 @@
   svg.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
-    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "Home") seek(0);
+    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
     else return;
     e.preventDefault();
   });

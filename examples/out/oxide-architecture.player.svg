@@ -100,19 +100,44 @@
 <g class="label" data-id="registry-&gt;portal"><rect x="411.5" y="257.3" width="100.9" height="23" rx="4" fill="#ffffff" opacity="0.92"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="middle"><tspan x="462" y="273.9">enclave keys</tspan></text></g>
 <g class="legend" data-id="key"><path d="M1238.8 600.8 L1470.2 599.8 L1469.5 700.9 L1241.1 700.4" fill="#f8f9fa" stroke="none"/><path d="M1239.2 599.3 C1314.1 600.1, 1389.5 600.3, 1470.1 600.9 M1239.7 600.2 C1324 599.7, 1409.2 600.2, 1470.1 600 M1471 599.9 C1469.1 623.2, 1468.9 646.6, 1469.3 700.8 M1469.5 600.1 C1470.7 626.3, 1470.2 652, 1470.5 699.6 M1469.3 700.2 C1387.6 699.2, 1307.6 699.1, 1240.5 699.6 M1470.3 699.9 C1389 700.8, 1308.4 700.8, 1240.3 700 M1240.9 699.8 C1241.6 674.9, 1240.3 652.1, 1239.2 600.5 M1240.3 700.2 C1239.5 676.6, 1240 652.8, 1240 599.6" fill="none" stroke="#868e96" stroke-width="1.4" stroke-dasharray="8.8 7.8" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="18" fill="#1e1e1e" text-anchor="start"><tspan x="1254" y="625.6">Key</tspan></text><path d="M1259.5 649.2 C1272.6 647.4, 1285.4 648.4, 1296.4 647 M1260.3 648.6 C1273.2 648.1, 1283.8 646.8, 1295.2 648.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round"/><path d="M1282.8 654.2 C1285.1 654.4, 1287 651, 1297 647.1 M1282.8 653.8 C1286 653.2, 1291.1 650, 1296 647.4 M1297.3 647.2 C1293.9 647.3, 1291 644.1, 1283.8 641.8 M1295.4 648 C1292 645.5, 1287.1 643.2, 1281.9 641.7" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="start"><tspan x="1308" y="653.1">tokens move</tspan></text><path d="M1258 676.3 C1273.5 677, 1283.3 675, 1295.2 677.5 M1259 676.9 C1269.1 676.2, 1277.6 676.9, 1296.9 675.3" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-dasharray="9.2 8.2" stroke-linejoin="round"/><path d="M1282.1 681.2 C1286.1 681.6, 1288.3 679, 1296.5 675.5 M1282.7 682 C1287 680.5, 1291.3 678.8, 1296 676.1 M1295 677.1 C1292.5 675.4, 1291.6 672.5, 1283.2 669.4 M1296.4 676.6 C1293.5 674.1, 1289.4 673.1, 1283.9 669.3" fill="none" stroke="#1e1e1e" stroke-width="1.6" stroke-linejoin="round"/><text font-family="Virgil, 'Segoe Print', 'Comic Sans MS', cursive" font-size="15" fill="#1e1e1e" text-anchor="start"><tspan x="1308" y="681.1">signature or proof</tspan></text></g>
 </g>
-<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-30" y="806" width="1940" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Prev" style="cursor:pointer"><rect x="0" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="31" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Prev</text></g><g data-b="play" role="button" tabindex="0" aria-label="Pause" style="cursor:pointer"><rect x="70" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="101" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e" data-play-label="1">Pause</text></g><g data-b="next" role="button" tabindex="0" aria-label="Next" style="cursor:pointer"><rect x="140" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="171" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Next</text></g><g data-b="final" role="button" tabindex="0" aria-label="Final" style="cursor:pointer"><rect x="210" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="241" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Final</text></g><g data-track="1" style="cursor:pointer"><rect x="284" y="818" width="1344" height="14" fill="transparent"/><rect x="284" y="823" width="1344" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="284" y="823" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-671vjw-label-clip"><rect x="1640" y="812" width="240" height="26"/></clipPath><text data-label="1" x="1640" y="829.5" font-size="13" fill="#495057" clip-path="url(#scrawl-671vjw-label-clip)"></text></g>
+<g data-controls="1" display="none" font-family="system-ui, sans-serif"><rect x="-30" y="806" width="1940" height="40" fill="#ffffff"/><g data-b="prev" role="button" tabindex="0" aria-label="Prev" style="cursor:pointer"><rect x="0" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="31" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Prev</text></g><g data-b="play" role="button" tabindex="0" aria-label="Pause" style="cursor:pointer"><rect x="70" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="101" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e" data-play-label="1">Pause</text></g><g data-b="next" role="button" tabindex="0" aria-label="Next" style="cursor:pointer"><rect x="140" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="171" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Next</text></g><g data-b="final" role="button" tabindex="0" aria-label="Final" style="cursor:pointer"><rect x="210" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="241" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Final</text></g><g data-b="full" role="button" tabindex="0" aria-label="Full" style="cursor:pointer" display="none"><rect x="1818" y="812" width="62" height="26" rx="5" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.5"/><text x="1849" y="829.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#1e1e1e">Full</text></g><g data-track="1" style="cursor:pointer"><rect x="284" y="818" width="1274" height="14" fill="transparent"/><rect x="284" y="823" width="1274" height="4" rx="2" fill="#dee2e6"/><rect data-fill="1" x="284" y="823" width="0" height="4" rx="2" fill="#1971c2"/></g><clipPath id="scrawl-671vjw-label-clip"><rect data-clip="1" x="1570" y="812" width="240" height="26"/></clipPath><text data-label="1" x="1570" y="829.5" font-size="13" fill="#495057" clip-path="url(#scrawl-671vjw-label-clip)"></text></g>
 <script><![CDATA[
 (function () {
   var me = document.currentScript, svg = me && me.closest ? me.closest("svg") : document.documentElement;
   if (!svg || !svg.pauseAnimations) return;
-  var P = {"S":[0,2.2,4,5.6,7.6,10.2],"D":[2.2,1.8,1.6,2,2.6,1.8],"N":["Deposit","Sign","Transfer","Initiate","Finalize","Prover tip"],"T":12,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T;
+  var P = {"S":[0,2.2,4,5.6,7.6,10.2],"D":[2.2,1.8,1.6,2,2.6,1.8],"N":["Deposit","Sign","Transfer","Initiate","Finalize","Prover tip"],"BG":"#ffffff","EX":70,"T":12,"CH":40}, S = P.S, D = P.D, N = P.N, T = P.T;
   var q = function (s) { return svg.querySelector(s); };
   var bar = q("[data-controls]"), va = q('[data-view="animated"]'), vf = q('[data-view="final"]');
   var fill = q("[data-fill]"), label = q("[data-label]"), playLabel = q("[data-play-label]");
   var trackW = +fill.parentNode.firstChild.getAttribute("width"), trackX = +fill.getAttribute("x");
+  var fsEl = svg.requestFullscreen ? svg : svg.webkitRequestFullscreen ? svg : null;
+  var fsOn = !!(fsEl && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
   var vb = svg.viewBox.baseVal; vb.height += P.CH;
   svg.setAttribute("height", +svg.getAttribute("height") + P.CH);
   bar.removeAttribute("display");
+  var fsBtn = q('[data-b="full"]'), fsText = fsBtn.querySelector("text"), saved = null;
+  if (fsOn) fsBtn.removeAttribute("display");
+  else { var cl = q("[data-clip]"); cl.setAttribute("width", +cl.getAttribute("width") + P.EX); }
+  var fsNow = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+  var fsSync = function () {
+    var on = fsNow() === svg;
+    fsText.textContent = on ? "Exit" : "Full";
+    fsBtn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    if (on && !saved) {
+      saved = [svg.getAttribute("width"), svg.getAttribute("height"), svg.style.background];
+      svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); svg.style.background = P.BG;
+    } else if (!on && saved) {
+      svg.setAttribute("width", saved[0]); svg.setAttribute("height", saved[1]); svg.style.background = saved[2]; saved = null;
+    }
+  };
+  var fsToggle = function () {
+    if (!fsOn) return;
+    if (fsNow()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    var r = (svg.requestFullscreen || svg.webkitRequestFullscreen).call(svg);
+    if (r && r.catch) r.catch(function () {});
+  };
+  document.addEventListener("fullscreenchange", fsSync);
+  document.addEventListener("webkitfullscreenchange", fsSync);
   var mode = "playing", cur = 0, stopAt = -1, raf = 0;
   var now = function () { return mode === "final" ? T : svg.getCurrentTime() % T; };
   var stepAt = function (t) { var k = 0; while (k < S.length && t >= S[k]) k++; return k; };
@@ -140,7 +165,8 @@
     prev: function () { go((mode === "final" ? S.length + 1 : step()) - 1); },
     next: function () { go((mode === "final" ? 0 : step()) + 1); },
     play: function () { if (mode === "playing") pause(); else play(); },
-    final: fin
+    final: fin,
+    full: fsToggle
   };
   Array.prototype.forEach.call(svg.querySelectorAll("[data-b]"), function (b) {
     var f = act[b.getAttribute("data-b")];
@@ -156,7 +182,7 @@
   svg.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowRight") act.next(); else if (k === "ArrowLeft") act.prev();
-    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "Home") seek(0);
+    else if (k === " " && e.target === svg) act.play(); else if (k === "End") fin(); else if (k === "f" || k === "F") fsToggle(); else if (k === "Home") seek(0);
     else return;
     e.preventDefault();
   });
