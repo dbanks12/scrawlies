@@ -27,6 +27,7 @@ export interface NodeDecl {
   line: number;
   items?: LegendItem[];     // legend entries
   auto?: boolean;           // legend: derive entries from styles tagged with legend="..."
+  over?: string[];          // sequence note: the participants it sits over (`note over a,b "text"`)
 }
 
 export interface EdgeDecl {

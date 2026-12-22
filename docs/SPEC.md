@@ -137,6 +137,15 @@ legend key "Key" at 73,10
   swatch "Aztec contract" .blue
 ```
 
+Inside a `sequence`, `note over A "text"` and `note over A,B "text"` add a note row, as in Mermaid's `Note over`.
+
+- Notes and messages take rows in the order you write them.
+- A note is centred over its lifelines. It is as wide as its text, or as the lifeline span plus 40 px, whichever is wider. The frame grows to fit it.
+- Give a note an ID to animate it with `show`, `hide`, `focus` or `flash`: `note n1 over w "derive Vault"`. A note without an ID gets the first free `<sequence>-note-<n>`, which never takes an ID used elsewhere in the file.
+- Notes are not participants. They have no lifeline, and messages cannot target them.
+- `note over "label"`, with a quoted string next, still declares a participant whose ID is `over`.
+- Mermaid export writes `Note over A,B: text` in place.
+
 A legend can derive its entries instead. Tag a style with `legend="..."` and write `auto` on the legend:
 
 ```

@@ -195,6 +195,7 @@ function drawContainer(lay: Layout, n: LNode): string {
   if (decl.shape === "sequence") {
     for (const c of decl.children) {
       const p = lay.nodes.get(c)!;
+      if (p.decl.over) continue; // notes have no lifeline
       const x = p.box.x + p.box.w / 2;
       out += `<path d="M${f1(x)} ${f1(p.box.y + p.box.h)} L${f1(x)} ${f1(b.y + b.h - PAD)}" stroke="#868e96" stroke-width="1.2" stroke-dasharray="5 6" fill="none"/>`;
     }

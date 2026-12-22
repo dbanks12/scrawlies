@@ -80,11 +80,15 @@ export function toMermaid(doc: Doc): MermaidExport {
     if (b.label) out.push(`  title ${escText(b.label)}`);
     for (const c of b.children) {
       const n = doc.nodes.get(c)!;
+      if (n.over) continue;
       out.push(`  ${n.shape === "actor" ? "actor" : "participant"} ${mid(n.id)} as ${escText(labelOf(n))}`);
     }
-    for (const e of doc.edges.filter((x) => x.seq === b.id)) {
-      out.push(`  ${mid(e.from)}${SEQ[e.op] ?? "->>"}${mid(e.to)}: ${escText(e.label ?? "").replace(/;/g, "#59;")}`);
-    }
+    // messages and notes in source order
+    const rows = [
+      ...doc.edges.filter((x) => x.seq === b.id).map((e) => ({ line: e.line, text: `  ${mid(e.from)}${SEQ[e.op] ?? "->>"}${mid(e.to)}: ${escText(e.label ?? "").replace(/;/g, "#59;")}` })),
+      ...b.children.map((c) => doc.nodes.get(c)!).filter((n) => n.over).map((n) => ({ line: n.line, text: `  Note over ${n.over!.map(mid).join(",")}: ${escText(n.label ?? "").replace(/;/g, "#59;")}` })),
+    ].sort((x, y) => x.line - y.line);
+    for (const r of rows) out.push(r.text);
     if (doc.edges.some((e) => e.seq === b.id && e.classes.length) || b.children.some((c) => doc.nodes.get(c)!.classes.length)) warn("colours inside sequence diagrams");
     diagrams.push(out.join("\n"));
   }

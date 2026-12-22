@@ -99,10 +99,12 @@ export function layout(doc: Doc): Layout {
   }
 
   function layoutSequence(n: NodeDecl): { w: number; h: number } {
-    const parts = n.children;
+    const parts = n.children.filter((c) => !doc.nodes.get(c)!.over);       // notes are not participants
+    const notes = n.children.filter((c) => doc.nodes.get(c)!.over);
     if (!parts.length) {
       diags.push({ severity: "warning", code: "empty-sequence", line: n.line, message: `sequence "${n.id}" has no participants`, ids: [n.id] });
       frameOff.set(n.id, [PAD, PAD + zoneTitleH(n)]);
+      for (const c of notes) local.set(c, { x: 0, y: 0, w: 0, h: 0 });
       return { w: Math.max(120, n.label ? textWidth(n.label, "hand", 18) + 2 * PAD : 0), h: 60 + zoneTitleH(n) };
     }
     const sizes = parts.map((c) => { const ln = nodes.get(c)!; const s = leafSize(ln.decl, ln.style, grid); ln.lines = s.lines; return s; });
@@ -116,22 +118,43 @@ export function layout(doc: Doc): Layout {
       const need = labelW(m) + 40 - (cx[b] - cx[a]);
       if (need > 0) for (let i = b; i < parts.length; i++) cx[i] += need;
     }
+    // note sizes: as wide as the text, or the span of its lifelines plus 40 px, whichever is wider
+    const noteGeom = new Map<string, { w: number; h: number; lo: number; hi: number }>();
+    for (const c of notes) {
+      const ln = nodes.get(c)!, st = ln.style, over = ln.decl.over!.filter((o) => idx.has(o));
+      ln.lines = (ln.decl.label ?? "").split("\n");
+      const tw = Math.max(0, ...ln.lines.map((l) => textWidth(l, st.font, st.fontsize)));
+      const xs = over.length ? over.map((o) => cx[idx.get(o)!]) : [cx[0]];
+      const lo = Math.min(...xs), hi = Math.max(...xs);
+      noteGeom.set(c, { w: snap(Math.max(tw + 24, hi - lo + 40, 80), grid / 2), h: snap(ln.lines.length * lineHeight(st.fontsize) + 16, grid / 2), lo, hi });
+    }
+    // a note wider than the space left of the first lifeline pushes every lifeline right
+    const minNoteX = Math.min(0, ...[...noteGeom.values()].map((g) => (g.lo + g.hi) / 2 - g.w / 2));
+    if (minNoteX < 0) for (let i = 0; i < cx.length; i++) cx[i] -= minNoteX;
+    for (const g of noteGeom.values()) { g.lo -= minNoteX; g.hi -= minNoteX; }
     const th = zoneTitleH(n);
     const headH = Math.max(...sizes.map((s) => s.h), 0);
+    // rows in source order: messages and notes interleave as written
+    const items = [...msgs.map((m) => ({ line: m.line, msg: m, note: undefined as string | undefined })), ...notes.map((c) => ({ line: doc.nodes.get(c)!.line, msg: undefined, note: c }))].sort((a, b) => a.line - b.line);
     let y = headH + 44;
-    const rows: number[] = [];
-    for (const m of msgs) { rows.push(y); y += m.from === m.to ? 64 : 46; }
+    const rows = new Map<string, number>();
+    for (const it of items) {
+      if (it.msg) { rows.set(it.msg.id, y); y += it.msg.from === it.msg.to ? 64 : 46; }
+      else { const g = noteGeom.get(it.note!)!; rows.set(it.note!, y - 18); y += g.h + 20; }
+    }
     const bottom = y + 6;
     parts.forEach((p, i) => local.set(p, { x: cx[i] - sizes[i].w / 2, y: 0, w: sizes[i].w, h: sizes[i].h }));
-    msgs.forEach((m, k) => {
-      const a = cx[idx.get(m.from)!], b = cx[idx.get(m.to)!], yy = rows[k];
+    for (const c of notes) { const g = noteGeom.get(c)!; local.set(c, { x: (g.lo + g.hi) / 2 - g.w / 2, y: rows.get(c)!, w: g.w, h: g.h }); }
+    msgs.forEach((m) => {
+      const a = cx[idx.get(m.from)!], b = cx[idx.get(m.to)!], yy = rows.get(m.id)!;
       seqEdges.set(m.id, a === b ? [[a, yy], [a + 44, yy], [a + 44, yy + 22], [a, yy + 22]] : [[a, yy], [b, yy]]);
     });
     // lifeline length is stored on the participants' frame entry
     for (const p of parts) frameOff.set(p, [0, bottom]);
-    // the frame also covers self-message labels, which sit to the right of their lifeline (report #3)
+    // the frame also covers self-message labels, which sit to the right of their lifeline (report #3), and notes
     const selfRight = Math.max(0, ...msgs.filter((m) => m.from === m.to).map((m) => cx[idx.get(m.from)!] + 44 + 6 + labelW(m) + 8));
-    const w = Math.max(cx[parts.length - 1] + sizes[parts.length - 1].w / 2, selfRight, n.label ? textWidth(n.label, "hand", 18) : 0) + 2 * PAD;
+    const noteRight = Math.max(0, ...[...noteGeom.values()].map((g) => (g.lo + g.hi) / 2 + g.w / 2));
+    const w = Math.max(cx[parts.length - 1] + sizes[parts.length - 1].w / 2, selfRight, noteRight, n.label ? textWidth(n.label, "hand", 18) : 0) + 2 * PAD;
     frameOff.set(n.id, [PAD, PAD + th]);
     return { w, h: bottom + 2 * PAD + th };
   }

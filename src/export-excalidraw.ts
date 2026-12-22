@@ -124,7 +124,7 @@ export function toExcalidraw(lay: Layout, opts: { credit?: boolean; assets?: Map
   // sequence lifelines
   for (const n of nodes) {
     const seq = n.decl.parent ? lay.nodes.get(n.decl.parent) : undefined;
-    if (seq?.decl.shape !== "sequence") continue;
+    if (seq?.decl.shape !== "sequence" || n.decl.over) continue;
     const x = n.box.x + n.box.w / 2, y0 = n.box.y + n.box.h, y1 = seq.box.y + seq.box.h - 20;
     const l = base(`${n.id}-life`, n.id, "line", x, y0, 0, y1 - y0, { stroke: "#868e96", fill: "none", width: 1, dash: "dashed", opacity: 1, rough: 0 });
     Object.assign(l, { points: [[0, 0], [0, +(y1 - y0).toFixed(1)]], lastCommittedPoint: null, startBinding: null, endBinding: null, startArrowhead: null, endArrowhead: null });

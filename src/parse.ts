@@ -142,6 +142,7 @@ export function parse(src: string): Doc {
   const edgeCount = new Map<string, number>();
   const placeBlock = new Map<string, { place: Placement; line: number; size?: { w: number; h: number } }>();
   const stack: Ctx[] = [{ indent: -1, kind: "root" }];
+  const pendingNotes: NodeDecl[] = []; // sequence notes without an ID get one after parsing
   const rawLines = src.split(/\r?\n/);
 
   rawLines.forEach((raw, idx) => {
@@ -237,6 +238,32 @@ export function parse(src: string): Doc {
       }
     }
 
+    // ---- sequence note: `note [ID] over a[,b] "text" [.class ...]` ----------------------
+    // `note over "label"` (a quoted string next) keeps its old meaning: a node whose ID is "over".
+    if (head === "note") {
+      const at = toks[1]?.v === "over" && toks[2] && !toks[2].quoted ? 1 : toks[2]?.v === "over" && !toks[1].quoted && toks[3] && !toks[3].quoted ? 2 : 0;
+      if (at && !["at", "size", "right-of", "left-of", "below", "above"].includes(toks[at + 1].v)) {
+        if (ctx.kind !== "sequence") { err("syntax", "`note over` works only inside a sequence block; elsewhere write `note ID \"text\"`"); return; }
+        const id = at === 2 ? toks[1].v : undefined;
+        if (id !== undefined && !ID_RE.test(id)) { err("bad-id", `bad id "${id}": use letters, digits, _ and single hyphens`); return; }
+        if (id !== undefined && doc.nodes.has(id)) { err("duplicate-id", `duplicate id "${id}" (first defined on line ${doc.nodes.get(id)!.line})`, [id]); return; }
+        let k = at + 1;
+        const names: string[] = [];
+        while (toks[k] && !toks[k].quoted && toks[k].key === undefined && !toks[k].v.startsWith(".")) names.push(toks[k++].v);
+        const over = names.join(",").split(",").map((x) => x.trim()).filter(Boolean);
+        if (!over.length || over.length > 2) { err("syntax", "write `note over a \"text\"` or `note over a,b \"text\"`"); return; }
+        const it = parseItems(toks.slice(k), line, diags);
+        for (const r of it.rest) err("syntax", `unexpected "${r}"`);
+        if (it.place || it.size) err("syntax", "a sequence note is placed by the sequence; remove at/size");
+        const key = id ?? `\u0000note${line}`;
+        const n: NodeDecl = { shape: "note", id: key, label: it.label ?? "", classes: it.classes, props: it.props, children: [], line, parent: ctx.id, over };
+        doc.nodes.get(ctx.id!)!.children.push(key);
+        doc.nodes.set(key, n);
+        if (id === undefined) pendingNotes.push(n);
+        return;
+      }
+    }
+
     // ---- node --------------------------------------------------------------------
     if (SHAPES.has(head) && toks[1] && !toks[1].quoted && !OPS.includes(toks[1].v) && !OP_RE.test(toks[1].v)) {
       const id = toks[1].v;
@@ -276,6 +303,21 @@ export function parse(src: string): Doc {
     if (SHAPES.has(head)) err("syntax", `expected \`${head} <id> "label"\``);
     else err("syntax", `cannot read this line (unknown statement "${head}")`);
   });
+
+  // name notes without an ID: the first free `<seq>-note-<n>`, counted per sequence in source
+  // order, never taking an ID the author used anywhere in the file
+  if (pendingNotes.length) {
+    const count = new Map<string, number>(), rename = new Map<string, string>();
+    for (const n of pendingNotes) {
+      let k = count.get(n.parent!) ?? 0, id: string;
+      do id = `${n.parent}-note-${++k}`; while (doc.nodes.has(id) || [...rename.values()].includes(id));
+      count.set(n.parent!, k);
+      rename.set(n.id, id);
+    }
+    const entries = [...doc.nodes.entries()].map(([k, v]) => { const id = rename.get(k); if (id) v.id = id; return [id ?? k, v] as [string, NodeDecl]; });
+    doc.nodes = new Map(entries);
+    for (const v of doc.nodes.values()) v.children = v.children.map((c) => rename.get(c) ?? c);
+  }
 
   // apply the place block (it wins over inline placement)
   for (const [id, p] of placeBlock) {
@@ -363,10 +405,14 @@ function checkRefs(doc: Doc) {
   const edgeIds = new Set(doc.edges.map((e) => e.id));
   for (const e of doc.edges) {
     for (const end of [e.from, e.to]) if (!doc.nodes.has(end)) d.push({ severity: "error", code: "unknown-id", line: e.line, message: `edge ${e.id}: no node "${end}"`, ids: [end] });
-    if (e.seq) for (const end of [e.from, e.to]) { const n = doc.nodes.get(end); if (n && n.parent !== e.seq) d.push({ severity: "error", code: "sequence", line: e.line, message: `message ${e.id}: "${end}" is not a participant of sequence "${e.seq}"`, ids: [end] }); }
+    if (e.seq) for (const end of [e.from, e.to]) { const n = doc.nodes.get(end); if (n && (n.parent !== e.seq || n.over)) d.push({ severity: "error", code: "sequence", line: e.line, message: `message ${e.id}: "${end}" is not a participant of sequence "${e.seq}"`, ids: [end] }); }
     for (const c of e.classes) if (!doc.styles[c] && !PALETTE_NAMES.has(c)) d.push({ severity: "warning", code: "unknown-style", line: e.line, message: `unknown style ".${c}"` });
   }
   for (const n of doc.nodes.values()) {
+    for (const o of n.over ?? []) {
+      const p = doc.nodes.get(o);
+      if (!p || p.parent !== n.parent || p.over) d.push({ severity: "error", code: "unknown-id", line: n.line, message: `note over: "${o}" is not a participant of sequence "${n.parent}"`, ids: [o] });
+    }
     if (n.place?.kind === "rel") {
       const r = doc.nodes.get(n.place.ref);
       if (!r) d.push({ severity: "error", code: "unknown-id", line: n.placeLine ?? n.line, message: `${n.place.dir}: no node "${n.place.ref}"`, ids: [n.place.ref] });
